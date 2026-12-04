@@ -30,6 +30,7 @@
 | **010** | Estratégia & Táticas | M5 completo | plena |
 | **011** | Fundações da aplicação | E8.3 consolidada, E8.4, E1.4 avançado | plena |
 | **012** | Jornadas e autodeclaração | jornadas consolidadas, matriz de aderência APH, autodeclaração Nível 2 em ADR, site atualizado | plena |
+| **013** | Embarque no GHDARU App | CI Linux, identidade que falha fechada, descritores de deploy, manifesto real, troca da credencial de ação, gate duplo pela opção A, ADR 0017 | infra |
 
 ## Onde o roadmap está, medido em 2026-09-06
 

@@ -308,6 +308,31 @@ documento diz *o que entra, o que sai primeiro e o que nunca sai*.
 - **Defeitos**: nenhum — *declaração, não esquecimento*: fechamento verifica correções,
   não as faz.
 
+## Round 013 — Embarque no GHDARU App
+
+Acrescentado no ciclo 013, depois do plano original de doze rounds, porque o embarque no
+hospedeiro pede trabalho que os rounds 003–012 não previam (spec
+`specs/013-embarque-no-ghdaru/spec.md`, seção "Round 013").
+
+- **Apetite**: um ciclo.
+- **Entrega**: CI Linux; identidade que falha fechada; descritores de deploy versionados;
+  manifesto de admissão parametrizado e telas reconciliadas; troca da credencial de ação
+  na borda; gate duplo resolvido pela opção A; ADR 0017 da delegação.
+- **Fora**: a Cauda em lote de 003 a 012 (ciclo próprio); deploy, admissão real, migração
+  de produção e o aceite em produção (ciclo infra posterior); tudo no `ghdaru` e no
+  `protocolos`.
+- **Aptidão executável**: a CI verde em Linux com as 27 linhas da DoD, incluindo o 401 ao
+  token fixo em produção, a recusa por `action_id` divergente e a imagem que morre com
+  código 78 sem admissão.
+- **Depende de**: o contrato do ciclo 090 do hospedeiro (em `dev` lá) e o schema normativo
+  em `04eca6d4`.
+- **Sai primeiro**, nesta ordem: (1) a regeneração da jornada viva sob os cabeçalhos do
+  `vercel.json` (RI-04). Fica o teste de cabeçalho por `jq` da DoD 10. (2) A publicação do
+  bloco de evidência como resumo do job (RF-06). Fica a saída integral no log do job. (3) A
+  correção barata de falhas de Windows (RF-50). Fica só a lista. **Nunca sai**: a frente 2
+  inteira, a troca da `ghda_` com conferência de `action_id` e de `app_id`, a CSP de moldura
+  única, as dez condições do gate duplo e o ADR 0017.
+
 ## Defeitos não corrigidos em round próprio
 
 - **D-06 · Zero testes** — não vira round: o princípio P4 obriga o teste a nascer
