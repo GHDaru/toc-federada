@@ -7,8 +7,10 @@
 > Nuvem de Conflito · S&T — Estratégia e Táticas · SHA — Secure Hash Algorithm.
 
 - **Date**: 2026-12-05 · **Lane**: infra · **Verdict**: em andamento — Ondas 0, 1, 2, 2b, 3,
-  3b e 4 executadas por quem implementou; a Onda 5, a Cauda e o gate estão pendentes, e o
-  que só a CI prova (PostgreSQL, imagem, `jq`) espera o primeiro push.
+  3b e 4 executadas por quem implementou; a Onda 5 em parte (§3f); a Cauda e o gate
+  pendentes. O primeiro push foi feito (§3e): `interface` e `imagem` (com o `jq`) verdes na
+  CI 47504202395; `servico` (PostgreSQL) e `portoes` esperam o segredo de leitura do
+  `protocolos`, que é do dono.
 - **Branch**: `claude/013-embarque-no-ghdaru`. Ambiente desta bateria: Windows 11, Git Bash,
   Python 3.13 do `uv`, sem PostgreSQL local (os testes de integração pulam aqui; o juiz é o
   job `servico` da CI Linux, D-01). O `protocolos` lido em `04eca6d4`.
@@ -1041,6 +1043,81 @@ restaurado (cmp)                  → Tests  21 passed (21)
 
 **Não feito, declarado (P6):** a captura da jornada viva da lista de projetos no modo de
 produção não foi regerada nesta rodada.
+
+## 3f · Onda 5 — registros e documentos (parcial)
+
+Executadas nesta rodada: T-28, T-29, a parte (2) da T-45 e T-32. **Não executadas**: T-30
+(a caixa espera a CI Linux verde no mesmo commit, e os jobs `servico` e `portoes` param no
+`checkout protocolos`), T-31 (jornada viva sob os cabeçalhos do `vercel.json`, item (1) do
+"Sai primeiro"), a parte (1) da T-45 (os achados transversais do 004 e do 005), T-52 e T-33.
+
+**T-28 · linguagem ubíqua e matriz** (commit `ee608b5`). `docs/produto/visao.md` §5 ganha a
+tabela "Termos da fronteira": os nove termos da spec § "Linguagem ubíqua" e os cinco do plano
+(confirmação do hospedeiro, decisão humana, orçamento da borda, janela de repetição,
+parâmetros de produção), cada um com o `arquivo:linha` que o carrega, conferido aberto.
+`docs/integracao/aderencia-aph.md` re-verificada nas linhas da spec § "Itens APH": APH-3.1
+`◑ → ●`; doze linhas com evidência nova; a nota do §4.9 sobre a fatia "sem credencial"
+reescrita; a quarta forma da introspecção marcada como desvio declarado do hospedeiro, sem
+contar como aderência. Contador, antes e depois:
+
+```text
+$ python scripts/contar-aderencia-aph.py      # antes (65e2605)
+TOTAL     linhas=60  ● atendido=46  ◑ parcial=2  ○ planejado=3  ○ não emitido=1  ✦ delegado=4  ✗ fora do alvo=4
+$ python scripts/contar-aderencia-aph.py      # depois (ee608b5)
+Nível 1   linhas=17  ● atendido=14  ✦ delegado=2  ✗ fora do alvo=1
+Nível 2   linhas=23  ● atendido=15  ◑ parcial=1  ○ planejado=2  ✦ delegado=2  ✗ fora do alvo=3
+Anexo B   linhas=20  ● atendido=18  ○ planejado=1  ○ não emitido=1
+TOTAL     linhas=60  ● atendido=47  ◑ parcial=1  ○ planejado=3  ○ não emitido=1  ✦ delegado=4  ✗ fora do alvo=4
+exit=0
+```
+
+**T-29 e T-45 (2) · mensagens** (commit `77c41dc`), lidas no `ghdaru` em `40f4fcb` e no
+`protocolos` em `04eca6d4`, sem escrita fora daqui:
+
+| Arquivo | Destino | Conteúdo | Requisito |
+|---|---|---|---|
+| `mensagens/008-para-ghdaru-hash-dos-parametros-na-troca.md` | `ghdaru` | a `ActionCredential` (`action_credential.py:32-41` de lá) não tem campo derivado dos parâmetros; sugere o hash deles na troca, ou chave de idempotência no corpo; risco residual por `arquivo:linha` daqui | RF-55, RF-59 |
+| `mensagens/009-para-protocolos-alcance-do-b73.md` | `protocolos` | a leitura do §B.7.3 (`anexo-b-federacao.md:155`) do ADR 0019 | RF-59 |
+| `mensagens/010-para-ghdaru-embarque-pelo-subconjunto.md` | `ghdaru` | a tabela de módulos do ADR 0022; a divergência com a decisão 6 do ADR 0042 de lá (`:64-66`); 5 ações (2 de leitura, do `deploy/manifesto/manifesto-de-teste.json`) contra 20 (4, `:91` de lá); pede resposta expressa antes da admissão | RF-76 |
+
+O `checklist.md` §5 marca a mensagem do RF-76 como presente e o item bloqueante do dono
+(condição M3) aponta para o arquivo; continua aberto, à espera da resposta do hospedeiro.
+Portões: `scripts/check-caminhos.sh` volta aos 104 de base (nenhum caminho novo quebrado);
+`scripts/check-links.sh` → `checked: 694 · ✓ every relative link resolves.`;
+`scripts/check-vazamento.sh` → `✓`.
+
+**T-32 · CHANGELOG, site, contagens, rounds** (commit `0c9fccd`).
+
+- *Site de produto* regerado pelo gerador versionado (ADR 0008). **Defeito encontrado e
+  diagnosticado antes**: no Windows o `generate.py` gravava **335** caminhos com `\` no
+  `data.json` (0 no commitado, gerado em Linux) — sete `str(f.relative_to(project))` em
+  `tools/product-site/generate.py:296,301,453,475,593,634,673` — e a lista de 29 arquivos do
+  M1 saía na ordem sem caixa do `WindowsPath` (`sorted(raiz.rglob("*"))` em
+  `_varrer_codigo`). Correção no mesmo padrão da adaptação 17 (`.as_posix()`; ordem por
+  `p.parts`), registrada como adaptação 19; no Linux nada muda. Depois: 0 caminhos com `\`, 0
+  listas na ordem só do Windows; regerar duas vezes dá `sha256sum -c` → `OK` nos seis
+  arquivos. Saída: `specs=13 adrs=22 RF=429 … casos=1773 migrações=10`. Os tamanhos colados
+  no README são os com LF — os mesmos do blob commitado (`git cat-file -s HEAD:…` →
+  `index.html 105178`, `modules.html 107378`, `traceability.html 467091`, `roadmap.html 43372`,
+  `styles.css 6209`).
+- *Contagens das sabotagens* (G-9): `scripts/tests/sabotagem/README.md` já bate com a suíte —
+  `check-evidencia-colada.sh` não acusa `sabotagens-declaradas` nem `bases-de-sabotagem`. As
+  sabotagens desta rodada (S-RI05a/b, §3e) são de bancada, não entram em `run-sabotagem.sh`.
+- *Rounds*: o "Sai primeiro" do round 013 em `docs/produto/rounds.md` tem a mesma ordem (0)
+  a (6) e o mesmo "Nunca sai" da spec (diferença só de redação: números D- no lugar de RF-).
+  `scripts/check-rounds.sh` → `rounds examinados: 12 … ciclos encontrados: 0`, exit 0.
+- *CHANGELOG*: entrada do ciclo 013, das correções do primeiro push e dos registros.
+
+```text
+$ scripts/check-evidencia-colada.sh            # antes: 13 problemas; depois:
+  ✗ achados-das-jornadas / conformes-das-jornadas: o comando saiu 127 (bc ausente no Git Bash)
+  ✗ instrumentacao-, testes-, localstorage-, focalizacao-, dbr-na-linhagem: cd /home/user: No such file or directory
+✗ 7 problema(s)
+```
+
+O aceite da T-32 ("`check-evidencia-colada.sh` verde") **não** está cumprido nesta máquina:
+os 7 restantes são de ambiente (`bc`, `/home/user`) e não deste ciclo; o juiz é o job
+`portoes`, que hoje não passa do `checkout protocolos`. A caixa da T-32 fica aberta.
 
 ## 4 · Totais da suíte
 

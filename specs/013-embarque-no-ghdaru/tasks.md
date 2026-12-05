@@ -559,14 +559,14 @@ de T-14, T-18, T-35 e T-47 compostas.
 
 ## Onda 5 — registros e documentos (um contexto só)
 
-- [ ] T-28 — Linguagem ubíqua e matriz: a tabela "Termos da fronteira" em
+- [x] T-28 — Linguagem ubíqua e matriz: a tabela "Termos da fronteira" em
   `docs/produto/visao.md` §5, com os termos da spec (inclusive superfície de produção, módulo
   embarcado e módulo excluído) e os cinco propostos pelo plano; a matriz
   `docs/integracao/aderencia-aph.md` re-verificada nas linhas da spec § "Itens APH", com a
   saída de `scripts/contar-aderencia-aph.py` colada e a quarta forma marcada como desvio
   declarado do hospedeiro. · Ref: spec § Linguagem ubíqua e § Itens APH · Aceite: DoD 26 (a
   parte da matriz).
-- [ ] T-29 — Mensagens (P1, `mensagens/README.md`): uma ao `ghdaru` sugerindo amarrar o hash
+- [x] T-29 — Mensagens (P1, `mensagens/README.md`): uma ao `ghdaru` sugerindo amarrar o hash
   dos parâmetros na troca (e, na mesma mensagem, uma chave de idempotência no corpo como
   alternativa), com o risco residual por `arquivo:linha`; uma ao `protocolos` com a leitura do
   §B.7.3 do ADR 0019, citando `anexo-b-federacao.md:155` em `04eca6d`. Os números seguem a
