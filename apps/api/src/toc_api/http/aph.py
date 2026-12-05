@@ -205,7 +205,11 @@ def criar_router_aph(composicao: Any) -> APIRouter:
         if not grant:
             return erro_http("UNAUTHORIZED", "handshake sem token de embarque", 400)
         try:
-            principal = fed.estabelecer_identidade.rodar(grant=grant)
+            # D-30: o cliente da introspecção é síncrono; fora do laço de eventos, numa
+            # thread — senão um hospedeiro lento para o serviço inteiro, `/saude` inclusive.
+            principal = await anyio.to_thread.run_sync(
+                lambda: fed.estabelecer_identidade.rodar(grant=grant)
+            )
         except IntrospeccaoInvalida as erro:
             codigo = erro.codigo if erro.codigo in {"GRANT_INATIVO", "SESSAO_EXPIRADA"} else "UNAUTHORIZED"
             return erro_http(codigo, "a introspecção não autorizou este embarque", 401)
