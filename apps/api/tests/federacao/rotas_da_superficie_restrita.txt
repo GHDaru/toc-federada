@@ -1,0 +1,57 @@
+# Rotas da superfície restrita de produção (ADR 0022; plano 013 D-31). Uma linha MÉTODO caminho,
+# ordenada por caminho e método. Gerada uma vez pela varredura de test_rotas_da_restrita.py e
+# revisada linha a linha contra a tabela de módulos do ADR 0022: federacao (/saude, /toc/embarque,
+# /aph/*, /toc/propostas), projetos_leitura (listar e abrir), nuvem (/toc/nc/* sem a derivação),
+# snt (/toc/snt/*), mais as rotas de documentação do framework. Rota nova entra só editando aqui.
+POST /aph/actions/{action_id}
+GET /aph/catalog
+POST /aph/sessions
+GET /aph/sessions/{sessao_id}/events
+POST /aph/sessions/{sessao_id}/messages
+POST /aph/sessions/{sessao_id}/proposals/{proposal_id}
+DELETE /aph/sessions/{sessao_id}/stream
+GET /aph/traco
+GET /docs
+GET /docs/oauth2-redirect
+GET /openapi.json
+GET /redoc
+GET /saude
+POST /toc/embarque
+POST /toc/nc/projetos
+GET /toc/nc/projetos/{projeto_id}
+POST /toc/nc/projetos/{projeto_id}/arestas/{chave}/premissas
+PUT /toc/nc/projetos/{projeto_id}/arestas/{chave}/premissas/ordem
+POST /toc/nc/projetos/{projeto_id}/arestas/{chave}/sugestoes/premissas
+PUT /toc/nc/projetos/{projeto_id}/entidades/{papel}
+POST /toc/nc/projetos/{projeto_id}/geracoes
+PUT /toc/nc/projetos/{projeto_id}/injecoes/{injecao_id}
+PUT /toc/nc/projetos/{projeto_id}/injecoes/{injecao_id}/separacao
+PUT /toc/nc/projetos/{projeto_id}/injecoes/{injecao_id}/status
+GET /toc/nc/projetos/{projeto_id}/matriz
+DELETE /toc/nc/projetos/{projeto_id}/premissas/{premissa_id}
+PUT /toc/nc/projetos/{projeto_id}/premissas/{premissa_id}
+PUT /toc/nc/projetos/{projeto_id}/premissas/{premissa_id}/estado
+POST /toc/nc/projetos/{projeto_id}/premissas/{premissa_id}/injecoes
+POST /toc/nc/projetos/{projeto_id}/premissas/{premissa_id}/sugestoes/injecoes
+PUT /toc/nc/projetos/{projeto_id}/racional
+GET /toc/nc/projetos/{projeto_id}/solucao
+GET /toc/nc/projetos/{projeto_id}/validacao
+GET /toc/projetos
+GET /toc/projetos/{projeto_id}
+POST /toc/propostas
+POST /toc/propostas/{proposal_id}/decisao
+POST /toc/snt/projetos
+GET /toc/snt/projetos/{projeto_id}
+GET /toc/snt/projetos/{projeto_id}/acompanhamento
+GET /toc/snt/projetos/{projeto_id}/exportacao
+PUT /toc/snt/projetos/{projeto_id}/meta-global
+POST /toc/snt/projetos/{projeto_id}/passos
+DELETE /toc/snt/projetos/{projeto_id}/passos/{no_id}
+GET /toc/snt/projetos/{projeto_id}/passos/{no_id}
+PATCH /toc/snt/projetos/{projeto_id}/passos/{no_id}
+PUT /toc/snt/projetos/{projeto_id}/passos/{no_id}/posicao
+PUT /toc/snt/projetos/{projeto_id}/passos/{no_id}/premissas
+GET /toc/snt/projetos/{projeto_id}/passos/{no_id}/previa-de-exclusao
+PUT /toc/snt/projetos/{projeto_id}/passos/{no_id}/status
+POST /toc/snt/projetos/{projeto_id}/previas-de-mover
+GET /toc/snt/projetos/{projeto_id}/tabela
