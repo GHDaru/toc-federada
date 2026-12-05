@@ -515,9 +515,9 @@ def criar_router_aph(composicao: Any) -> APIRouter:
         if params is None or not isinstance(params, dict):
             return erro_http("INVALID_ARGUMENT", "corpo esperado: {\"params\": {…}}", 400)
 
-        try:
+        def _propor() -> Any:
             with composicao.rastreador.span("toc.execucao", **{"toc.action_id": action_id}):
-                resultado = fed.propor_acao.rodar(
+                return fed.propor_acao.rodar(
                     principal=principal,
                     action_id=action_id,
                     args=params,
@@ -525,6 +525,12 @@ def criar_router_aph(composicao: Any) -> APIRouter:
                     confirmacao_do_hospedeiro=confirmacao,
                     prazo=prazo if confirmacao is not None else None,
                 )
+
+        try:
+            # Fora do laço de eventos, como a troca (D-30): o caso de uso é síncrono — banco
+            # e, na repetição, a espera pela primeira execução até o prazo (`time.sleep`).
+            # Dentro do `async def`, isso congelaria o serviço inteiro, `/saude` inclusive.
+            resultado = await anyio.to_thread.run_sync(_propor)
         except AcaoNaoPermitida:
             # D-08 / ADR 0019: só no caminho da credencial de ação. O hospedeiro emitiu a
             # credencial PARA esta ação — a existência dela não é segredo para ele —, e o
