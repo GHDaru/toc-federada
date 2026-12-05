@@ -9,8 +9,11 @@ ordem é a parte que se erra:
 
 1. **Achar a ação no catálogo** — inexistente é `AcaoDesconhecida`.
 2. **Autorizar, no caso de uso** (§B.7.2, RF-17). Não na rota. Não em `Depends`. Aqui.
-   A recusa é `AcaoDesconhecida` também, porque "existe e você não pode" e "não existe"
-   têm de ser indistinguíveis de fora (§B.7.3).
+   A recusa é `AcaoNaoPermitida`, **subclasse** de `AcaoDesconhecida` (D-08, ADR 0019): nos
+   caminhos que compõem o catálogo por ausência — a sessão do embarque, o fio,
+   `/toc/propostas` — "existe e você não pode" e "não existe" continuam indistinguíveis de
+   fora (§B.7.3), porque eles só conhecem a mãe e respondem 404. Só a borda da credencial
+   de ação traduz a filha em 403, porque lá o hospedeiro emitiu a credencial **para** a ação.
 3. **Validar os `args`** contra o `input_schema` (RF-31) — antes de qualquer efeito.
 4. **Exigir o sumidouro de traço** (APH-5.5) — antes de qualquer efeito. Sem ele, a
    execução é rejeitada; é a sabotagem que a DoD 5 da spec 006 pede.
@@ -27,7 +30,12 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Mapping
 
-from ...dominio.federacao.catalogo import AcaoDesconhecida, AcaoDoCatalogo, Catalogo
+from ...dominio.federacao.catalogo import (
+    AcaoDesconhecida,
+    AcaoDoCatalogo,
+    AcaoNaoPermitida,
+    Catalogo,
+)
 from ...dominio.federacao.portas import (
     ExecutorDeAcao,
     GeradorDeIdentificadores,
@@ -110,7 +118,7 @@ class _ComGovernanca(CasoDeUso):
     def _autorizar(self, principal: Principal, acao: AcaoDoCatalogo) -> None:
         """RF-17/RF-19: a verificação local, sempre — o teto do hospedeiro não dispensa."""
         if not self._politica.permite(principal, acao.capability_exigida):
-            raise AcaoDesconhecida(acao.action_id)
+            raise AcaoNaoPermitida(acao.action_id)
 
     def _achar_acao(self, principal: Principal, action_id: str) -> AcaoDoCatalogo:
         acao = self._catalogo.acao(action_id)  # inexistente → AcaoDesconhecida

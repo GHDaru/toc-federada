@@ -61,6 +61,17 @@ class AcaoDesconhecida(ErroDeDominio):
     """
 
 
+class AcaoNaoPermitida(AcaoDesconhecida):
+    """A ação existe no catálogo base e o principal não tem a capability (D-08, ADR 0019).
+
+    É **subclasse** de `AcaoDesconhecida` de propósito: todo caminho que só conhece a mãe
+    (a sessão do embarque, o fio, `/toc/propostas`) continua respondendo 404, como o §B.7.3
+    pede para quem compõe o catálogo por ausência. Só a borda da credencial de ação traduz
+    a filha em 403 — lá o hospedeiro já sabe que a ação existe, porque foi ele quem emitiu a
+    credencial para ela.
+    """
+
+
 @dataclass(frozen=True, slots=True)
 class AcaoDoCatalogo:
     """O `ActionSpec` do §4.4 do padrão — quatro declarações obrigatórias (APH-4.2)."""
