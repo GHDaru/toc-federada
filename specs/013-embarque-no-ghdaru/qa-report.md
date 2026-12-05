@@ -6,8 +6,8 @@
 > spec 013 · R1–R5 — regras herdadas (`CLAUDE.md`) · ARA — Árvore da Realidade Atual · NC —
 > Nuvem de Conflito · S&T — Estratégia e Táticas · SHA — Secure Hash Algorithm.
 
-- **Date**: 2026-12-05 · **Lane**: infra · **Verdict**: em andamento — Ondas 0, 1, 2, 2b e 3
-  executadas por quem implementou; as Ondas 3b, 4 e 5, a Cauda e o gate estão pendentes, e o
+- **Date**: 2026-12-05 · **Lane**: infra · **Verdict**: em andamento — Ondas 0, 1, 2, 2b, 3,
+  3b e 4 executadas por quem implementou; a Onda 5, a Cauda e o gate estão pendentes, e o
   que só a CI prova (PostgreSQL, imagem, `jq`) espera o primeiro push.
 - **Branch**: `claude/013-embarque-no-ghdaru`. Ambiente desta bateria: Windows 11, Git Bash,
   Python 3.13 do `uv`, sem PostgreSQL local (os testes de integração pulam aqui; o juiz é o
@@ -751,6 +751,165 @@ capability extra` · `repelidas: 10` · `exit=1`. **S-29**: `3 failed, 13 passed
 dos preservados e `KeyError: 'toc.entidades_preservadas'` · `3 failed, 1 passed`. Verde:
 `59 passed`. **S-40**: `2 failed, 2 passed`.
 
+## 3c · Onda 3b — fatia I · interface da superfície
+
+Mesma bateria (Windows 11, Git Bash). Commit `2c8bd06`.
+
+**T-44 (2) · o hash da proposta vai na decisão (D-22).** Medido antes (a T-41 já tinha medido):
+a interface só cria proposta em `apps/web/src/telas/TelaDaNuvem.tsx`, sem hash, e decidia
+mandando só `aprovado`. Vermelho, em `apps/web/src/api/cliente.test.ts`:
+
+```text
+$ npx vitest run src/api/cliente.test.ts
+     × fluxo feliz: criada com hash, a decisão leva o mesmo hash; criada sem, leva só o aprovado
+     × fluxo de erro: hash divergente → 409 PROPOSAL_CONTEXT_STALE, pelo código
+-       "context_hash": "ctx-da-tela",
+-     "context_hash": "ctx-velho",
+      Tests  2 failed | 11 passed (13)
+```
+
+Verde: o cliente guarda o `contexto_hash` com que **ele** criou cada proposta e o manda como
+`context_hash` (o nome do campo em `DecisaoIn`, `apps/api/src/toc_api/http/esquemas.py`) na
+decisão; proposta criada sem hash decide só com `aprovado`, como antes. A assinatura de
+`propostas.decidir` não muda, e a tela não muda. O fluxo de erro na tela
+(`apps/web/src/telas/TelaDaNuvem.test.tsx`, "o 409 do hash divergente na decisão vira a frase
+de gerar de novo") **já passava**: é caracterização — o `PROPOSAL_CONTEXT_STALE` já tinha texto
+próprio no dicionário. `Tests  28 passed (28)` nos dois arquivos.
+
+**T-44 (1) · RI-05, a navegação de produção sem os módulos excluídos.** Vermelho, em
+`apps/web/src/App.test.tsx` (o `ADMISSAO` do teste ganha `MODE: "test"`, que é o que o Vitest
+entrega ao `import.meta.env` que o `main.tsx` repassa):
+
+```text
+$ npx vitest run src/App.test.tsx
+     × no build de produção: sem focalização nem lixeira na casca, e só NC e S&T abrem
+     × MODE=undefined fora de desenvolvimento e teste também é produção (falha fechada)
+     × MODE="" fora de desenvolvimento e teste também é produção (falha fechada)
+     × MODE="staging" fora de desenvolvimento e teste também é produção (falha fechada)
+     × MODE="Production" fora de desenvolvimento e teste também é produção (falha fechada)
+AssertionError: expected <button type="button" …(1)></button> to be null
+      Tests  5 failed | 15 passed (20)
+```
+
+O caso de desenvolvimento ("tudo oferecido, e a ARA aberta mostra o botão de derivar a nuvem")
+passou no vermelho: é caracterização do que já existia. Verde: `apps/web/src/telas/superficie.ts`
+lê `apps/web/src/telas/superficie-de-producao.json` (o gerado da T-43) e declara só a ponte
+destino da casca → `id` do registro; a casca (`apps/web/src/App.tsx`) esconde focalização e
+lixeira e não navega para destino fora da superfície; a lista de projetos
+(`apps/web/src/telas/TelaDeProjetos.tsx`) não dá o botão "Abrir" a projeto de ARA, genérico
+(abre como ARA), ARF, APR, AT ou focalização. A cadeia só se abre de dentro da ARF, da APR e da
+AT, e o botão de derivar a nuvem só existe dentro da ARA: os dois deixam de ser alcançáveis.
+Falha fechada, como o predicado do serviço (D-27): só `MODE` exatamente `development` ou
+`test` oferece tudo. `apps/web/src/telas/superficie.test.ts` confere que todo destino aponta para
+uma tela do registro e que, em produção, os oferecidos são exatamente `projetos`, `nuvem` e `snt`.
+
+```text
+$ npx vitest run src/App.test.tsx src/telas/superficie.test.ts
+      Tests  23 passed (23)
+$ VITE_GHD_HOST_ORIGIN=https://app.ghdaru.com.br npm run build   → ✓ built in 862ms
+$ grep -oE 'telas:\[[^]]*\]' dist/assets/index-*.js
+telas:[`toc.configuracao`,`toc.nuvem`,`toc.projetos`,`toc.snt_acompanhamento`,`toc.snt_arvore`,`toc.snt_passo`,`toc.snt_tabela`]
+$ grep -oE 'MODE.{0,40}' dist/assets/index-*.js | head -1
+MODE:`production`,PROD:!0,SSR:!1,VITE_GHD_HO
+```
+
+O build de produção leva a lista gerada no pacote e entrega `MODE` `production` ao `ambiente`.
+
+**S-42** (o arquivo da superfície ignorado: `|| true` na condição de `destinosOferecidos`):
+
+```text
+$ S-42: o arquivo da superficie ignorado no build de producao
+     × em produção, oferece exatamente projetos, nuvem e S&T
+     × no build de produção: sem focalização nem lixeira na casca, e só NC e S&T abrem
+     × MODE=undefined|""|"staging"|"Production" … (falha fechada)   (4 casos)
+AssertionError: expected [ 'projetos', 'lixeira', 'ara', …(8) ] to deeply equal [ 'projetos', 'nuvem', 'snt' ]
+      Tests  6 failed | 17 passed (23)
+restaurado (cmp byte a byte com a cópia)  →  Tests  23 passed (23)
+```
+
+**Resíduo da RI-05, para o dono decidir (não resolvido aqui, sem mudança silenciosa de
+escopo):** a RI-05 fala de **navegação**, e é o que se fez. Na lista de projetos de produção
+continuam duas **ações** cujas rotas a restrita não monta (conferido em
+`apps/api/tests/federacao/rotas_da_superficie_restrita.txt`, que só tem `GET` em
+`/toc/projetos`): o formulário de criação oferece as ferramentas ARA e genérico
+(`POST /toc/ara/projetos` e `POST /toc/projetos` → 404/405) e o botão "Excluir"
+(`DELETE /toc/projetos/{id}` → 404/405). A recusa vira frase na tela, sem efeito; esconder as
+duas é um ciclo de correção ou uma linha da T-44 a mais, se o dono quiser.
+
+## 3d · Onda 4 — integração e T-30
+
+**Integração (T-27 composta).** Depois de T-14, T-18, T-35, T-47 e T-44, em memória:
+
+```text
+$ uv run pytest -q -rs -k "ponta_a_ponta_013 or catalogo_de_producao or manifesto_de_admissao" tests
+SKIPPED [6] tests\integracao\test_ponta_a_ponta_013_no_postgres.py:22: PostgreSQL indisponível em …
+30 passed, 6 skipped, 1853 deselected, 2 warnings in 19.44s
+```
+
+**Pendente da CI:** os 6 cenários da T-27 no PostgreSQL (job `servico`, com
+`TOC_EXIGIR_POSTGRES=1`). Por isso a T-27 continua sem caixa.
+
+**T-30 · as falhas só de Windows.** O vermelho é o da T-02 (as 6 falhas de sempre), medido de
+novo antes da correção:
+
+```text
+$ uv run pytest -q tests/aplicacao/test_governanca_de_capacidades.py tests/federacao/test_arranque_e_admissao.py tests/federacao/test_portas_da_federacao.py
+E       AssertionError: assert None == {'exigir_capacidade': 1, 'permite': 1}
+E        +    where … = {'aplicacao\\federacao\\acoes.py': {'permite': 1}, … 'aplicacao\\governanca.py': {'permite': 1, 'exigir_capacidade': 1}, …}.get
+E       AssertionError: assert 1 == 78
+E       TypeError: can only concatenate str (not "NoneType") to str
+E                                    OSError: [WinError 193] %1 não é um aplicativo Win32 válido   (×3)
+6 failed, 49 passed, 4 warnings in 17.03s
+```
+
+Correções, todas locais ao teste ou ao script (commits `e477c19` e `256e643`):
+
+| Falha | Causa | Correção |
+|---|---|---|
+| `test_a_decisao_do_nucleo_acontece_num_ponto_so_e_os_casos_de_uso_nao_decidem` | chave do dicionário com `\`; a conferência de `MODULOS_QUE_NAO_DECIDEM` também ficava vazia no Windows | `relative_to(RAIZ).as_posix()` em `apps/api/tests/aplicacao/test_governanca_de_capacidades.py` |
+| `test_o_processo_de_verdade_morre_sem_abrir_porta` (`1 == 78`) e `…_aceita_o_ambiente_completo` (`stderr` `None`) | sem `SYSTEMROOT` o filho não inicia; o log acentuado sai na página de código do console e a leitura UTF-8 do pai perde o `stderr` | `_ambiente_do_filho` em `apps/api/tests/federacao/test_arranque_e_admissao.py`, o mesmo de `test_arranque_de_producao.py` |
+| os três `test_o_portao_*` de `test_portas_da_federacao.py` | `.sh` chamado como executável (`WinError 193`) | `_portao(nome)`: `shutil.which("bash")` + o caminho com `/` (no Linux, o mesmo que o shebang) |
+| `test_o_portao_do_canal_roda_os_testes_do_ghd`, escondida atrás da anterior | **não é de Windows**: o Node local é `v24.13.0`, cujo relator padrão é o spec (`ℹ fail 0`); a CI usa o Node 22, com TAP (`# fail 0`) | a asserção aceita as duas formas por expressão regular de linha inteira |
+
+```text
+$ uv run pytest -q tests/aplicacao/test_governanca_de_capacidades.py tests/federacao/test_arranque_e_admissao.py tests/federacao/test_portas_da_federacao.py
+55 passed, 2 warnings in 32.52s
+```
+
+Os portões com o mesmo defeito de separador, corrigidos por uma linha cada
+(`.replace(os.sep, "/")`, sem efeito no Linux):
+
+```text
+$ scripts/check-vazamento.sh
+  arquivos varridos: 805  ·  linhas varridas: 187331  ·  registros JSON inspecionados: 3875
+  elenco fictício declarado: 4  ·  isenções de sabotagem declaradas: 3
+✓ nenhum nome próprio em campo de pessoa, nenhum registro no formato da base real
+exit=0                                   (antes: 3 achados em scripts\tests\run-sabotagem.sh)
+$ scripts/check-caminhos.sh
+✗ 104 caminho(s) citado(s) que não existem:     (antes: 186)
+  arquivos varridos: 158
+  caminhos conferidos: 2203  ·  isentos declarados: 305  ·  entregas futuras declaradas: 108  ·  moldes ignorados: 63
+# fora de /home/user: 0
+```
+
+A suíte de sabotagem confere que os dois portões continuam mordendo depois da mudança:
+`caminho-nosso-inexistente`, `isencao-nao-declarada`, `caminho-da-aplicacao-inexistente` →
+`check-caminhos.sh saiu 1 pelo motivo declarado`; as quatro `vazamento-*` →
+`check-vazamento.sh saiu 1 pelo motivo declarado`. A execução de `scripts/tests/run-sabotagem.sh` nesta bateria foi **cortada pelo `timeout 900` desta execução** depois de 42 das 78 sabotagens declaradas: `53 ✓` e `4 ✗`, os quatro em portões que esta execução não tocou (`check-jornadas.sh`, `check-trava-da-proposta.sh` — `bc` —, `check-i18n.sh` reprovando a própria base válida, e `fora-do-indice` do `check-adrs-sucessao.sh` por outro motivo). Não medi se esses quatro já falhavam antes; o juiz é o job `portoes` da CI.
+
+**A lista do que fica, com a causa** (nenhum é corrigível sem sair do teste ou do script):
+
+| O quê | Saída | Causa | Só de Windows? |
+|---|---|---|---|
+| `scripts/check-caminhos.sh` | `✗ 104 caminho(s)`, todos `/home/user/…` | caminhos absolutos do ambiente de origem dos ciclos antigos (irmã, `protocolos`) | **não**: no runner Linux também não existem; a CI dirá |
+| `scripts/check-trava-da-proposta.sh` | `bc: command not found` · `27 de 28` | `bc` ausente no Git Bash | sim (ambiente) |
+| `scripts/check-evidencia-colada.sh` | `achados-das-jornadas` e `conformes-das-jornadas` saem 127 (`bc`); 13 problemas | `bc` ausente; os outros são caminhos em `/home/user` e o site de produto da T-32 | em parte |
+| `apps/api/tests/contrato/test_http_autorizacao.py:295` (1 pulo) | `repositório da norma não montado em /home/user/protocolos` | o caminho da norma é fixo em `/home/user`; a CI faz o checkout em `protocolos/` | **não**: é do ambiente |
+| 186 pulos de integração | `PostgreSQL indisponível` | sem banco local (D-01) | não: na CI, com `TOC_EXIGIR_POSTGRES=1`, viram falha se faltar banco |
+
+**Pendente:** "CI Linux verde no mesmo commit" (o aceite da T-30) exige o push; por isso a
+caixa da T-30 fica aberta.
+
 ## 4 · Totais da suíte
 
 | Momento | Comando | Resultado |
@@ -762,6 +921,8 @@ dos preservados e `KeyError: 'toc.entidades_preservadas'` · `3 failed, 1 passed
 | fim da fatia C (`8c0c3ca`) | `uv run pytest -q` | `6 failed, 1656 passed, 187 skipped, 13 warnings in 377.73s` |
 | fim da Onda 3 (`3d2eb0c`) | `uv run pytest -q -rs` | `6 failed, 1696 passed, 187 skipped, 13 warnings in 351.21s (0:05:51)` |
 | fim da Onda 3 (`3d2eb0c`) | `cd apps/web && npx vitest run` | `Test Files  30 passed (30)` · `Tests  314 passed (314)` |
+| fim da Onda 3b (`2c8bd06`) | `cd apps/web && npx vitest run` | `Test Files  31 passed (31)` · `Tests  326 passed (326)` |
+| depois da T-30 (`e477c19`) | `uv run pytest -q -rs` | `1702 passed, 187 skipped, 11 warnings in 401.93s (0:06:41)` — **0 falhas** |
 
 As 7 falhas do fim da Onda 2b são as 6 de Windows da T-02 (os mesmos nomes) e o teste de
 ponta da T-36 (`test_catalogo_de_producao_ponta_aph_catalog_sem_acao_de_modulo_excluido`),
@@ -836,6 +997,18 @@ próximo passo.
 16. **Configuração** (T-12, T-14): `apps/api/src/toc_api/infra/configuracao.py` (fatia B) ganhou
     os cinco valores de operação do `data-model.md` §1.6, porque a composição os repassa; nenhum
     abre acesso.
+17. **T-44 (2)**: o hash que a interface "tem para a proposta" é o que **o mesmo cliente** mandou
+    na criação (guardado por `proposal_id` dentro de `criarCliente`), e não um campo novo da
+    tela; hoje nenhuma tela cria com hash, então o comportamento visível não muda. Recarregar a
+    página perde a memória: a decisão de uma proposta criada com hash antes do recarregamento
+    sai sem hash e é cancelada com `PROPOSAL_CONTEXT_STALE` (falha fechada, D-22).
+18. **T-44 (1)**: a produção é decidida por `MODE` do `ambiente` (o `import.meta.env` que o
+    `main.tsx` já repassa), com falha fechada: só `development` e `test` oferecem tudo. O
+    `ADMISSAO` de `apps/web/src/App.test.tsx` passou a declarar `MODE: "test"`. O resíduo das
+    ações sem rota na restrita (criar ARA/genérico, excluir) está em §3c, para o dono.
+19. **T-30**: além das 6 falhas, dois portões com o mesmo separador (`check-vazamento.sh`,
+    `check-caminhos.sh`) foram corrigidos por uma linha cada; a falha do relator do
+    `node --test` não é de Windows (Node 24 local × Node 22 da CI) e foi corrigida no teste.
 
 ## Closing tail — the evidence
 <!-- One entry per non-n/a TAIL token. What was OBSERVED, never the intention restated. -->
@@ -844,7 +1017,7 @@ próximo passo.
 - TAIL:mutation — em andamento: S-01, S-02, S-03, S-04 (as duas metades), S-05, S-30, S-31,
   S-32, S-33, S-34, S-43, S-44, S-45 e S-51 aplicadas e recusadas, cada uma revertida (§1–§3);
   na Onda 3 (§3b), S-06 a S-29, S-35 a S-41 e S-46 a S-50, cada uma aplicada por troca de
-  texto, com a recusa colada e o arquivo restaurado byte a byte. Falta a S-42 (T-44, Onda 3b).
+  texto, com a recusa colada e o arquivo restaurado byte a byte; na Onda 3b (§3c), a S-42.
   As da imagem e do `jq` (S-22 e S-23 na CI) dependem do push.
 - TAIL:gate — pendente: `gate-merge-013` do painel delegado; deploy e migração com o dono.
 

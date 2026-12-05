@@ -538,7 +538,7 @@
 
 ## Onda 3b — fatia I · interface da superfície (depois de F e D)
 
-- [ ] T-44 — A interface acompanha a superfície. **Vermelho**, no Vitest: (1) no build de
+- [x] T-44 — A interface acompanha a superfície. **Vermelho**, no Vitest: (1) no build de
   produção, com apps/web/src/telas/superficie-de-producao.json da T-43, a navegação não
   oferece ARA, ARF, APR, AT, cadeia, focalização, lixeira nem o botão de derivar a nuvem da
   ARA (hoje oferece); em desenvolvimento, oferece tudo; (2) a decisão por `/toc/propostas`
