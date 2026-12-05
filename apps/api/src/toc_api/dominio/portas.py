@@ -48,6 +48,11 @@ class Rastreador(Protocol):
         self, nome: str, **atributos: str | int | float | bool
     ) -> ContextManager[SpanDeTraco]: ...
 
+    def trace_id_corrente(self) -> str:
+        """O identificador do traço do span aberto — o que correlaciona log e traço (RF-70
+        da spec 013). Vazio quando não há traço: nunca se inventa um."""
+        ...
+
 
 @runtime_checkable
 class RepositorioDeProjetos(Protocol):

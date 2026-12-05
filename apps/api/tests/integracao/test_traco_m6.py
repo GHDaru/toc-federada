@@ -91,6 +91,9 @@ class RastreadorEspiao:
         self.spans.append(s)
         yield s
 
+    def trace_id_corrente(self) -> str:
+        return ""
+
     @property
     def nomes(self) -> list[str]:
         return [s.nome for s in self.spans]

@@ -28,6 +28,9 @@ class RastreadorNulo:
     def span(self, nome: str, **atributos: str | int | float | bool) -> Iterator[SpanNulo]:
         yield SpanNulo()
 
+    def trace_id_corrente(self) -> str:
+        return ""
+
 
 class SpanOTel:
     def __init__(self, span_real: object) -> None:
@@ -50,6 +53,12 @@ class RastreadorOTel:
             for chave, valor in atributos.items():
                 envolvido.atributo(chave, valor)
             yield envolvido
+
+    def trace_id_corrente(self) -> str:
+        from opentelemetry import trace
+
+        contexto = trace.get_current_span().get_span_context()
+        return format(contexto.trace_id, "032x") if contexto.is_valid else ""
 
 
 def configurar_traco(config: Configuracao):

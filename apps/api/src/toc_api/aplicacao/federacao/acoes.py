@@ -204,12 +204,11 @@ class _ComGovernanca(CasoDeUso):
         )
 
     # -- execução ------------------------------------------------------------------
-    @staticmethod
-    def _logar_falha_interna(proposta: PropostaDeAcao, erro: Exception) -> None:
+    def _logar_falha_interna(self, proposta: PropostaDeAcao, erro: Exception) -> None:
         """P5: a exceção vai ao log estruturado, com a pilha; ao desfecho, nunca (RI-03).
 
-        `trace_id` vai vazio quando o traço não o carrega: o registro é emitido dentro do
-        span do caso de uso, e é por ele que o coletor correlaciona.
+        `trace_id` é o do span do caso de uso, que está aberto aqui (RF-70): é ele que
+        liga esta linha de log ao traço no coletor. Vazio só sem traço (rastreador nulo).
         """
         _log.error(
             json.dumps(
@@ -219,7 +218,7 @@ class _ComGovernanca(CasoDeUso):
                     "proposal_id": proposta.proposal_id,
                     "action_id": proposta.action_id,
                     "erro": type(erro).__name__,
-                    "trace_id": "",
+                    "trace_id": self._rastreador.trace_id_corrente(),
                 },
                 ensure_ascii=False,
             ),

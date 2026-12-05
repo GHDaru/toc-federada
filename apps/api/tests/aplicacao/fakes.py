@@ -20,6 +20,8 @@ class SpanFalso:
     nome: str
     atributos: dict[str, object] = field(default_factory=dict)
     encerrado: bool = False
+    #: O traço a que o span pertence: o span de fora abre um, os de dentro herdam.
+    trace_id: str = ""
 
     def atributo(self, chave: str, valor: str | int | float | bool) -> None:
         self.atributos[chave] = valor
@@ -30,15 +32,25 @@ class RastreadorFalso:
     """Guarda os spans abertos, na ordem, para o teste conferir nome e atributos."""
 
     spans: list[SpanFalso] = field(default_factory=list)
+    _abertos: list[SpanFalso] = field(default_factory=list)
 
     @contextmanager
     def span(self, nome: str, **atributos: str | int | float | bool) -> Iterator[SpanFalso]:
-        s = SpanFalso(nome=nome, atributos=dict(atributos))
+        trace_id = self._abertos[0].trace_id if self._abertos else f"{len(self.spans) + 1:032x}"
+        s = SpanFalso(nome=nome, atributos=dict(atributos), trace_id=trace_id)
         self.spans.append(s)
+        self._abertos.append(s)
         try:
             yield s
         finally:
+            self._abertos.remove(s)
             s.encerrado = True
+
+    def trace_id_corrente(self) -> str:
+        return self._abertos[-1].trace_id if self._abertos else ""
+
+    def trace_id_de(self, nome: str) -> str:
+        return next(s.trace_id for s in self.spans if s.nome == nome)
 
     @property
     def nomes(self) -> list[str]:

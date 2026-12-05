@@ -10,6 +10,7 @@ reexecutar. A mesma bateria no PostgreSQL real está em
 """
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 
@@ -77,7 +78,10 @@ def test_execucao_com_excecao_fora_do_dominio_termina_failed(erro, caplog) -> No
     assert SEGREDO_DA_EXCECAO not in linhas[0].motivo
     registros = [r for r in caplog.records if pid in r.getMessage()]
     assert registros, "a exceção tem de ir ao log, com a proposta"
-    assert "trace_id" in registros[0].getMessage()
+    # RF-70 (Cauda do 013, REVIEW BAIXA): o `trace_id` é o do traço corrente, não "".
+    registro = json.loads(registros[0].getMessage())
+    assert registro["trace_id"], "o log da exceção tem de carregar o trace_id real"
+    assert registro["trace_id"] == m["rastreador"].trace_id_de(f"caso_de_uso.{m['decidir'].nome}")
 
 
 def test_execucao_com_excecao_fora_do_dominio_segunda_decisao_nao_reexecuta() -> None:

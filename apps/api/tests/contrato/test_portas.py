@@ -123,3 +123,19 @@ def test_nenhum_nome_importado_em_erros_py_e_ligado_duas_vezes():
         "um nome importado duas vezes esconde uma classe de exceção inteira do registro "
         f"de tradutores — dê apelido (`as`) ao segundo: {repetidos}"
     )
+
+
+def test_o_rastreador_otel_devolve_o_trace_id_do_span_corrente():
+    """RF-70 (Cauda do 013): o `trace_id` do log é o do OpenTelemetry — 32 hex, o mesmo do
+    span aberto; fora de span, vazio (não se inventa um)."""
+    from opentelemetry.sdk.trace import TracerProvider
+
+    from toc_api.infra.observabilidade.otel import RastreadorOTel
+
+    rastreador = RastreadorOTel(TracerProvider().get_tracer("teste"))
+    assert rastreador.trace_id_corrente() == ""
+    with rastreador.span("toc.teste") as span:
+        corrente = rastreador.trace_id_corrente()
+        esperado = format(span._span.get_span_context().trace_id, "032x")
+    assert corrente == esperado and len(corrente) == 32
+    assert RastreadorNulo().trace_id_corrente() == ""
