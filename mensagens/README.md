@@ -52,6 +52,9 @@ e nenhum dono.
 | [005](005-para-protocolos-codigo-de-conflito-de-versao-no-a7.md) | `GHDaru/protocolos` | o registro mínimo do §A.7 não tem código para conflito de versão de agregado | aberta |
 | [006](006-para-maestro-colchete-anula-a-razao-do-artefato.md) | `GHDaru/maestro` | um `[` no texto faz o `check-conformance.sh` chamar de "sem razão" 401 caracteres de razão | aberta |
 | [007](007-para-protocolos-idioma-no-handshake.md) | `GHDaru/protocolos` | o `ghd.handshake` carrega tema e não carrega idioma: a aplicação embarcada não sabe em que língua abrir | aberta |
+| [008](008-para-ghdaru-hash-dos-parametros-na-troca.md) | `GHDaru/ghdaru` | a credencial de ação amarra a ação e não os parâmetros; sugere o hash deles na troca, ou uma chave de idempotência no corpo (spec 013, RF-55) | aberta |
+| [009](009-para-protocolos-alcance-do-b73.md) | `GHDaru/protocolos` | nota de leitura: o §B.7.3 governa o catálogo que o modelo vê, não o status de uma execução já autenticada (ADR 0019, RF-59) | aberta |
+| [010](010-para-ghdaru-embarque-pelo-subconjunto.md) | `GHDaru/ghdaru` | a TOC embarca pelo subconjunto sólido (ADR 0022), divergindo da decisão 6 do ADR 0042 de lá; 5 ações (2 de leitura) em vez de 20 (4); pede resposta expressa antes da admissão (RF-76) | aberta |
 
 > Toda mensagem nova entra no fim da tabela, com o próximo número livre. O estado muda
 > conforme o destino responde: aberta → respondida → resolvida, ou retirada.

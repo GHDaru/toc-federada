@@ -87,10 +87,12 @@ Nenhum agente aplica migração fora da CI e do desenvolvimento local.
       validador do hospedeiro, com a saída e o commit lido colados (DoD 13 e 14).
 - [ ] A origem do manifesto tem eTLD+1 distinto de `ghdaru.com.br` pela PSL completa (DoD 12).
 - [ ] A `url` de embarque não está sob `/toc/` e carrega `?embarcado=1` (RF-58).
-- [ ] A mensagem ao `ghdaru` sobre o embarque pelo subconjunto (divergência com a decisão 6
-      do ADR 0042 e catálogo de produção com 5 ações) está em `mensagens/` (RF-76).
+- [x] A mensagem ao `ghdaru` sobre o embarque pelo subconjunto (divergência com a decisão 6
+      do ADR 0042 e catálogo de produção com 5 ações) está em `mensagens/` (RF-76):
+      `mensagens/010-para-ghdaru-embarque-pelo-subconjunto.md`.
 - [ ] **Bloqueante, do dono** (condição M3 do `gate-plan-013`): o hospedeiro **respondeu** à
-  mensagem do RF-76 antes da admissão, e a resposta está registrada (o arquivo da resposta ou
+  mensagem do RF-76 (`mensagens/010-para-ghdaru-embarque-pelo-subconjunto.md`) antes da
+  admissão, e a resposta está registrada (o arquivo da resposta ou
   a linha em `docs/records/decisoes.jsonl`, com a data). Sem resposta, não há admissão: a
   divergência com a decisão 6 do ADR 0042 de lá é do hospedeiro decidir, não nossa.
 
