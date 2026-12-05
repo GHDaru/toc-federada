@@ -1,0 +1,18 @@
+# O que NUNCA entra na imagem do serviço (spec 013, contrato de descritores §2.1, regra 4).
+# Ambiente: inclusive o .env.example — exemplo não é configuração de produção (P7).
+.env
+.env.*
+# Ambiente virtual, testes e caches: a imagem leva só o código do serviço.
+.venv
+tests
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+# Nenhum banco local.
+*.db
+*.sqlite
+*.sqlite3

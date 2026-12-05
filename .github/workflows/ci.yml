@@ -119,8 +119,9 @@ jobs:
         run: npm run build
 
   imagem:
-    # Completado na T-20 (contrato de descritores §2.3): run sem variáveis → 78, run com o
-    # provedor falso → recusa pelo tipo, e a varredura do sistema de arquivos da imagem.
+    # Contrato de descritores §2.3 (T-20): build sem publicar; run sem variáveis → 78 e
+    # ADMISSAO_; run com o provedor falso → recusa pelo tipo; varredura do sistema de
+    # arquivos da imagem; e o railway.json conferido por jq (DoD 8 e 9).
     name: imagem (docker build, sem publicar)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -130,6 +131,60 @@ jobs:
           persist-credentials: false
       - name: docker build
         run: docker build -f apps/api/Dockerfile -t toc-api:ci apps/api
+      - name: run sem variáveis → 78 e ADMISSAO_ na última linha (RF-13, DoD 8)
+        run: |
+          set +e
+          docker run --rm toc-api:ci > "$RUNNER_TEMP/run-vazio.log" 2>&1
+          codigo=$?
+          set -e
+          ultima="$(tail -n 1 "$RUNNER_TEMP/run-vazio.log")"
+          echo "código: $codigo · última linha: $ultima"
+          test "$codigo" -eq 78
+          echo "$ultima" | grep -q 'ADMISSAO_'
+      - name: run com o provedor falso → ARRANQUE_IDENTIDADE_FALSA (RF-08)
+        run: |
+          set +e
+          admissao=(
+            -e HOST_ORIGIN=https://plataforma.exemplo
+            -e HOST_BASE_URL=https://api.plataforma.exemplo
+            -e APP_ID=toc
+            -e "EMBED_URL=https://toc-federada.exemplo/embarcado?embarcado=1"
+            -e TOC_APP_CREDENTIAL=ghd_credencial_sintetica
+            -e DATABASE_URL=postgresql+psycopg://toc@banco.exemplo/toc_federada
+            -e TOC_AMBIENTE=desenvolvimento
+          )
+          docker run --rm "${admissao[@]}" toc-api:ci > "$RUNNER_TEMP/run-falso.log" 2>&1
+          codigo=$?
+          set -e
+          ultima="$(tail -n 1 "$RUNNER_TEMP/run-falso.log")"
+          echo "código: $codigo · última linha: $ultima"
+          test "$codigo" -ne 0
+          echo "$ultima" | grep -q 'ARRANQUE_IDENTIDADE_FALSA'
+      - name: varredura do sistema de arquivos da imagem (RF-14, DoD 9)
+        run: |
+          set -o pipefail
+          id="$(docker create toc-api:ci)"
+          mkdir -p "$RUNNER_TEMP/fs"
+          docker export "$id" | tar -x -C "$RUNNER_TEMP/fs"
+          docker rm "$id" > /dev/null
+          arquivos="$(find "$RUNNER_TEMP/fs" -type f | wc -l)"
+          # `.env*`: a imagem inteira. Conteúdo: o que é nosso em /app — o ambiente virtual
+          # fica de fora, porque docstring de biblioteca traz exemplo de cadeia com senha
+          # (`scott:tiger@`) e o que se procura aqui é segredo NOSSO copiado por engano.
+          envs="$(find "$RUNNER_TEMP/fs" -name '.env' -o -name '.env.*' | wc -l)"
+          credenciais="$(grep -rIlE --exclude-dir=.venv 'ghd_[A-Za-z0-9_-]{20,}' "$RUNNER_TEMP/fs/app" | wc -l)"
+          conexoes="$(grep -rIlE --exclude-dir=.venv 'postgres(ql)?(\+[a-z]+)?://[^/@ ]+:[^/@ ]+@' "$RUNNER_TEMP/fs/app" | wc -l)"
+          echo "arquivos na imagem: $arquivos · .env* em /app: $envs · credenciais: $credenciais · cadeias com senha: $conexoes"
+          test "$envs" -eq 0
+          test "$credenciais" -eq 0
+          test "$conexoes" -eq 0
+      - name: railway.json por jq (DoD 9)
+        run: |
+          jq -e '.deploy.numReplicas == 1
+            and .deploy.healthcheckPath == "/saude"
+            and (.deploy.startCommand | contains("toc_api.http.arranque:aplicacao"))
+            and (.deploy.startCommand | contains("--workers 1"))
+            and ((.deploy.startCommand | contains("criar_app")) | not)' railway.json
 
   portoes:
     name: portoes (canal, manifesto, sabotagens, evidência)
