@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "federacao-envelope.schema.json",
+  "title": "Envelope do canal ghd.* (Anexo B §B.2)",
+  "description": "Toda mensagem do canal hospedeiro <-> aplicacao federada, nos dois sentidos. O ENVELOPE e fechado (exatamente quatro campos); o PAYLOAD e aberto — campo novo em payload e mudanca compativel (B.2.5), e o receptor ignora o que nao conhece (APH-2.2). O que a norma proibe e DERIVAR autorizacao ou escopo do payload (B.9.2, B.9.4), o que nenhum schema verifica.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "v",
+    "type",
+    "payload"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "ghd"
+    },
+    "v": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "MAJOR do canal. Inteiro: uma string como \"0.1\" nao ordena."
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "ghd.ready",
+        "ghd.handshake",
+        "ghd.resource_changed",
+        "ghd.action_result"
+      ],
+      "description": "Vocabulario fechado (B.3). Tipo desconhecido e ignorado pelo receptor (B.2.5) — mas nao e valido para EMITIR."
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ghd.ready"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "app_id"
+            ],
+            "properties": {
+              "app_id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,48}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ghd.handshake"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "token",
+              "tenant",
+              "capabilities"
+            ],
+            "properties": {
+              "token": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Credencial propria do embarque: audiencia restrita, vida curta, uso unico (B.6.1). NUNCA a sessao do usuario."
+              },
+              "tenant": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "$ref": "federacao-capability.schema.json"
+                },
+                "description": "Capabilities ja estreitadas (B.6.7). Sem curinga."
+              },
+              "theme": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "tokens"
+                ],
+                "properties": {
+                  "tokens": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Parcial por desenho: a app tem tema padrao para o que nao vier (B.4.3)."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ghd.action_result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Vazio de proposito: e palpite de UI, nao prova de execucao. Escopo vem do contexto admitido, nunca do payload (B.9.1, B.9.2).",
+            "properties": {}
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ghd.resource_changed"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {}
+          }
+        }
+      }
+    }
+  ]
+}

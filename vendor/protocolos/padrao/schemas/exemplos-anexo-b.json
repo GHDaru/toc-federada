@@ -1,0 +1,757 @@
+{
+  "_sobre": "Exemplos e CONTRAEXEMPLOS do Anexo B (federacao), verificados por conformidade/valida-wire.mjs. Contraexemplo que o schema aceitar e defeito DO SCHEMA. Nenhum valor aqui e credencial real. LIMITE DECLARADO (B.5.4): tres clausulas normativas NAO sao expressaveis em JSON Schema e por isso nao tem contraexemplo aqui — url pertencer a origin declarada (B.1.3), site distinto do hospedeiro (B.1.2) e namespace dos ids ser o app_id (B.5.2). Gate verde nao e conformidade a essas tres.",
+  "federacao-envelope.schema.json": {
+    "validos": [
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.ready",
+        "payload": {
+          "app_id": "prioridades"
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.handshake",
+        "payload": {
+          "token": "EXEMPLO-SINTETICO-NAO-E-CREDENCIAL",
+          "tenant": {
+            "id": "t-001",
+            "name": "Inquilino Exemplo"
+          },
+          "capabilities": [
+            "toc:read",
+            "toc:write"
+          ],
+          "theme": {
+            "tokens": {
+              "primary": "#123456",
+              "surface": "#ffffff"
+            }
+          }
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.resource_changed",
+        "payload": {}
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.action_result",
+        "payload": {}
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.handshake",
+        "payload": {
+          "token": "EXEMPLO-SINTETICO-2",
+          "tenant": {
+            "id": "t-002",
+            "name": "Sem tema"
+          },
+          "capabilities": []
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.action_result",
+        "payload": {
+          "trace": "criou arvore"
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.handshake",
+        "payload": {
+          "token": "EXEMPLO-SINTETICO-4",
+          "tenant": {
+            "id": "t-005",
+            "name": "Campo aditivo"
+          },
+          "capabilities": [
+            "toc:read"
+          ],
+          "host_origin": "https://app.exemplo.com"
+        }
+      }
+    ],
+    "invalidos": [
+      {
+        "tipo": "ghd.ready",
+        "versao": "0.1",
+        "payload": {
+          "app_id": "prioridades"
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": "1",
+        "type": "ghd.ready",
+        "payload": {
+          "app_id": "prioridades"
+        }
+      },
+      {
+        "protocol": "aph",
+        "v": 1,
+        "type": "ghd.ready",
+        "payload": {
+          "app_id": "prioridades"
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.ui_command",
+        "payload": {
+          "command": "session.logout"
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.snapshot",
+        "payload": {
+          "screen": "toc.tree"
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.ready",
+        "payload": {
+          "app_id": "prioridades"
+        },
+        "origin": "https://app.exemplo.com"
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.ready",
+        "payload": {}
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.ready",
+        "payload": {
+          "app_id": "Prioridades"
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.handshake",
+        "payload": {
+          "token": "EXEMPLO-SINTETICO-3",
+          "tenant": {
+            "id": "t-003",
+            "name": "Curinga"
+          },
+          "capabilities": [
+            "toc:*"
+          ]
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.handshake",
+        "payload": {
+          "tenant": {
+            "id": "t-004",
+            "name": "Sem token"
+          },
+          "capabilities": [
+            "toc:read"
+          ]
+        }
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.ready"
+      },
+      {
+        "protocol": "ghd",
+        "v": 1,
+        "type": "ghd.handshake",
+        "payload": {
+          "token": "",
+          "tenant": {
+            "id": "t-006",
+            "name": "Token vazio"
+          },
+          "capabilities": []
+        }
+      }
+    ]
+  },
+  "federacao-capability.schema.json": {
+    "validos": [
+      "toc:read",
+      "toc:write",
+      "kb-docs:read",
+      "a:b"
+    ],
+    "invalidos": [
+      "*:*",
+      "toc:*",
+      "TOC:read",
+      "toc",
+      "toc:",
+      ":read",
+      "toc:read write"
+    ]
+  },
+  "federacao-introspeccao.schema.json": {
+    "validos": [
+      {
+        "active": false
+      },
+      {
+        "active": true,
+        "user": {
+          "id": "u-1",
+          "name": "Ana",
+          "email": "ana@exemplo.com",
+          "role": "admin"
+        },
+        "tenant_id": "t-001",
+        "capabilities": [
+          "toc:read",
+          "toc:write",
+          "kb:read"
+        ],
+        "expires_at": "2026-08-12T18:00:00Z"
+      },
+      {
+        "active": true,
+        "user": {
+          "id": "u-1",
+          "name": "Ana",
+          "email": "ana@exemplo.com"
+        },
+        "tenant_id": "t-001",
+        "capabilities": [
+          "toc:read"
+        ],
+        "app_id": "prioridades",
+        "expires_at": "2026-08-12T17:02:00Z"
+      }
+    ],
+    "invalidos": [
+      {
+        "active": false,
+        "motivo": "expirado"
+      },
+      {
+        "active": false,
+        "user": {
+          "id": "u-1",
+          "name": "Ana",
+          "email": "ana@exemplo.com"
+        }
+      },
+      {
+        "active": true,
+        "user": {
+          "id": "u-1",
+          "name": "Ana",
+          "email": "ana@exemplo.com",
+          "role": "admin"
+        },
+        "tenant_id": "t-001",
+        "capabilities": [
+          "toc:read"
+        ],
+        "app_id": "prioridades",
+        "expires_at": "2026-08-12T17:02:00Z"
+      },
+      {
+        "active": true,
+        "user": {
+          "id": "u-1",
+          "name": "Ana",
+          "email": "ana@exemplo.com"
+        },
+        "tenant_id": "t-001",
+        "capabilities": [
+          "toc:read"
+        ],
+        "expires_at": "2026-08-12T17:02:00Z"
+      },
+      {
+        "active": true,
+        "user": {
+          "id": "u-1",
+          "name": "Ana",
+          "email": "ana@exemplo.com"
+        },
+        "tenant_id": "t-001",
+        "capabilities": [
+          "*:*"
+        ],
+        "app_id": "prioridades",
+        "expires_at": "2026-08-12T17:02:00Z"
+      },
+      {
+        "active": true,
+        "user": {
+          "id": "u-1",
+          "name": "Ana",
+          "email": "ana@exemplo.com",
+          "role": "admin"
+        },
+        "tenant_id": "t-001",
+        "capabilities": [
+          "toc:read"
+        ]
+      }
+    ]
+  },
+  "federacao-manifesto.schema.json": {
+    "validos": [
+      {
+        "app_id": "prioridades",
+        "name": "Gestão de Prioridades",
+        "description": "Fila de prioridades por inquilino.",
+        "owner": "Time de Prioridades",
+        "mode": "embedded",
+        "mount": "iframe",
+        "url": "https://prioridades.exemplo.app/embed",
+        "origin": "https://prioridades.exemplo.app",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "theme": {
+          "consumes_tenant_tokens": true,
+          "tokens_used": [
+            "primary",
+            "surface"
+          ],
+          "fallback": true
+        },
+        "screens": [
+          {
+            "id": "prioridades.fila",
+            "route": "/prioridades/fila",
+            "title": "Fila",
+            "ai_actions": [
+              "READ",
+              "NAVIGATE"
+            ]
+          },
+          {
+            "id": "prioridades.sigilosa",
+            "route": "/prioridades/sigilosa",
+            "title": "Restrita",
+            "ai_actions": []
+          }
+        ],
+        "actions": [
+          {
+            "action_id": "prioridades.repriorizar",
+            "title": "Repriorizar item",
+            "intent_keywords": [
+              "repriorizar",
+              "subir prioridade"
+            ],
+            "risk": "confirm",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "item_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "item_id"
+              ]
+            },
+            "description": "Sobe um item na fila de prioridades.",
+            "reversible": true
+          }
+        ],
+        "capabilities_required": [
+          "prioridades:read",
+          "prioridades:write"
+        ],
+        "audit": {
+          "returns_execution_trace": true,
+          "idempotent_mutations": true
+        }
+      },
+      {
+        "app_id": "relatorios",
+        "name": "Relatórios",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://relatorios.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "relatorios:read"
+        ]
+      },
+      {
+        "app_id": "painel-interno",
+        "name": "Painel interno",
+        "mode": "internal",
+        "mount": "module-federation",
+        "url": "https://painel.exemplo.app/remoteEntry.js",
+        "origin": "https://painel.exemplo.app",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://painel.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "painel:read"
+        ]
+      },
+      {
+        "app_id": "toc-builder",
+        "name": "TOC Builder",
+        "namespace": "toc",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://toc.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [
+          {
+            "action_id": "toc.create_tree",
+            "title": "Criar árvore",
+            "risk": "confirm",
+            "input_schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "capabilities_required": [
+          "toc:read"
+        ]
+      }
+    ],
+    "invalidos": [
+      {
+        "app_id": "prioridades",
+        "name": "Sem origem",
+        "mode": "embedded",
+        "mount": "iframe",
+        "url": "https://prioridades.exemplo.app/embed",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "theme": {
+          "fallback": true
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Nivel numerado",
+        "level": "federated",
+        "mode": "embedded",
+        "mount": "iframe",
+        "url": "https://prioridades.exemplo.app/embed",
+        "origin": "https://prioridades.exemplo.app",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "theme": {
+          "fallback": true
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Module federation",
+        "mode": "embedded",
+        "mount": "module-federation",
+        "url": "https://prioridades.exemplo.app/remoteEntry.js",
+        "origin": "https://prioridades.exemplo.app",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "theme": {
+          "fallback": true
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Capability curinga",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "*:*"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "action_id sem namespace (forma <ns>.<id>)",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [
+          {
+            "action_id": "repriorizar",
+            "title": "Repriorizar",
+            "intent_keywords": [
+              "repriorizar"
+            ],
+            "risk": "confirm",
+            "input_schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "capabilities_required": [
+          "prioridades:write"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Embarcada sem tema",
+        "mode": "embedded",
+        "mount": "iframe",
+        "url": "https://prioridades.exemplo.app/embed",
+        "origin": "https://prioridades.exemplo.app",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Headless montando iframe",
+        "mode": "headless",
+        "mount": "iframe",
+        "url": "https://prioridades.exemplo.app/embed",
+        "origin": "https://prioridades.exemplo.app",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Sem introspeccao",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Concessao no manifesto",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ],
+        "capabilities_granted": [
+          "prioridades:write"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Risco vazio",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [
+          {
+            "action_id": "prioridades.apagar",
+            "title": "Apagar",
+            "risk": "",
+            "input_schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "capabilities_required": [
+          "prioridades:read"
+        ]
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Embarque em claro",
+        "mode": "embedded",
+        "mount": "iframe",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ],
+        "url": "http://prioridades.exemplo.app/embed",
+        "origin": "https://prioridades.exemplo.app",
+        "theme": {
+          "fallback": true
+        }
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Iframe com url nula",
+        "mode": "embedded",
+        "mount": "iframe",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ],
+        "url": null,
+        "origin": "https://prioridades.exemplo.app",
+        "theme": {
+          "fallback": true
+        }
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Embarcada que nao monta",
+        "mode": "embedded",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ],
+        "theme": {
+          "fallback": true
+        }
+      },
+      {
+        "app_id": "prioridades",
+        "name": "Origem com caminho",
+        "mode": "embedded",
+        "mount": "iframe",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ],
+        "url": "https://prioridades.exemplo.app/embed",
+        "origin": "https://prioridades.exemplo.app/app",
+        "theme": {
+          "fallback": true
+        }
+      },
+      {
+        "app_id": "prioridades",
+        "name": "module-federation sem mode internal",
+        "mode": "headless",
+        "mount": "module-federation",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://prioridades.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "prioridades:read"
+        ],
+        "url": "https://prioridades.exemplo.app/remoteEntry.js",
+        "origin": "https://prioridades.exemplo.app"
+      },
+      {
+        "app_id": "toc-builder",
+        "name": "Namespace com maiuscula",
+        "namespace": "TOC",
+        "mode": "headless",
+        "mount": "none",
+        "endpoints": {
+          "introspect": "/auth/introspect",
+          "openapi": "https://toc.exemplo.app/openapi.json"
+        },
+        "screens": [],
+        "actions": [],
+        "capabilities_required": [
+          "toc:read"
+        ]
+      }
+    ]
+  }
+}

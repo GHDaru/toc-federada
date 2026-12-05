@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "federacao-manifesto.schema.json",
+  "title": "Manifesto de aplicacao federada (Anexo B §B.5)",
+  "description": "O que a aplicacao publica para ser admitida. Promovido do schema em uso no laboratorio hospedeiro, com as correcoes do B.5.1: modo de integracao sem numeros de nivel, capabilities_required declarado como PEDIDO (nunca concessao), module-federation fora do normativo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "app_id",
+    "name",
+    "mode",
+    "mount",
+    "screens",
+    "actions",
+    "capabilities_required",
+    "endpoints"
+  ],
+  "properties": {
+    "app_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,48}$",
+      "description": "Identificador estavel e unico (kebab-case). Prefixa action_id e screen.id (B.5.2)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string",
+      "format": "uri"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "internal",
+        "embedded",
+        "headless"
+      ],
+      "description": "B.5.1: modo de INTEGRACAO, sem numeros — o padrao e dono do vocabulario 'Nivel N'. internal = aplicacao propria da plataforma, que compartilha runtime e por isso esta FORA do Anexo B (sem fronteira de origem); embedded = app de terceiro no shell, e o objeto deste anexo; headless = so API/MCP."
+    },
+    "mount": {
+      "type": "string",
+      "enum": [
+        "iframe",
+        "module-federation",
+        "none"
+      ],
+      "description": "iframe e o unico modo de montagem coberto pelo Anexo B. module-federation so e admitido com mode=internal — compartilhar runtime elimina a fronteira de origem em que o B.1 se apoia — e serve justamente para que quem o usa possa DECLARAR que esta fora do anexo (B.5.1(3))."
+    },
+    "url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https://",
+      "description": "Endpoint de embarque. Sempre https (B.1.1). Obrigatorio e nao-nulo quando mount != none."
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https://[^/]+$",
+      "description": "Origem admitida, verificada nos dois lados (B.1.3), de site distinto do hospedeiro (B.1.2). O schema verifica a FORMA; que a `url` pertenca a esta origem, e que o site seja distinto, nao sao expressaveis em JSON Schema — ver B.5.4."
+    },
+    "endpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "introspect",
+        "openapi"
+      ],
+      "properties": {
+        "introspect": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Rota do hospedeiro que a app usa para trocar a credencial do embarque por identidade (B.6.2)."
+        },
+        "openapi": {
+          "type": "string",
+          "format": "uri"
+        },
+        "mcp_card": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "consumes_tenant_tokens": {
+          "type": "boolean"
+        },
+        "tokens_used": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fallback": {
+          "type": "boolean",
+          "const": true,
+          "description": "B.4.3: tema padrao obrigatorio — os tokens chegam parciais por desenho."
+        }
+      },
+      "required": [
+        "fallback"
+      ]
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "route",
+          "ai_actions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]+\\.[a-z][a-z0-9_.-]+$",
+            "description": "Namespaced por um prefixo estavel da aplicacao (B.5.2). O schema verifica a FORMA `<ns>.<id>`; que `<ns>` seja o app_id NAO e expressavel em JSON Schema — ver B.5.4."
+          },
+          "route": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "ai_actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "READ",
+                "FILL_FIELDS",
+                "SUBMIT",
+                "NAVIGATE"
+              ]
+            },
+            "description": "[] marca item sensivel: NAO DEVE entrar no snapshot (B.5.3)."
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "description": "Mesmo ActionSpec do §4.4 do padrao, nao um formato paralelo.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action_id",
+          "title",
+          "risk",
+          "input_schema"
+        ],
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]+\\.[a-z][a-z0-9_.-]+$",
+            "description": "Namespaced por um prefixo estavel da aplicacao (B.5.2). O schema verifica a FORMA `<ns>.<id>`; que `<ns>` seja o app_id NAO e expressavel em JSON Schema — ver B.5.4."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "intent_keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "description": "Apoio ao roteamento deterministico (estagio inicial de APH-8.2). Opcional, como no §4.4."
+          },
+          "risk": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Mesma classe de risco do §4.4: string aberta, taxonomia minima comprovada read | confirm. Fechar o enum aqui criaria taxonomia normativa que o §8 do padrao ainda lista como trabalho futuro."
+          },
+          "input_schema": {
+            "type": "object"
+          },
+          "ui_route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Descricao para o modelo (vira a description da tool, APH-4.4)."
+          },
+          "reversible": {
+            "type": "boolean",
+            "description": "Apoia a linha executa-direto x propoe-e-confirma (APH-6.3)."
+          }
+        }
+      }
+    },
+    "capabilities_required": {
+      "type": "array",
+      "items": {
+        "$ref": "federacao-capability.schema.json"
+      },
+      "description": "B.5.1(2): PEDIDO — o que a app exige do perfil do usuario. NAO e concessao a aplicacao; a concessao e registro do hospedeiro (APH-9.4) e nao viaja no manifesto."
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "returns_execution_trace": {
+          "type": "boolean",
+          "const": true
+        },
+        "idempotent_mutations": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "B.5.2: prefixo dos ids quando NAO for o app_id. Declara-lo e obrigatorio nesse caso, e ele precisa ser exclusivo daquela aplicacao no hospedeiro."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mount": {
+            "const": "iframe"
+          }
+        },
+        "required": [
+          "mount"
+        ]
+      },
+      "then": {
+        "required": [
+          "url",
+          "origin"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "embedded"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "theme",
+          "screens"
+        ],
+        "properties": {
+          "mount": {
+            "const": "iframe"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "headless"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "mount": {
+            "const": "none"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mount": {
+            "const": "module-federation"
+          }
+        },
+        "required": [
+          "mount"
+        ]
+      },
+      "then": {
+        "properties": {
+          "mode": {
+            "const": "internal"
+          }
+        }
+      }
+    }
+  ]
+}

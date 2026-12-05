@@ -1,0 +1,514 @@
+{
+  "_comentario": "Exemplos fictícios validados mecanicamente contra os schemas (CA-2 da spec 021; gate de CI em publicar/valida-wire.mjs). 'validos' devem passar; 'invalidos' devem ser rejeitados.",
+  "evento.schema.json": {
+    "validos": [
+      {
+        "seq": 1,
+        "kind": "content",
+        "payload": {
+          "text": "Encontrei 3 projetos ativos."
+        }
+      },
+      {
+        "seq": 2,
+        "kind": "thinking",
+        "payload": {
+          "text": "O usuário está na tela de projetos; vou propor a navegação."
+        }
+      },
+      {
+        "seq": 3,
+        "kind": "action_proposal",
+        "payload": {
+          "proposal_id": "prop-exemplo-001",
+          "action_id": "ui.navigate",
+          "title": "Ir para Projetos",
+          "args": {
+            "route": "/projetos"
+          },
+          "risk": "read",
+          "requires_confirmation": false,
+          "rationale": "Você pediu para ver os projetos."
+        }
+      },
+      {
+        "seq": 4,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "prop-exemplo-001",
+          "action_id": "ui.navigate",
+          "status": "executed"
+        }
+      },
+      {
+        "seq": 5,
+        "kind": "ui_command",
+        "payload": {
+          "command": "ui.navigate",
+          "args": {
+            "route": "/projetos"
+          }
+        }
+      },
+      {
+        "seq": 6,
+        "kind": "citation",
+        "payload": {
+          "source_id": "doc-exemplo-42",
+          "title": "Manual fictício",
+          "excerpt": "Trecho de exemplo."
+        }
+      },
+      {
+        "seq": 10,
+        "kind": "citation",
+        "payload": {
+          "source_id": "anexo-sessao-7",
+          "title": "Anexo do usuário",
+          "provenance": "session_attachment"
+        }
+      },
+      {
+        "seq": 7,
+        "kind": "error",
+        "payload": {
+          "code": "PROVIDER_FAILURE",
+          "message": "O provedor de IA está indisponível. Tente novamente."
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "done",
+        "payload": {
+          "usage": {
+            "input_tokens": 1200,
+            "output_tokens": 340
+          }
+        }
+      },
+      {
+        "seq": 9,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "prop-exemplo-002",
+          "status": "stale",
+          "message": "A tela mudou desde a proposta."
+        }
+      },
+      {
+        "seq": 12,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "prop-lote-001",
+          "action_id": "prioridades.vincular",
+          "status": "failed",
+          "outcomes": [
+            {
+              "target": "tarefa-1",
+              "status": "executed"
+            },
+            {
+              "target": "tarefa-2",
+              "status": "failed",
+              "message": "mãe inexistente"
+            },
+            {
+              "target": "tarefa-3",
+              "status": "skipped"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 13,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "prop-lote-002",
+          "action_id": "prioridades.vincular",
+          "status": "executed",
+          "outcomes": [
+            {
+              "target": "tarefa-9",
+              "status": "executed"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 14,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "prop-lote-003",
+          "action_id": "prioridades.vincular",
+          "status": "denied",
+          "outcomes": [
+            {
+              "target": "tarefa-4",
+              "status": "denied",
+              "message": "sem permissao no projeto"
+            }
+          ]
+        }
+      }
+    ],
+    "invalidos": [
+      {
+        "kind": "content",
+        "payload": {
+          "text": "sem seq"
+        }
+      },
+      {
+        "seq": 10,
+        "kind": "teleporte",
+        "payload": {}
+      },
+      {
+        "seq": 11,
+        "kind": "action_proposal",
+        "payload": {
+          "proposal_id": "sem-risco-nem-confirmacao"
+        }
+      },
+      {
+        "seq": 12,
+        "kind": "error",
+        "payload": {
+          "code": "minusculas_invalidas",
+          "message": "x"
+        }
+      },
+      {
+        "seq": 0,
+        "kind": "content",
+        "payload": {
+          "text": "seq abaixo do mínimo"
+        }
+      },
+      {
+        "seq": 8,
+        "kind": "citation",
+        "payload": {
+          "source_id": "doc-1",
+          "provenance": ""
+        }
+      },
+      {
+        "seq": 14,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "p",
+          "status": "executed",
+          "outcomes": [
+            {
+              "target": "t-1"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 15,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "p",
+          "status": "executed",
+          "outcomes": [
+            {
+              "target": "t-1",
+              "status": "parcial"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 16,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "p",
+          "status": "executed",
+          "outcomes": [
+            {
+              "target": "",
+              "status": "executed"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 17,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "p",
+          "status": "executed",
+          "outcomes": [
+            {
+              "target": "t-1",
+              "status": "executed",
+              "motivo": "campo desconhecido"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 18,
+        "kind": "action_result",
+        "payload": {
+          "proposal_id": "p",
+          "status": "executed",
+          "outcomes": {
+            "target": "t-1",
+            "status": "executed"
+          }
+        }
+      },
+      {
+        "seq": 19,
+        "kind": "action_result",
+        "_porque": "APH-5.9: status `executed` com um alvo que falhou — o estado terminal afirma mais sucesso do que os outcomes mostram",
+        "payload": {
+          "proposal_id": "prop-lote-mentira-1",
+          "status": "executed",
+          "outcomes": [
+            {
+              "target": "t1",
+              "status": "executed"
+            },
+            {
+              "target": "t2",
+              "status": "failed",
+              "message": "mae inexistente"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 20,
+        "kind": "action_result",
+        "_porque": "APH-5.9: status `executed` com alvo `skipped` — nao tentado tambem nao e executado",
+        "payload": {
+          "proposal_id": "prop-lote-mentira-2",
+          "status": "executed",
+          "outcomes": [
+            {
+              "target": "t1",
+              "status": "executed"
+            },
+            {
+              "target": "t2",
+              "status": "skipped"
+            }
+          ]
+        }
+      },
+      {
+        "seq": 21,
+        "kind": "action_result",
+        "_porque": "APH-5.9: `outcomes` vazio nao significa nada — se a proposta e lote, tem alvo; se nao e, o campo nao vem",
+        "payload": {
+          "proposal_id": "prop-lote-vazio",
+          "status": "failed",
+          "outcomes": []
+        }
+      }
+    ]
+  },
+  "snapshot.schema.json": {
+    "validos": [
+      {
+        "screen": {
+          "id": "projetos.lista",
+          "route": "/projetos",
+          "title": "Projetos"
+        },
+        "fields": [
+          {
+            "name": "busca",
+            "type": "text",
+            "value": "relatório"
+          },
+          {
+            "name": "apenas_ativos",
+            "type": "boolean",
+            "value": true
+          }
+        ],
+        "selected_entity": {
+          "type": "projeto",
+          "id": "prj-exemplo-7",
+          "label": "Projeto Exemplo"
+        },
+        "context_hash": "a1b2c3d4e5f60718",
+        "captured_at": "2026-07-31T12:00:00Z"
+      },
+      {
+        "screen": {
+          "id": "inicio",
+          "route": "/"
+        },
+        "captured_at": "2026-07-31T12:00:00Z"
+      }
+    ],
+    "invalidos": [
+      {
+        "screen": {
+          "id": "x",
+          "route": "/x"
+        },
+        "captured_at": "2026-07-31T12:00:00Z",
+        "senha_vazada": "isto-nao-pode-passar"
+      },
+      {
+        "screen": {
+          "id": "x"
+        },
+        "captured_at": "2026-07-31T12:00:00Z"
+      },
+      {
+        "screen": {
+          "id": "x",
+          "route": "/x"
+        },
+        "context_hash": "curto",
+        "captured_at": "2026-07-31T12:00:00Z"
+      }
+    ]
+  },
+  "acao-catalogo.schema.json": {
+    "validos": [
+      {
+        "action_id": "ui.navigate",
+        "title": "Navegar para uma tela",
+        "description": "Leva o usuário a uma rota habilitada do produto.",
+        "risk": "read",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "route": {
+              "enum": [
+                "/inicio",
+                "/projetos"
+              ]
+            }
+          },
+          "required": [
+            "route"
+          ]
+        },
+        "intent_keywords": [
+          "ir para",
+          "abrir",
+          "navegar"
+        ],
+        "reversible": true
+      },
+      {
+        "action_id": "projeto.arquivar",
+        "title": "Arquivar projeto",
+        "risk": "confirm",
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "projeto_id"
+          ],
+          "properties": {
+            "projeto_id": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "action_id": "prioridades.vincular",
+        "title": "Vincular tarefas a uma mae",
+        "risk": "confirm",
+        "batch_atomicity": "per_item",
+        "input_schema": {
+          "type": "object",
+          "required": [
+            "tarefa_ids"
+          ],
+          "properties": {
+            "tarefa_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "invalidos": [
+      {
+        "action_id": "Maiuscula.Invalida",
+        "title": "x",
+        "risk": "read",
+        "input_schema": {}
+      },
+      {
+        "action_id": "sem.risco",
+        "title": "x",
+        "input_schema": {}
+      },
+      {
+        "_porque": "APH-5.9(a): `batch_atomicity` fora do vocabulario — 'parcial' nao e um regime de atomicidade, e admiti-lo devolveria a ambiguidade que o campo existe para tirar",
+        "action_id": "prioridades.vincular",
+        "title": "Vincular",
+        "risk": "confirm",
+        "batch_atomicity": "parcial",
+        "input_schema": {
+          "type": "object"
+        }
+      }
+    ]
+  },
+  "confirmacao.schema.json": {
+    "validos": [
+      {
+        "approved": true,
+        "idempotency_key": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      },
+      {
+        "approved": false
+      },
+      {
+        "approved": true,
+        "idempotency_key": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "context_hash": "a1b2c3d4e5f60718"
+      }
+    ],
+    "invalidos": [
+      {
+        "idempotency_key": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      },
+      {
+        "approved": true,
+        "campo_estranho": 1
+      }
+    ]
+  },
+  "erro.schema.json": {
+    "validos": [
+      {
+        "code": "STREAM_CANCELLED",
+        "message": "Geração interrompida a pedido do usuário."
+      },
+      {
+        "code": "PROPOSAL_CONTEXT_STALE",
+        "message": "A tela mudou desde a proposta.",
+        "details": {
+          "proposal_id": "prop-exemplo-001"
+        }
+      }
+    ],
+    "invalidos": [
+      {
+        "code": "SEM_MENSAGEM"
+      },
+      {
+        "code": "min_usculas",
+        "message": "x"
+      }
+    ]
+  }
+}

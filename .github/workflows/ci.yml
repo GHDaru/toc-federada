@@ -13,8 +13,8 @@
 # - Teste pulado por falta de banco é VERMELHO: a fixture `url_postgres` falha em vez de
 #   pular com TOC_EXIGIR_POSTGRES=1 (T-04), e o passo de guarda lê o resumo do `-rs` (RF-02).
 # - O `protocolos` entra somente leitura, fixado em 04eca6d4, num subdiretório irmão
-#   (RF-04). Se o repositório exigir credencial (L-11), o checkout falha e a CI fica
-#   vermelha até o dono prover o segredo de leitura: nunca é pulado.
+#   (RF-04). Como ele é privado (L-11), o dono autorizou copiar os schemas para
+#   `vendor/protocolos/` (2026-12-05); a CI confere o SHA256SUMS e o commit antes de usar.
 name: ci
 
 on:
@@ -60,13 +60,12 @@ jobs:
         with:
           path: toc-federada
           persist-credentials: false
-      - name: checkout protocolos (somente leitura, 04eca6d4)
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          repository: GHDaru/protocolos
-          ref: ${{ env.PROTOCOLOS_REF }}
-          path: protocolos
-          persist-credentials: false
+      - name: schemas do protocolos (copia conferida, 04eca6d4)
+        run: |
+          set -o pipefail
+          grep -q "$PROTOCOLOS_REF" toc-federada/vendor/protocolos/ORIGEM.md
+          (cd toc-federada/vendor/protocolos && sha256sum -c --strict SHA256SUMS)
+          cp -r toc-federada/vendor/protocolos protocolos
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -226,13 +225,12 @@ jobs:
         with:
           path: toc-federada
           persist-credentials: false
-      - name: checkout protocolos (somente leitura, 04eca6d4)
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          repository: GHDaru/protocolos
-          ref: ${{ env.PROTOCOLOS_REF }}
-          path: protocolos
-          persist-credentials: false
+      - name: schemas do protocolos (copia conferida, 04eca6d4)
+        run: |
+          set -o pipefail
+          grep -q "$PROTOCOLOS_REF" toc-federada/vendor/protocolos/ORIGEM.md
+          (cd toc-federada/vendor/protocolos && sha256sum -c --strict SHA256SUMS)
+          cp -r toc-federada/vendor/protocolos protocolos
       - name: guarda — o workflow não tem saída por fora (RF-05, DoD 4)
         working-directory: toc-federada
         run: |

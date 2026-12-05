@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "federacao-introspeccao.schema.json",
+  "title": "Resposta de introspeccao (Anexo B §B.6.3)",
+  "description": "Exatamente uma de tres formas: sessao de usuario ativa, grant de embarque ativo (sem role), ou inativo (e so isso).",
+  "oneOf": [
+    {
+      "title": "inativo",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active"],
+      "properties": { "active": { "const": false } },
+      "description": "B.6.5: nao distingue inexistente de expirado de ja consumido, e nao carrega dado nenhum."
+    },
+    {
+      "title": "sessao de usuario ativa",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active", "user", "tenant_id", "capabilities", "expires_at"],
+      "properties": {
+        "active": { "const": true },
+        "user": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "email", "role"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "name": { "type": "string" },
+            "email": { "type": "string", "format": "email" },
+            "role": { "type": "string", "minLength": 1 }
+          }
+        },
+        "tenant_id": { "type": "string", "minLength": 1 },
+        "capabilities": { "type": "array", "items": { "$ref": "federacao-capability.schema.json" } },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    {
+      "title": "grant de embarque ativo",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active", "user", "tenant_id", "capabilities", "app_id", "expires_at"],
+      "properties": {
+        "active": { "const": true },
+        "user": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "email"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "name": { "type": "string" },
+            "email": { "type": "string", "format": "email" }
+          },
+          "description": "B.6.4: sem `role`. Papel pleno entregue a terceiro convida autorizacao por papel fora do escopo concedido."
+        },
+        "tenant_id": { "type": "string", "minLength": 1 },
+        "capabilities": {
+          "type": "array",
+          "items": { "$ref": "federacao-capability.schema.json" },
+          "description": "B.6.7: DEVE ser capabilities(usuario) ∩ concessao(aplicacao, tenant). Requisito 🧪."
+        },
+        "app_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,48}$" },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  ]
+}

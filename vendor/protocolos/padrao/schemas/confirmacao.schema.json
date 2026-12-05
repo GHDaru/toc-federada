@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/GHDaru/protocolos/main/padrao/schemas/confirmacao.schema.json",
+  "title": "Confirmação de proposta APH",
+  "description": "Corpo do pedido de decisão humana sobre uma proposta (APH-5.2). idempotency_key é 🧪 DEVERIA (APH-5.3): quando presente, o servidor deduplica por chave.",
+  "type": "object",
+  "required": ["approved"],
+  "additionalProperties": false,
+  "properties": {
+    "approved": { "type": "boolean" },
+    "idempotency_key": { "type": "string", "format": "uuid", "description": "🧪 Um UUID por decisão do usuário; reenvio com a mesma chave devolve o resultado original sem reexecutar." },
+    "context_hash": { "type": "string", "pattern": "^[0-9a-f]{16}$", "description": "🧪 APH-5.4: hash do snapshot corrente no momento da confirmação, para o servidor detectar tela desatualizada (contrato do laboratório B exige; opcional no fio)." }
+  }
+}

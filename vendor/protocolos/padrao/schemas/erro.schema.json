@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/GHDaru/protocolos/main/padrao/schemas/erro.schema.json",
+  "title": "Erro APH",
+  "description": "Payload do evento error e corpo de respostas de erro HTTP (APH-1.5): código estável em caixa alta + mensagem exibível. Registro mínimo de códigos no Anexo A §A.7.",
+  "type": "object",
+  "required": ["code", "message"],
+  "additionalProperties": false,
+  "properties": {
+    "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+    "message": { "type": "string", "minLength": 1 },
+    "details": { "type": "object" }
+  }
+}

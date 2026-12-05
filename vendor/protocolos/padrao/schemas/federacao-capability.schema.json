@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "federacao-capability.schema.json",
+  "title": "Capability (Anexo B §B.7)",
+  "description": "Forma recurso:verbo. Sem curinga: curinga transforma concessao em cheque em branco e torna a intersecao do B.6.7 incalculavel.",
+  "type": "string",
+  "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$"
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/GHDaru/protocolos/main/padrao/schemas/snapshot.schema.json",
+  "title": "Snapshot de contexto APH (app→IA)",
+  "description": "Descrição estruturada da tela enviada (ou referenciada) a cada mensagem (APH-3.2). Schema fechado por segurança (APH-3.5): campo desconhecido é rejeitado, nunca repassado ao modelo.",
+  "type": "object",
+  "required": ["screen"],
+  "additionalProperties": false,
+  "properties": {
+    "screen": {
+      "type": "object",
+      "required": ["id", "route"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "Identificador da tela no registro (screen registry)." },
+        "route": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "description": "Campos visíveis e não-sensíveis da tela, já sanitizados no servidor (APH-3.3).",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["text", "number", "boolean", "date", "select", "entity", "other"] },
+          "value": {},
+          "label": { "type": "string" }
+        }
+      }
+    },
+    "selected_entity": {
+      "type": "object",
+      "required": ["type", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" }
+      }
+    },
+    "domain": { "type": "object", "description": "Nível domínio (tenant, módulos, permissões relevantes) — composto no servidor, nunca pelo cliente." },
+    "conversation": { "type": "object", "description": "Nível conversa (resumo/estado) — composto no servidor." },
+    "context_hash": { "type": "string", "pattern": "^[0-9a-f]{16}$", "description": "🧪 APH-3.4: SHA-256 do JSON canônico do snapshot sanitizado, truncado a 16 hex, calculado NO SERVIDOR." },
+    "captured_at": { "type": "string", "format": "date-time", "description": "DEVERIA: momento da captura (presente no laboratório B; opcional no fio)." }
+  }
+}

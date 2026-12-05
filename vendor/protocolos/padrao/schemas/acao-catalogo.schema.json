@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/GHDaru/protocolos/main/padrao/schemas/acao-catalogo.schema.json",
+  "title": "Entrada de catálogo APH",
+  "description": "Uma ação do catálogo declarado — a única superfície executável (APH-4.1). O mesmo objeto projeta a tool entregue ao modelo (🧪 APH-4.4) e, no Nível 3, a tool MCP.",
+  "type": "object",
+  "required": [
+    "action_id",
+    "title",
+    "risk",
+    "input_schema"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "action_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$",
+      "description": "Identificador estável (ex.: ui.navigate, kb.search)."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Nome exibível ao usuário."
+    },
+    "description": {
+      "type": "string",
+      "description": "Descrição para o modelo (vira a description da tool)."
+    },
+    "risk": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Classe de risco declarada (APH-4.2); taxonomia mínima comprovada: read | confirm."
+    },
+    "input_schema": {
+      "type": "object",
+      "description": "JSON Schema dos argumentos da ação (valida a proposta e projeta a tool)."
+    },
+    "ui_route": {
+      "type": "string",
+      "description": "Rota de UI associada, quando houver."
+    },
+    "intent_keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Apoio ao roteamento determinístico (estágio inicial de APH-8.2)."
+    },
+    "reversible": {
+      "type": "boolean",
+      "description": "Apoia a linha executa-direto × propõe-e-confirma (APH-6.3)."
+    },
+    "batch_atomicity": {
+      "enum": [
+        "all_or_nothing",
+        "per_item"
+      ],
+      "description": "🧪 APH-5.9(a): quando esta acao admite varios alvos, declara se o lote e tudo-ou-nada ou item a item. Opcional: ausente significa que a acao nao foi desenhada para lote, e NAO deve ser lido como 'item a item' por default — quem confirma precisa saber, e o silencio nao informa."
+    }
+  }
+}

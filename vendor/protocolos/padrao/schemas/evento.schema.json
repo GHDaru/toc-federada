@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/GHDaru/protocolos/main/padrao/schemas/evento.schema.json",
+  "title": "Evento APH (IA→app)",
+  "description": "Envelope de todo evento do stream IA→app: sequência monotônica, tipo de um vocabulário fechado e payload tipado por kind (APH-1.2, APH-2.1).",
+  "type": "object",
+  "required": [
+    "seq",
+    "kind",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotônico por sessão, atribuído no servidor antes da emissão."
+    },
+    "kind": {
+      "enum": [
+        "content",
+        "thinking",
+        "action_proposal",
+        "action_result",
+        "ui_command",
+        "citation",
+        "error",
+        "done"
+      ],
+      "description": "Vocabulário mínimo da v0.2. Tipos extras são permitidos ao produtor (APH-2.2) mas fora deste schema."
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "content"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/texto"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "thinking"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/texto"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "action_proposal"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/action_proposal"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "action_result"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/action_result"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "ui_command"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ui_command"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "citation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/citation"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "erro.schema.json"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "done"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/done"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "texto": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "action_proposal": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "action_id",
+        "risk",
+        "requires_confirmation"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "proposal_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "args": {
+          "type": "object",
+          "description": "Argumentos propostos, no formato do input_schema da ação."
+        },
+        "risk": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Classe de risco declarada no catálogo (taxonomia da aplicação)."
+        },
+        "requires_confirmation": {
+          "type": "boolean"
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Justificativa exibível ao usuário."
+        },
+        "context_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$",
+          "description": "🧪 APH-3.4: hash do snapshot que originou a proposta (opcional na v0.2)."
+        }
+      }
+    },
+    "action_result": {
+      "type": "object",
+      "required": [
+        "proposal_id",
+        "status"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "proposal_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "executed",
+            "failed",
+            "denied",
+            "cancelled",
+            "expired",
+            "stale"
+          ],
+          "description": "Estados terminais da FSM de referência (stale: 🧪; os demais têm implementação em laboratório)."
+        },
+        "output": {
+          "type": "object"
+        },
+        "message": {
+          "type": "string"
+        },
+        "outcomes": {
+          "type": "array",
+          "description": "🧪 APH-5.9: desfecho POR ALVO de uma proposta em lote. Opcional e aditivo — ausente numa proposta de alvo único, que é o caso comum. Existe porque `status` é um estado terminal só, e um lote em que seis executam e dois falham não cabe nele: `executed` mentiria sobre dois e `failed`, sobre seis.",
+          "items": {
+            "type": "object",
+            "required": [
+              "target",
+              "status"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "target": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Identificador do alvo, no vocabulário da propria acao."
+              },
+              "status": {
+                "enum": [
+                  "executed",
+                  "failed",
+                  "denied",
+                  "skipped"
+                ],
+                "description": "Desfecho deste alvo. `skipped` cobre o alvo nao tentado por lote tudo-ou-nada que abortou antes dele."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "minItems": 1
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "APH-5.9: `status` NAO DEVE afirmar mais sucesso do que os `outcomes` mostram. Se algum alvo nao executou, o estado terminal da proposta nao pode ser `executed`. A direcao da regra e deliberada: o consumidor da versao anterior le so `status`, e e melhor que ele subestime o sucesso do que o contrario.",
+          "if": {
+            "required": [
+              "outcomes"
+            ],
+            "properties": {
+              "outcomes": {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "not": {
+                        "const": "executed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "status": {
+                "not": {
+                  "const": "executed"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ui_command": {
+      "type": "object",
+      "required": [
+        "command"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "command": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]*$",
+          "description": "Comando declarativo do vocabulário fechado (ex.: ui.navigate)."
+        },
+        "args": {
+          "type": "object"
+        }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "required": [
+        "source_id"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "excerpt": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "string",
+          "minLength": 1,
+          "description": "🧪 APH-2.6 (fio v0.3, opcional): origem da fonte, para o consumidor separar curada de não-confiável. Vocabulário de referência: tenant_document | session_attachment | web | tool. Ausente = origem legada/desconhecida. O schema aceita outros valores (a taxonomia é da aplicação), mas o vocabulário DEVERIA ser fechado no contrato de quem emite."
+        }
+      }
+    },
+    "done": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "usage": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "input_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output_tokens": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
