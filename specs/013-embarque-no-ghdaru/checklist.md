@@ -1,0 +1,102 @@
+# Checklist 013 — Embarque no GHDARU App
+
+> Siglas: TOC — Teoria das Restrições · APH — Aplicação ↔ Harness · ADR — Architecture
+> Decision Record (Registro de Decisão Arquitetural) · CSP — Content Security Policy · CORS —
+> Cross-Origin Resource Sharing · CI — integração contínua · DoD — Definition of Done
+> (Definição de Pronto) · PSL — Public Suffix List · eTLD+1 — *effective Top-Level Domain plus
+> one* · RF/RNF/RN — requisitos da spec 013 · S&T — Estratégia e Táticas
+
+- **Para que serve**: a lista que o **operador** (o dono) percorre antes de admitir e
+  embarcar a TOC em produção, no ciclo infra posterior, e que o `TAIL:gate` deste ciclo lê
+  para saber o que ficou pronto do nosso lado e o que é do dono. Não duplica a DoD: cada
+  linha aponta para a linha da DoD (ou para o artefato) que a prova.
+- **Como se lê**: "Lado" diz quem faz. "Prova" diz onde está a evidência. Nenhuma caixa se
+  marca antes de a evidência existir no `qa-report.md` (regra R1).
+
+## 1. As sete condições de segurança do ADR 0042 do hospedeiro
+
+| # | Condição | Lado | Prova | Feito |
+|---|---|---|---|---|
+| C1 | `TOC_AMBIENTE` explícito; o arranque recusa o provedor falso; 401 ao token fixo em produção | TOC | DoD 5, 6 e 7 | ☐ |
+| C2 | a `ghd_` só em `TOC_APP_CREDENTIAL`, nunca em `VITE_*`; reemitida a cada readmissão | TOC (varredura) + dono (reemissão) | DoD 25; a reemissão é operação do dono | ☐ |
+| C3 | escopos = `capabilities_required` (`toc:read`, `toc:write`) | TOC declara; o dono concede | DoD 13 | ☐ |
+| C4 | todo `risk: confirm` nasce `action_proposal`; `permission="ask"` no hospedeiro; ações remotas só depois da 088b | TOC e hospedeiro | DoD 21 (o nosso lado); §3 abaixo (o do hospedeiro) | ☐ |
+| C5 | CSP `frame-ancestors` com a origem do hospedeiro, em descritor versionado; nenhum CORS aberto | TOC | DoD 10 e 11 | ☐ |
+| C6 | réplica única dos dois lados enquanto grant e sessão viverem em memória | TOC (`railway.json`) + hospedeiro | DoD 9 | ☐ |
+| C7 | A3 resolvido antes de snapshot federado no contexto | hospedeiro | fora deste ciclo (INT-06) | n/a: lado do hospedeiro |
+
+## 2. As três obrigações da app no roteiro de admissão do hospedeiro (F-11)
+
+Antes de ligar as ações remotas, o operador confere, do lado da TOC:
+
+| # | Obrigação | Prova do nosso lado | Feito |
+|---|---|---|---|
+| O1 | a app **troca** a credencial antes de agir | DoD 16 (introspecção chamada antes de qualquer caso de uso; nenhum caso de uso nos 401) | ☐ |
+| O2 | a app recusa com **401** quando o `action_id` trocado difere do caminho | DoD 16 e 19 | ☐ |
+| O3 | a app responde **403** a quem não pode | DoD 19 | ☐ |
+
+## 3. Interruptores e passos que são do dono (fora do painel, ADR 0017 item 4)
+
+- [ ] **`FEDERATION_REMOTE_ACTIONS_ENABLED` NÃO liga para a TOC no hospedeiro antes do
+      aceite em produção do ciclo infra posterior** (RF-61). Ligar antes expõe ao chat uma
+      aplicação cuja admissão e cujo deploy ainda não foram aceitos.
+- [ ] O dono decide a origem de produção, reserva o nome do projeto na Vercel e muda
+      deploy/producao.json de `estado: sugerido` para `estado: decidido-pelo-dono`, com linha
+      em `docs/records/decisoes.jsonl` (ADR 0020, decisão 3). Só então o manifesto de admissão
+      é produzido em modo `--admissao` e o `vercel.json` é regerado.
+- [ ] O dono cria o serviço no Railway a partir do `railway.json` versionado e informa o
+      domínio da API; o `vercel.json` é regerado com ele.
+- [ ] O dono cadastra os segredos (`TOC_APP_CREDENTIAL`, `DATABASE_URL`) e
+      `TOC_AMBIENTE=producao` no Railway, e `VITE_GHD_HOST_ORIGIN` na Vercel. Nenhum deles
+      passa por agente. `TOC_AMBIENTE` com qualquer valor fora de `desenvolvimento` e `teste`
+      monta a superfície restrita do ADR 0022; a fábrica de produção recusa os dois.
+
+O leitor de `ai_actions` (A3) e as chaves `FEDERATION_*` são do hospedeiro: deste lado não
+há nada a fazer, e escrever lá é proibido sem pedido explícito (P1).
+
+## 4. Migração de produção (raia infra, `[DÚVIDA] 4`)
+
+A migração `0010_decisao_humana_e_hash_no_traco` (aditiva; [`data-model.md`](data-model.md) §3)
+no Neon de produção é **manual, do dono**, no ciclo infra posterior:
+
+- [ ] **branch do Neon** criado antes (backup por cópia);
+- [ ] `scripts/ensaio-de-restauracao.sh` verde no mesmo dia (L-09);
+- [ ] `alembic upgrade head` aplicado **no branch** primeiro, com o `/saude` e a fumaça contra ele;
+- [ ] rollback documentado e à mão: voltar ao branch anterior, **ou** exportar `decisor_id`,
+      `via_da_decisao` e `params_sha256` e então `alembic downgrade 0009`;
+- [ ] aprovação explícita do dono registrada em `docs/records/decisoes.jsonl`.
+
+Nenhum agente aplica migração fora da CI e do desenvolvimento local.
+
+## 5. Antes de o manifesto circular
+
+- [ ] A superfície de produção do ADR 0022 é a que vai circular: o manifesto gerado tem as 7
+      telas e as 5 ações dos módulos embarcados, e a lista de exclusão derivada tem as 10 telas
+      dos módulos excluídos, cada uma com o motivo do módulo (DoD 31). Módulo que voltar a
+      `embarcado` depois do ciclo de correção muda o manifesto e exige readmissão.
+- [ ] As quatro telas da S&T entram no manifesto pela decisão do dono (caminho b), e só
+      depois do `gate-merge-013` (RF-27).
+- [ ] O manifesto gerado em modo `--admissao` passou em `scripts/check-manifesto.sh` **e** no
+      validador do hospedeiro, com a saída e o commit lido colados (DoD 13 e 14).
+- [ ] A origem do manifesto tem eTLD+1 distinto de `ghdaru.com.br` pela PSL completa (DoD 12).
+- [ ] A `url` de embarque não está sob `/toc/` e carrega `?embarcado=1` (RF-58).
+- [ ] A mensagem ao `ghdaru` sobre o embarque pelo subconjunto (divergência com a decisão 6
+      do ADR 0042 e catálogo de produção com 5 ações) está em `mensagens/` (RF-76).
+
+## 6. Riscos residuais que o operador precisa conhecer
+
+- [ ] **Parâmetros não amarrados pela credencial** (L-13, ADR 0018 decisão 5): o traço guarda
+      o hash dos parâmetros executados; a sugestão de amarrar o hash na troca foi enviada ao
+      `ghdaru` em `mensagens/`.
+- [ ] **Domínio direto do Railway é público** (L-14): o que o protege é a autenticação da borda.
+      O limite por origem de rede é fraco atrás da Vercel; valem o teto global e o limite por
+      inquilino (ADR 0020, decisão 7).
+- [ ] **Uma réplica e um worker** (L-10): qualquer escala é ciclo novo.
+- [ ] **Texto real de usuários em produção** (L-09): a política de dado real em produção não
+      nasce aqui.
+- [ ] **O subconjunto usa o núcleo do ciclo 004 como biblioteca** (L-15, ADR 0022 decisão 7):
+      os achados do 004 e do 005 que atravessam para a Nuvem de Conflito e a S&T estão medidos
+      no `qa-report.md`, cada um corrigido ou aceito como risco no gate (DoD 38).
+- [ ] **Proposta em `executing` depois de queda do processo** (RF-70): a correção cobre a
+      exceção dentro do processo; a queda entre a reserva e o desfecho continua deixando a
+      proposta em `executing`, e a reconciliação é do ciclo de correção.
