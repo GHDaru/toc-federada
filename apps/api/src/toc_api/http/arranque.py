@@ -27,9 +27,26 @@ import sys
 from typing import Mapping, TextIO
 
 from ..dominio.federacao.admissao import OBRIGATORIOS, AdmissaoRecusada, exigir_admissao
+from ..infra.identidade.falso import ProvedorDeIdentidadeFalso
 from .app import criar_app
 
 CODIGO_DE_SAIDA_DA_RECUSA = 78  # EX_CONFIG do sysexits.h: erro de configuração
+
+#: A fábrica de produção montou o provedor falso de identidade (RF-08 da spec 013).
+ARRANQUE_IDENTIDADE_FALSA = "ARRANQUE_IDENTIDADE_FALSA"
+
+
+def _recusar(saida: TextIO, codigo: str, **contexto: str) -> None:
+    """Uma linha JSON com o código e o processo termina com 78, antes de abrir porta."""
+    saida.write(
+        json.dumps(
+            {"nivel": "critical", "evento": "arranque_recusado", "codigo": codigo, **contexto},
+            ensure_ascii=False,
+        )
+        + "\n"
+    )
+    saida.flush()
+    raise SystemExit(CODIGO_DE_SAIDA_DA_RECUSA)
 
 
 def verificar_admissao(ambiente: Mapping[str, str], saida: TextIO) -> None:
@@ -74,10 +91,29 @@ def verificar_admissao(ambiente: Mapping[str, str], saida: TextIO) -> None:
     saida.flush()
 
 
+def recusar_identidade_falsa(composicao, saida: TextIO) -> None:
+    """D-03 do plano 013: o provedor falso aceita o token público deste repositório.
+
+    A conferência é pelo **tipo** montado, nunca pelo valor de `TOC_AMBIENTE`: o falso nasce
+    por mais de um caminho (o desenvolvimento declarado, o registro `TOC_IDENTIDADES_FALSAS`
+    em `teste`), e uma lista de valores proibidos esqueceria o caminho que ela não nomeia.
+    """
+    if isinstance(composicao.identidade, ProvedorDeIdentidadeFalso):
+        _recusar(
+            saida,
+            ARRANQUE_IDENTIDADE_FALSA,
+            identidade=type(composicao.identidade).__name__,
+            detalhe="a fábrica de produção não sobe com o provedor falso de identidade",
+            referencia="specs/013-embarque-no-ghdaru/spec.md RF-08 · ADR 0020 (6)",
+        )
+
+
 def aplicacao():  # noqa: ANN201 - fábrica do uvicorn
-    """A fábrica de produção: admite **antes** de existir servidor."""
+    """A fábrica de produção: admite e confere a composição **antes** de existir servidor."""
     verificar_admissao(os.environ, sys.stderr)
-    return criar_app()
+    app = criar_app()
+    recusar_identidade_falsa(app.state.composicao, sys.stderr)
+    return app
 
 
 if __name__ == "__main__":  # pragma: no cover - exercitado por subprocesso no teste
