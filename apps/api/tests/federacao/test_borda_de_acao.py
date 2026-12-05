@@ -290,3 +290,56 @@ def test_credencial_de_acao_chave_do_provedor_falso_segue_o_caminho_falso_sem_ma
     assert resposta.status_code == 200, resposta.text
     assert "aguardando confirmação" in resposta.json()["result"]
     assert duplo.chamadas == [], "o caminho falso não troca"
+
+
+# -- borda_recusas: 403 × 404 (T-15, D-08, ADR 0019) -------------------------------------
+
+NUVEM_SEM_ESCRITA = {"projeto_id": "11111111-1111-4111-8111-111111111111", "aresta": "A_B", "texto": "Premissa"}
+
+
+def test_borda_recusas_ghda_sem_a_capability_de_acao_existente_e_403() -> None:
+    app, duplo = _app()
+    duplo.responder("ghda_so_leitura", credencial_de_acao("toc.suggest_assumptions", capabilities=["toc:read"]))
+
+    resposta = _borda(TestClient(app), "toc.suggest_assumptions", "ghda_so_leitura", NUVEM_SEM_ESCRITA)
+
+    assert resposta.status_code == 403, resposta.text
+    assert resposta.json()["error"]["code"] == "UNAUTHORIZED"
+    linhas = app.state.composicao.federacao.tracos.listar(INQUILINO)
+    assert [t.desfecho for t in linhas] == ["denied"], "a recusa deixa traço"
+
+
+@pytest.mark.parametrize("action_id", ["toc.inexistente", "toc.suggest_udes"], ids=["inexistente", "de-modulo-excluido"])
+def test_borda_recusas_ghda_para_acao_fora_do_catalogo_base_e_404(action_id: str) -> None:
+    app, duplo = _app()
+    duplo.responder("ghda_fora", credencial_de_acao(action_id))
+
+    resposta = _borda(TestClient(app), action_id, "ghda_fora", {})
+
+    assert resposta.status_code == 404, resposta.text
+    assert resposta.json()["error"]["code"] == "ACTION_NOT_FOUND"
+
+
+def test_borda_recusas_action_id_divergente_e_401_mesmo_sem_capability() -> None:
+    app, duplo = _app()
+    duplo.responder("ghda_outra", credencial_de_acao("toc.exportar_projeto", capabilities=[]))
+
+    resposta = _borda(TestClient(app), "toc.suggest_assumptions", "ghda_outra", NUVEM_SEM_ESCRITA)
+
+    assert resposta.status_code == 401, resposta.text
+
+
+def test_borda_recusas_o_catalogo_continua_por_ausencia_e_a_sessao_continua_404() -> None:
+    from .hospedeiro_duplo import grant_ativo
+
+    app, duplo = _app()
+    duplo.responder("ghdg_so_leitura", {**grant_ativo(), "capabilities": ["toc:read"]})
+    cliente = TestClient(app)
+    sessao = cliente.post("/toc/embarque", json={"token": "ghdg_so_leitura"}).json()["sessao"]
+
+    catalogo = cliente.get("/aph/catalog", headers={"Authorization": f"Bearer {sessao}"}).json()
+    pela_sessao = _borda(cliente, "toc.suggest_assumptions", sessao, NUVEM_SEM_ESCRITA)
+
+    assert "toc.suggest_assumptions" not in {a["action_id"] for a in catalogo}
+    assert pela_sessao.status_code == 404, pela_sessao.text
+    assert pela_sessao.json()["error"]["code"] == "ACTION_NOT_FOUND"

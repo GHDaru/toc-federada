@@ -40,7 +40,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from ..aplicacao.federacao.acoes import DecidirProposta, ProporAcao
 from ..aplicacao.federacao.catalogo import ComporCatalogo
-from ..dominio.federacao.catalogo import AcaoDesconhecida
+from ..dominio.federacao.catalogo import AcaoDesconhecida, AcaoNaoPermitida
 from ..dominio.federacao.esquema import ArgumentosInvalidos, EsquemaNaoSuportado
 from ..dominio.federacao.principal import IntrospeccaoInvalida, Principal, principal_anonimo
 from ..dominio.federacao.proposta import OrcamentoEsgotado, Origem, TransicaoInvalida
@@ -515,6 +515,14 @@ def criar_router_aph(composicao: Any) -> APIRouter:
                     confirmacao_do_hospedeiro=confirmacao,
                     prazo=prazo if confirmacao is not None else None,
                 )
+        except AcaoNaoPermitida:
+            # D-08 / ADR 0019: só no caminho da credencial de ação. O hospedeiro emitiu a
+            # credencial PARA esta ação — a existência dela não é segredo para ele —, e o
+            # 403 diz "recusou esta ação para você". Nos outros portadores, a filha cai no
+            # mesmo 404 da mãe (§B.7.3, catálogo por ausência).
+            if confirmacao is not None:
+                return erro_http("UNAUTHORIZED", "ação recusada para este principal", 403)
+            return erro_http("ACTION_NOT_FOUND", "ação indisponível para este principal", 404)
         except AcaoDesconhecida:
             return erro_http("ACTION_NOT_FOUND", "ação indisponível para este principal", 404)
         except (ArgumentosInvalidos, EsquemaNaoSuportado) as erro:
