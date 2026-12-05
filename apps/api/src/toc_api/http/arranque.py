@@ -27,6 +27,7 @@ import sys
 from typing import Mapping, TextIO
 
 from ..dominio.federacao.admissao import OBRIGATORIOS, AdmissaoRecusada, exigir_admissao
+from ..dominio.federacao.superficie import SUPERFICIE_COMPLETA
 from ..infra.identidade.falso import ProvedorDeIdentidadeFalso
 from .app import criar_app
 
@@ -34,6 +35,8 @@ CODIGO_DE_SAIDA_DA_RECUSA = 78  # EX_CONFIG do sysexits.h: erro de configuraçã
 
 #: A fábrica de produção montou o provedor falso de identidade (RF-08 da spec 013).
 ARRANQUE_IDENTIDADE_FALSA = "ARRANQUE_IDENTIDADE_FALSA"
+#: A fábrica de produção montou a superfície completa (D-27; condição S1 do gate-plan-013).
+ARRANQUE_SUPERFICIE_COMPLETA = "ARRANQUE_SUPERFICIE_COMPLETA"
 
 
 def _recusar(saida: TextIO, codigo: str, **contexto: str) -> None:
@@ -108,11 +111,34 @@ def recusar_identidade_falsa(composicao, saida: TextIO) -> None:
         )
 
 
+def recusar_superficie_completa(composicao, saida: TextIO) -> None:
+    """D-27 do plano 013: produção nunca monta os módulos excluídos (ADR 0022, decisão 3).
+
+    Vem **depois** da conferência de identidade, e fecha o caso que ela não vê: o provedor
+    não é o falso (um registro `TOC_IDENTIDADES_FALSAS` ilegível monta o que nega tudo) e,
+    mesmo assim, `TOC_AMBIENTE` vale `desenvolvimento` ou `teste` — e a superfície montada
+    é a completa. Qualquer que seja o provedor, a fábrica de produção não sobe assim.
+    """
+    if composicao.superficie is SUPERFICIE_COMPLETA:
+        _recusar(
+            saida,
+            ARRANQUE_SUPERFICIE_COMPLETA,
+            superficie=composicao.superficie.nome,
+            detalhe="a fábrica de produção não sobe com a superfície completa",
+            referencia="ADR 0022 (3) · plano 013 D-27",
+        )
+
+
 def aplicacao():  # noqa: ANN201 - fábrica do uvicorn
-    """A fábrica de produção: admite e confere a composição **antes** de existir servidor."""
+    """A fábrica de produção: admite e confere a composição **antes** de existir servidor.
+
+    A ordem das conferências é declarada e testada: admissão, depois identidade (o tipo
+    montado), depois superfície.
+    """
     verificar_admissao(os.environ, sys.stderr)
     app = criar_app()
     recusar_identidade_falsa(app.state.composicao, sys.stderr)
+    recusar_superficie_completa(app.state.composicao, sys.stderr)
     return app
 
 

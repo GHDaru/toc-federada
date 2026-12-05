@@ -133,3 +133,44 @@ def test_arranque_aceita_o_provedor_que_nega_mesmo_com_ambiente_de_mentira() -> 
     recusar_identidade_falsa(sem_falso, saida)
 
     assert saida.getvalue() == ""
+
+
+# -- D-27 (condição S1 do gate-plan-013): a fábrica recusa a superfície completa --------
+
+
+@pytest.mark.parametrize("ambiente", ["teste", "desenvolvimento"])
+def test_arranque_recusa_superficie_completa(ambiente: str) -> None:
+    """Registro de identidades ilegível: a identidade é a que nega tudo, e a superfície é a completa.
+
+    A conferência de tipo (T-08) passa — não há falso montado —, e quem recusa é a
+    conferência de superfície: com `TOC_AMBIENTE` de desenvolvimento ou teste, a fábrica de
+    produção montaria os módulos reprovados, qualquer que seja o provedor.
+    """
+    executado = _subir(
+        {
+            **ADMISSAO_FICTICIA,
+            "TOC_AMBIENTE": ambiente,
+            "TOC_IDENTIDADES_FALSAS": "{inválido",
+        }
+    )
+
+    assert executado.returncode != 0, executado.stdout + executado.stderr
+    assert executado.returncode == CODIGO_DE_SAIDA_DA_RECUSA
+    ultima = _ultima_linha(executado)
+    assert ultima["codigo"] == "ARRANQUE_SUPERFICIE_COMPLETA"
+    assert ultima["superficie"] == "completa"
+
+
+def test_arranque_recusa_superficie_completa_depois_da_identidade() -> None:
+    """A ordem é declarada: com o falso montado, a recusa que aparece é a de identidade."""
+    executado = _subir({**ADMISSAO_FICTICIA, "TOC_AMBIENTE": "teste", "TOC_IDENTIDADES_FALSAS": REGISTRO_FALSO_VALIDO})
+
+    assert executado.returncode == CODIGO_DE_SAIDA_DA_RECUSA
+    assert _ultima_linha(executado)["codigo"] == "ARRANQUE_IDENTIDADE_FALSA"
+
+
+def test_arranque_aceita_a_superficie_restrita_em_producao() -> None:
+    executado = _subir({**ADMISSAO_FICTICIA, "TOC_AMBIENTE": "producao"})
+
+    assert executado.returncode == 0, executado.stderr
+    assert "arranque_recusado" not in executado.stderr
