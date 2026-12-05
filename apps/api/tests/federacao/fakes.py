@@ -47,9 +47,24 @@ class IntrospeccaoFalsa:
     resposta: dict[str, Any] = field(default_factory=lambda: dict(RESPOSTA_ATIVA))
     indisponivel: bool = False
     chamadas: list[str] = field(default_factory=list)
+    #: O que cada troca de credencial de ação recebeu além da credencial (que fica em
+    #: `chamadas`, como o grant): é o que o teste da borda confere.
+    trocas: list[dict[str, Any]] = field(default_factory=list)
 
     def trocar_grant(self, grant: str) -> Principal:
         self.chamadas.append(grant)
+        if self.indisponivel:
+            raise FundacaoIndisponivel("introspecção fora do ar")
+        return principal_de_introspeccao(self.resposta)
+
+    def trocar_credencial_de_acao(
+        self, credencial: str, *, action_id: str, app_id: str, tempo_limite: float
+    ) -> Principal:
+        """A forma da porta (T-10). As conferências da troca entram com a T-11 e a T-12."""
+        self.chamadas.append(credencial)
+        self.trocas.append(
+            {"action_id": action_id, "app_id": app_id, "tempo_limite": tempo_limite}
+        )
         if self.indisponivel:
             raise FundacaoIndisponivel("introspecção fora do ar")
         return principal_de_introspeccao(self.resposta)
@@ -161,6 +176,21 @@ class IdentificadoresFalsos:
         return uuid5(UUID("00000000-0000-4000-8000-000000000000"), str(self.contador))
 
 
+@dataclass
+class EstimadorDeLatenciaFalso:
+    """p95 fixado pelo teste, por ação; registra o que a borda mediu."""
+
+    p95_fixo: float = 1.0
+    por_acao: dict[str, float] = field(default_factory=dict)
+    medidas: list[tuple[str, float]] = field(default_factory=list)
+
+    def registrar(self, action_id: str, segundos: float) -> None:
+        self.medidas.append((action_id, segundos))
+
+    def p95(self, action_id: str) -> float:
+        return self.por_acao.get(action_id, self.p95_fixo)
+
+
 class RelogioFixo:
     def __init__(self, instante: datetime = AGORA) -> None:
         self.instante = instante
@@ -171,6 +201,7 @@ class RelogioFixo:
 
 __all__ = [
     "AGORA",
+    "EstimadorDeLatenciaFalso",
     "RESPOSTA_ATIVA",
     "ExecutorFalso",
     "FundacaoIndisponivel",

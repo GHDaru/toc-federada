@@ -169,6 +169,25 @@ class RepositorioDePropostasEmMemoria:
                 if inq == inquilino_id and p.estado == "awaiting_approval"
             ]
 
+    def por_chave_de_idempotencia(
+        self, inquilino_id: str, chave: str
+    ) -> PropostaDeAcao | None:
+        """A mesma busca do adaptador SQL: inquilino e chave, cópia com o estado lido."""
+        with self._trava:
+            achada = next(
+                (
+                    p
+                    for (inq, _), p in self.itens.items()
+                    if inq == inquilino_id and p.idempotency_key == chave
+                ),
+                None,
+            )
+            if achada is None:
+                return None
+            copia = deepcopy(achada)
+        copia.estado_lido = copia.estado
+        return copia
+
     def aguardar_desfecho(
         self, inquilino_id: str, proposal_id: str
     ) -> PropostaDeAcao | None:

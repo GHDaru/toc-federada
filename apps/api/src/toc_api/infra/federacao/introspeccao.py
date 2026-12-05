@@ -90,6 +90,18 @@ class IntrospeccaoHttp:
             dados = None
         return resposta.status_code, dados if isinstance(dados, Mapping) else None
 
+    def trocar_credencial_de_acao(
+        self, credencial: str, *, action_id: str, app_id: str, tempo_limite: float
+    ) -> Principal:
+        """A assinatura da porta (T-10 do ciclo 013); o comportamento é da T-12 (D-07).
+
+        Falha alto, e não em silêncio: até a T-12 entrar, nenhuma rota chama este método, e
+        quem o chamar descobre na hora que a troca não existe — nunca recebe um principal.
+        """
+        raise NotImplementedError(
+            "trocar_credencial_de_acao: a troca da credencial de ação entra na T-12 do ciclo 013"
+        )
+
     def trocar_grant(self, grant: str) -> Principal:
         status, dados = self._executar(grant)
 

@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from toc_api.dominio.federacao.portas import (
+    EstimadorDeLatencia,
     ExecutorDeAcao,
     GeradorDeIdentificadores,
     MotorDeConversa,
@@ -29,6 +30,7 @@ from toc_api.dominio.federacao.portas import (
     RepositorioDeSessoes,
     RepositorioDeTraco,
 )
+from toc_api.infra.federacao.estimador import EstimadorDeLatenciaEmMemoria
 from toc_api.infra.federacao.executor import ExecutorDoCatalogo
 from toc_api.infra.federacao.introspeccao import IntrospeccaoHttp
 from toc_api.infra.federacao.memoria import (
@@ -44,6 +46,7 @@ from toc_api.infra.federacao.repositorio_sql import (
 )
 
 from .fakes import (
+    EstimadorDeLatenciaFalso,
     ExecutorFalso,
     IdentificadoresFalsos,
     IntrospeccaoFalsa,
@@ -71,12 +74,73 @@ CONFORMIDADES = [
     (MotorDeConversa, MotorDeConversaLocal()),
     (GeradorDeIdentificadores, IdentificadoresFalsos()),
     (GeradorDeIdentificadores, IdentificadoresUuid()),
+    (EstimadorDeLatencia, EstimadorDeLatenciaFalso()),
+    (EstimadorDeLatencia, EstimadorDeLatenciaEmMemoria()),
 ]
+
+#: O que o ciclo 013 acrescenta às portas (`data-model.md` §2), numa tarefa só, antes das
+#: fatias que as implementam (T-10). A conformidade acima já mede a forma pelo `Protocol`;
+#: esta tabela mede **pelo nome**, sem depender da porta, para que uma porta esquecida (o
+#: método tirado do `Protocol`) também apareça, e não só um adaptador esquecido.
+METODOS_DO_013 = {
+    PortaDeIntrospeccao: ("trocar_grant", "trocar_credencial_de_acao"),
+    RepositorioDePropostas: ("por_chave_de_idempotencia",),
+    EstimadorDeLatencia: ("registrar", "p95"),
+}
 
 
 @pytest.mark.parametrize(("porta", "objeto"), CONFORMIDADES, ids=lambda v: getattr(v, "__name__", type(v).__name__))
 def test_o_objeto_conforma_a_porta(porta, objeto) -> None:
     assert isinstance(objeto, porta), f"{type(objeto).__name__} não satisfaz {porta.__name__}"
+
+
+@pytest.mark.parametrize(
+    ("porta", "objeto"),
+    [(porta, objeto) for porta, objeto in CONFORMIDADES if porta in METODOS_DO_013],
+    ids=lambda v: getattr(v, "__name__", type(v).__name__),
+)
+def test_as_portas_e_os_conformantes_tem_os_metodos_do_013(porta, objeto) -> None:
+    for metodo in METODOS_DO_013[porta]:
+        assert metodo in dir(porta), f"a porta {porta.__name__} não declara {metodo}"
+        assert callable(getattr(objeto, metodo, None)), (
+            f"{type(objeto).__name__} não tem {metodo} ({porta.__name__}, data-model §2)"
+        )
+
+
+def _proposta_com_chave(proposal_id: str, chave: str):
+    from datetime import datetime, timedelta, timezone
+
+    from toc_api.dominio.federacao.proposta import Origem, PropostaDeAcao
+
+    agora = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+    proposta = PropostaDeAcao.nova(
+        proposal_id=proposal_id,
+        action_id="toc.generate_conflict_cloud",
+        args={"projeto_id": "p1"},
+        risk="confirm",
+        alvos=("Nuvem",),
+        origem=Origem.IA,
+        criada_em=agora,
+        ttl=timedelta(minutes=10),
+    )
+    proposta.apresentar(em=agora)
+    # A chave nasce na confirmação (APH-5.3); aqui ela é posta direto porque o que se mede
+    # é a busca do repositório, não a transição.
+    proposta.idempotency_key = chave
+    return proposta
+
+
+def test_por_chave_de_idempotencia_acha_a_proposta_do_inquilino_e_so_dele() -> None:
+    """A busca que a janela de repetição usa (D-10): por inquilino e chave, cópia com estado lido."""
+    repositorio = RepositorioDePropostasEmMemoria()
+    repositorio.salvar("inq-horizonte", "usr-facilitadora", _proposta_com_chave("prop-1", "hospedeiro:abc"))
+
+    achada = repositorio.por_chave_de_idempotencia("inq-horizonte", "hospedeiro:abc")
+
+    assert achada is not None and achada.proposal_id == "prop-1"
+    assert achada.estado_lido == achada.estado
+    assert repositorio.por_chave_de_idempotencia("inq-outra-instituicao", "hospedeiro:abc") is None
+    assert repositorio.por_chave_de_idempotencia("inq-horizonte", "hospedeiro:outra") is None
 
 
 def test_o_executor_do_catalogo_conforma_a_porta() -> None:

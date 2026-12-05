@@ -205,6 +205,19 @@ class RepositorioDePropostasSQL:
             ).mappings().first()
         return self._reidratar(linha) if linha else None
 
+    def por_chave_de_idempotencia(
+        self, inquilino_id: str, chave: str
+    ) -> PropostaDeAcao | None:
+        """A proposta do inquilino com esta chave — o índice único parcial da 0007 a garante única."""
+        with self._sessao() as sessao:
+            linha = sessao.execute(
+                select(proposta_de_acao).where(
+                    proposta_de_acao.c.tenant_id == inquilino_id,
+                    proposta_de_acao.c.idempotency_key == chave,
+                )
+            ).mappings().first()
+        return self._reidratar(linha) if linha else None
+
     def aguardar_desfecho(
         self, inquilino_id: str, proposal_id: str
     ) -> PropostaDeAcao | None:

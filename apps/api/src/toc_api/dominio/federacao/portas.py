@@ -36,6 +36,18 @@ class PortaDeIntrospeccao(Protocol):
 
     def trocar_grant(self, grant: str) -> Principal: ...
 
+    def trocar_credencial_de_acao(
+        self, credencial: str, *, action_id: str, app_id: str, tempo_limite: float
+    ) -> Principal:
+        """A troca da credencial de ação `ghda_` (spec 013, contrato da troca; D-07).
+
+        A mesma rota de introspecção, com `action_id` e `app_id` conferidos contra a resposta
+        e o `role` recusado sempre, antes da mesma `principal_de_introspeccao`. Levanta as
+        mesmas exceções de `trocar_grant` — `IntrospeccaoInvalida` (códigos `TROCA_*` ou
+        `GRANT_INATIVO`), `CredencialRecusada`, `FundacaoIndisponivel` —, nenhuma nova.
+        """
+        ...
+
 
 @runtime_checkable
 class RepositorioDeSessoes(Protocol):
@@ -73,6 +85,12 @@ class RepositorioDePropostas(Protocol):
 
     def listar_pendentes(self, inquilino_id: str) -> list[PropostaDeAcao]: ...
 
+    def por_chave_de_idempotencia(
+        self, inquilino_id: str, chave: str
+    ) -> PropostaDeAcao | None:
+        """A proposta do inquilino com esta chave, ou `None` (a janela de repetição, D-10)."""
+        ...
+
     def aguardar_desfecho(
         self, inquilino_id: str, proposal_id: str
     ) -> PropostaDeAcao | None: ...
@@ -85,6 +103,19 @@ class RepositorioDeTraco(Protocol):
     def registrar(self, traco: TracoDeExecucao) -> None: ...
 
     def listar(self, inquilino_id: str, *, usuario_id: str | None = None) -> list[TracoDeExecucao]: ...
+
+
+@runtime_checkable
+class EstimadorDeLatencia(Protocol):
+    """O p95 da duração de cada ação, para a borda desistir antes de mutar (RF-56; D-10).
+
+    É porta porque a medida é efeito (relógio e memória do processo) e o caso de uso que
+    decide a desistência tem de rodar no teste com um p95 fixado.
+    """
+
+    def registrar(self, action_id: str, segundos: float) -> None: ...
+
+    def p95(self, action_id: str) -> float: ...
 
 
 @runtime_checkable
