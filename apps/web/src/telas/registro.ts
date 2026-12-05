@@ -728,7 +728,13 @@ export const REGISTRO_DE_TELAS: readonly Tela[] = [
     acoesDeIa: [],
     declaradaNoManifesto: false,
     campos: [
-      { nome: "projeto_id", tipo: "text", rotulo: "Projeto", aiVisivel: false, justificativa: "" },
+      {
+        nome: "projeto_id",
+        tipo: "text",
+        rotulo: "Projeto",
+        aiVisivel: true,
+        justificativa: "identificador opaco do projeto aberto, igual ao do registro do serviço (spec 013, T-24)",
+      },
     ],
   },
 ] as const;

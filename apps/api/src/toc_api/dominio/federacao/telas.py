@@ -345,6 +345,17 @@ REGISTRO_DE_TELAS = RegistroDeTelas(
                 CampoDeTela("progresso", "number", label="Progresso"),
             ),
         ),
+        # M3 — a Nuvem de Conflito (spec 007), que entra no registro do serviço no ciclo 013
+        # (T-24): o serviço é a fonte única das telas (ADR 0021), e a interface já a
+        # declarava. Um campo visível só, o projeto: entidades, premissas e injeções são o
+        # texto do grupo, e chegam à assistência só pela ação governada, nunca por snapshot.
+        Tela(
+            id="toc.nuvem",
+            route="/toc/nuvem",
+            title="Nuvem de Conflito",
+            ai_actions=("READ", "NAVIGATE"),
+            campos=(CampoDeTela("projeto_id", "text", label="Projeto"),),
+        ),
         Tela(
             id="toc.lixeira",
             route="/toc/lixeira",

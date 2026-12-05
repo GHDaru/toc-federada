@@ -1,0 +1,153 @@
+[
+  {
+    "id": "toc.apr_canvas",
+    "ai_visible": [
+      "no_selecionado",
+      "objetivo",
+      "objetivos_intermediarios",
+      "obstaculos",
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.apr_sequencia",
+    "ai_visible": [
+      "bloqueado",
+      "camadas",
+      "pendencias",
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.ara",
+    "ai_visible": [
+      "no_selecionado",
+      "nos_visiveis",
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.arf_canvas",
+    "ai_visible": [
+      "efeitos_futuros",
+      "injecoes",
+      "no_selecionado",
+      "projeto_id",
+      "ramos_abertos"
+    ]
+  },
+  {
+    "id": "toc.at_canvas",
+    "ai_visible": [
+      "bloqueados",
+      "passo_selecionado",
+      "passos",
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.cadeia",
+    "ai_visible": [
+      "elos",
+      "elos_pendentes",
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.configuracao",
+    "ai_visible": []
+  },
+  {
+    "id": "toc.foco_jornada",
+    "ai_visible": [
+      "ciclo",
+      "herancas_pendentes",
+      "passo_atual",
+      "passos_concluidos",
+      "pendencias",
+      "projeto_id",
+      "tipo_de_restricao"
+    ]
+  },
+  {
+    "id": "toc.foco_linha_do_tempo",
+    "ai_visible": [
+      "ciclos",
+      "ciclos_fechados",
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.foco_passo",
+    "ai_visible": [
+      "estado",
+      "passo",
+      "projeto_id",
+      "vinculos",
+      "vinculos_nao_canonicos"
+    ]
+  },
+  {
+    "id": "toc.lixeira",
+    "ai_visible": [
+      "itens_na_lixeira"
+    ]
+  },
+  {
+    "id": "toc.nuvem",
+    "ai_visible": [
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.projetos",
+    "ai_visible": [
+      "filtro_ferramenta",
+      "projeto_selecionado",
+      "quantidade_de_projetos"
+    ]
+  },
+  {
+    "id": "toc.snt_acompanhamento",
+    "ai_visible": [
+      "em_execucao",
+      "nao_validados",
+      "passos",
+      "pendencias",
+      "progresso",
+      "projeto_id",
+      "validados"
+    ]
+  },
+  {
+    "id": "toc.snt_arvore",
+    "ai_visible": [
+      "filtro_de_status",
+      "niveis",
+      "numero_selecionado",
+      "passo_selecionado",
+      "passos",
+      "pendencias",
+      "projeto_id"
+    ]
+  },
+  {
+    "id": "toc.snt_passo",
+    "ai_visible": [
+      "categoria",
+      "filhos",
+      "numero",
+      "premissas_preenchidas",
+      "projeto_id",
+      "status"
+    ]
+  },
+  {
+    "id": "toc.snt_tabela",
+    "ai_visible": [
+      "linhas",
+      "linhas_sem_tatica",
+      "projeto_id"
+    ]
+  }
+]
