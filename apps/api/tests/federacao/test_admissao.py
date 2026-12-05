@@ -161,3 +161,27 @@ def test_o_contrato_versionado_declara_exatamente_os_codigos_do_modulo() -> None
 
     ausentes = [p.codigo for p in OBRIGATORIOS if p.codigo not in contrato]
     assert ausentes == [], f"códigos fora do contrato versionado: {ausentes}"
+
+
+@pytest.mark.parametrize("ambiente", [None, "producao", "Teste", " teste "])
+def test_a_base_do_hospedeiro_em_http_e_recusada_fora_de_desenvolvimento_e_teste(ambiente) -> None:
+    """Cauda do 013 (TAIL:security, BAIXA): a introspecção leva a credencial da aplicação
+    no cabeçalho; em `http://` ela viaja em claro. Só `desenvolvimento`/`teste` (o predicado
+    único de `ambiente.py`, comparação exata) admitem `http://`."""
+    entrada = {**AMBIENTE_COMPLETO, "HOST_BASE_URL": "http://api.plataforma.exemplo"}
+    if ambiente is not None:
+        entrada["TOC_AMBIENTE"] = ambiente
+
+    with pytest.raises(AdmissaoRecusada) as erro:
+        exigir_admissao(entrada)
+
+    assert erro.value.codigo == "ADMISSAO_HOST_BASE_URL_INVALIDA"
+
+
+@pytest.mark.parametrize("ambiente", ["desenvolvimento", "teste"])
+def test_a_base_do_hospedeiro_em_http_e_admitida_em_desenvolvimento_e_teste(ambiente) -> None:
+    admissao = exigir_admissao(
+        {**AMBIENTE_COMPLETO, "HOST_BASE_URL": "http://127.0.0.1:8001", "TOC_AMBIENTE": ambiente}
+    )
+
+    assert admissao.host_base_url == "http://127.0.0.1:8001"

@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from ..erros import ErroDeDominio
+from .ambiente import e_ambiente_de_mentira
 
 # Origem é `esquema://host[:porta]` — sem caminho, sem barra final, sem consulta.
 # `event.origin` do navegador tem exatamente esta forma; comparar por igualdade com
@@ -165,11 +166,15 @@ def exigir_admissao(ambiente: Mapping[str, str]) -> Admissao:
         )
 
     base = valores["HOST_BASE_URL"]
-    if not base.lower().startswith(("http://", "https://")):
+    # A introspecção leva a credencial da aplicação no cabeçalho: em `http://` ela viaja em
+    # claro. Só o predicado único de ambiente (`ambiente.py`, comparação exata) admite
+    # `http://` — o duplo local do hospedeiro em `desenvolvimento`/`teste` (Cauda do 013).
+    esquemas = ("http://", "https://") if e_ambiente_de_mentira(ambiente.get("TOC_AMBIENTE")) else ("https://",)
+    if not base.lower().startswith(esquemas):
         raise AdmissaoRecusada(
             "ADMISSAO_HOST_BASE_URL_INVALIDA",
             "HOST_BASE_URL",
-            f"esperada URL absoluta, recebido {base!r}",
+            f"esperada URL absoluta em {' ou '.join(esquemas)} neste ambiente, recebido {base!r}",
         )
 
     app_id = valores["APP_ID"]
