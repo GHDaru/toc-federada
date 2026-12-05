@@ -239,6 +239,8 @@ function Aplicacao({ ambiente, url, pai, enviar, cliente, esquemaPreferido = "cl
             cliente={clienteEmUso}
             aoAbrir={abrirProjeto}
             podeAbrir={(projeto) => oferece(destinoDaFerramenta(projeto.ferramenta))}
+            podeCriar={(ferramenta) => oferece(destinoDaFerramenta(ferramenta))}
+            podeExcluir={oferece("lixeira")}
           />
         ) : null}
         {rota.tela === "lixeira" ? <TelaDaLixeira cliente={clienteEmUso} /> : null}

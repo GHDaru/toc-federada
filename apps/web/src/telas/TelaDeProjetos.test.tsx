@@ -110,6 +110,40 @@ describe("tela de projetos — fluxo de erro", () => {
   });
 });
 
+// Spec 013, resíduo da RI-05: no build de produção a lista não oferece ação cuja rota a
+// superfície restrita não monta. A tela recebe os predicados; quem os deriva da superfície é a
+// casca (App.test.tsx, "cria só NC e S&T").
+describe("tela de projetos — ações fora da superfície", () => {
+  const SO_NC_E_SNT = (ferramenta: string) => ferramenta === "nc" || ferramenta === "snt";
+
+  it("só oferece criar as ferramentas permitidas, e a primeira delas vem escolhida", async () => {
+    const criarNc = vi.fn(async () => ({ ...PROJETO_RESUMO, nos: [], arestas: [] }));
+    const base = clienteFalso();
+    const cliente = clienteFalso({ nc: { ...base.nc, criarProjeto: criarNc } });
+    renderComIdioma(
+      <TelaDeProjetos cliente={cliente} aoAbrir={vi.fn()} podeCriar={SO_NC_E_SNT} podeExcluir={false} />,
+    );
+    await screen.findByText("Evasão no primeiro semestre");
+    const opcoes = within(screen.getByLabelText(/Ferramenta/)).getAllByRole("option");
+    expect(opcoes.map((o) => (o as HTMLOptionElement).value)).toEqual(["nc", "snt"]);
+    await userEvent.type(screen.getByLabelText(/^Nome/), "Expansão — nuvem");
+    await userEvent.click(screen.getByRole("button", { name: /Criar projeto/ }));
+    await waitFor(() => expect(criarNc).toHaveBeenCalledWith("Expansão — nuvem", ""));
+  });
+
+  it("sem exclusão permitida, nenhuma linha ganha Excluir", async () => {
+    renderComIdioma(<TelaDeProjetos cliente={clienteFalso()} aoAbrir={vi.fn()} podeExcluir={false} />);
+    await screen.findByText("Evasão no primeiro semestre");
+    expect(screen.queryByRole("button", { name: /Excluir/ })).toBeNull();
+  });
+
+  it("sem ferramenta alguma permitida, o formulário de criação não aparece", async () => {
+    renderComIdioma(<TelaDeProjetos cliente={clienteFalso()} aoAbrir={vi.fn()} podeCriar={() => false} />);
+    await screen.findByText("Evasão no primeiro semestre");
+    expect(screen.queryByRole("button", { name: /Criar projeto/ })).toBeNull();
+  });
+});
+
 describe("lixeira", () => {
   it("lista os excluídos com a data e restaura", async () => {
     const excluido = { ...PROJETO_RESUMO, estado: "excluido" as const, excluido_em: "2026-09-02T12:00:00Z" };

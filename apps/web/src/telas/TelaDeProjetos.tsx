@@ -14,6 +14,9 @@ import type { ProjetoResumo } from "../dominio/tipos";
 
 /** As ferramentas que a lista sabe criar. Uma a mais aqui é uma linha a mais em `criar`. */
 type Ferramenta = "generico" | "ara" | "nc" | "snt";
+
+/** A ordem em que o formulário oferece as ferramentas; a primeira permitida vem escolhida. */
+const FERRAMENTAS_CRIAVEIS: readonly Ferramenta[] = ["ara", "nc", "snt", "generico"];
 import { Carregando, EstadoDeErro, EstadoVazio } from "../componentes/Estados";
 import { mensagemDeErro } from "../componentes/mensagemDeErro";
 import { useRecurso } from "../estado/useRecurso";
@@ -27,15 +30,33 @@ export interface TelaDeProjetosProps {
    * de módulo excluído da superfície não ganha o botão. Ausente = todos abrem.
    */
   podeAbrir?(projeto: ProjetoResumo): boolean;
+  /**
+   * Se a ferramenta pode nascer neste build (spec 013, resíduo da RI-05): no de produção, só
+   * a ferramenta cujo destino a superfície oferece — as outras rotas de criação não existem
+   * lá. Ausente = todas.
+   */
+  podeCriar?(ferramenta: Ferramenta): boolean;
+  /**
+   * Se a exclusão (suave, para a lixeira) existe neste build. Na produção a lixeira e o
+   * `DELETE /toc/projetos/{id}` não são montados. Ausente = existe.
+   */
+  podeExcluir?: boolean;
 }
 
-export function TelaDeProjetos({ cliente, aoAbrir, podeAbrir = () => true }: TelaDeProjetosProps) {
+export function TelaDeProjetos({
+  cliente,
+  aoAbrir,
+  podeAbrir = () => true,
+  podeCriar = () => true,
+  podeExcluir = true,
+}: TelaDeProjetosProps) {
   const { t, tc, idioma } = useI18n();
   const buscar = useCallback(() => cliente.projetos.listar(), [cliente]);
   const { dado, carregando, erro, recarregar } = useRecurso<ProjetoResumo[]>(buscar, [cliente]);
   const [nome, setNome] = useState("");
   const [problema, setProblema] = useState("");
-  const [ferramenta, setFerramenta] = useState<Ferramenta>("ara");
+  const criaveis = FERRAMENTAS_CRIAVEIS.filter((f) => podeCriar(f));
+  const [ferramenta, setFerramenta] = useState<Ferramenta>(criaveis[0] ?? "ara");
   // RF-01 do M5: a árvore de Estratégia & Táticas **não nasce sem meta global**. O campo
   // aparece só quando a ferramenta é a S&T — pedir meta global para uma Nuvem de
   // Conflito seria campo órfão, e campo órfão é o que ensina a preencher qualquer coisa.
@@ -88,50 +109,53 @@ export function TelaDeProjetos({ cliente, aoAbrir, podeAbrir = () => true }: Tel
         <p>{t("projetos.descricao")}</p>
       </div>
 
-      <form className="formulario-de-projeto" onSubmit={criar}>
-        <label htmlFor="nome-do-projeto">{t("projetos.nome")}</label>
-        <input
-          id="nome-do-projeto"
-          value={nome}
-          placeholder={t("projetos.nome_placeholder")}
-          onChange={(e) => setNome(e.target.value)}
-        />
-        <label htmlFor="problema-do-projeto">{t("projetos.problema")}</label>
-        <input
-          id="problema-do-projeto"
-          value={problema}
-          placeholder={t("projetos.problema_placeholder")}
-          onChange={(e) => setProblema(e.target.value)}
-        />
-        <label htmlFor="ferramenta-do-projeto">{t("projetos.ferramenta")}</label>
-        <select
-          id="ferramenta-do-projeto"
-          value={ferramenta}
-          onChange={(e) => setFerramenta(e.target.value as Ferramenta)}
-        >
-          <option value="ara">{t("ferramenta.ara")}</option>
-          <option value="nc">{t("ferramenta.nc")}</option>
-          <option value="snt">{t("ferramenta.snt")}</option>
-          <option value="generico">{t("ferramenta.generico")}</option>
-        </select>
-        {ferramenta === "snt" ? (
-          <>
-            <label htmlFor="meta-global-do-projeto">{t("snt.meta_global")}</label>
-            <input
-              id="meta-global-do-projeto"
-              value={metaGlobal}
-              placeholder={t("snt.meta_global_placeholder")}
-              onChange={(e) => setMetaGlobal(e.target.value)}
-            />
-          </>
-        ) : null}
-        <button
-          type="submit"
-          disabled={ocupado || !nome.trim() || (ferramenta === "snt" && !metaGlobal.trim())}
-        >
-          {ocupado ? t("projetos.criando") : t("projetos.criar")}
-        </button>
-      </form>
+      {criaveis.length > 0 ? (
+        <form className="formulario-de-projeto" onSubmit={criar}>
+          <label htmlFor="nome-do-projeto">{t("projetos.nome")}</label>
+          <input
+            id="nome-do-projeto"
+            value={nome}
+            placeholder={t("projetos.nome_placeholder")}
+            onChange={(e) => setNome(e.target.value)}
+          />
+          <label htmlFor="problema-do-projeto">{t("projetos.problema")}</label>
+          <input
+            id="problema-do-projeto"
+            value={problema}
+            placeholder={t("projetos.problema_placeholder")}
+            onChange={(e) => setProblema(e.target.value)}
+          />
+          <label htmlFor="ferramenta-do-projeto">{t("projetos.ferramenta")}</label>
+          <select
+            id="ferramenta-do-projeto"
+            value={ferramenta}
+            onChange={(e) => setFerramenta(e.target.value as Ferramenta)}
+          >
+            {criaveis.map((f) => (
+              <option key={f} value={f}>
+                {t(`ferramenta.${f}`)}
+              </option>
+            ))}
+          </select>
+          {ferramenta === "snt" ? (
+            <>
+              <label htmlFor="meta-global-do-projeto">{t("snt.meta_global")}</label>
+              <input
+                id="meta-global-do-projeto"
+                value={metaGlobal}
+                placeholder={t("snt.meta_global_placeholder")}
+                onChange={(e) => setMetaGlobal(e.target.value)}
+              />
+            </>
+          ) : null}
+          <button
+            type="submit"
+            disabled={ocupado || !nome.trim() || (ferramenta === "snt" && !metaGlobal.trim())}
+          >
+            {ocupado ? t("projetos.criando") : t("projetos.criar")}
+          </button>
+        </form>
+      ) : null}
 
       {erroDeAcao ? (
         <p role="alert" className="erro">
@@ -169,9 +193,11 @@ export function TelaDeProjetos({ cliente, aoAbrir, podeAbrir = () => true }: Tel
                           {t("projetos.abrir")}
                         </button>
                       ) : null}
-                      <button type="button" className="perigo" onClick={() => setExcluindo(projeto)}>
-                        {t("projetos.excluir")}
-                      </button>
+                      {podeExcluir ? (
+                        <button type="button" className="perigo" onClick={() => setExcluindo(projeto)}>
+                          {t("projetos.excluir")}
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

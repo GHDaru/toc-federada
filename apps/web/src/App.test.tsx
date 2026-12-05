@@ -275,6 +275,17 @@ describe("superfície de produção na navegação (spec 013, RI-05)", () => {
     expect(screen.queryByRole("button", { name: /Derivar da ARA/ })).toBeNull();
   });
 
+  // Resíduo da RI-05 (§3c do qa-report): as AÇÕES cujas rotas a restrita não monta —
+  // `POST /toc/ara/projetos`, `POST /toc/projetos` e `DELETE /toc/projetos/{id}` — também saem,
+  // derivadas da mesma superfície: cria-se só a ferramenta cujo destino é oferecido, e a
+  // exclusão (suave, vai para a lixeira) só existe onde a lixeira existe.
+  it("no build de produção: cria só NC e S&T, e nenhum projeto ganha Excluir", async () => {
+    await montarNo("production");
+    const opcoes = within(screen.getByLabelText(/Ferramenta/)).getAllByRole("option");
+    expect(opcoes.map((o) => (o as HTMLOptionElement).value)).toEqual(OFERECIDAS_NA_PRODUCAO);
+    expect(screen.queryByRole("button", { name: /Excluir/ })).toBeNull();
+  });
+
   it.each([[undefined], [""], ["staging"], ["Production"]])(
     "MODE=%j fora de desenvolvimento e teste também é produção (falha fechada)",
     async (modo) => {
@@ -293,6 +304,9 @@ describe("superfície de produção na navegação (spec 013, RI-05)", () => {
       (f) => within(linhaDo(f)).queryByRole("button", { name: /Abrir/ }) !== null,
     );
     expect(abrem).toEqual([...FERRAMENTAS]);
+    const opcoes = within(screen.getByLabelText(/Ferramenta/)).getAllByRole("option");
+    expect(opcoes.map((o) => (o as HTMLOptionElement).value)).toEqual(["ara", "nc", "snt", "generico"]);
+    expect(screen.getAllByRole("button", { name: /Excluir/ })).toHaveLength(FERRAMENTAS.length);
     await userEvent.click(within(linhaDo("ara")).getByRole("button", { name: /Abrir/ }));
     expect(await screen.findByRole("button", { name: /Derivar da ARA/ })).toBeInTheDocument();
   });
