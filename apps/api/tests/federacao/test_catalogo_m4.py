@@ -129,6 +129,7 @@ def montar(*, principal=PRINCIPAL):
         nuvens=repositorio,
         arvores=repositorio,
         relogio=RelogioFalso(instante=AGORA),
+        catalogo=CATALOGO_TOC,
     )
     comum = dict(
         rastreador=rastreador,
@@ -378,6 +379,7 @@ def test_sem_repositorio_de_arvores_a_acao_falha_alto_e_nao_finge() -> None:
         projetos=RepositorioDoM4Falso(),
         aras=None,
         relogio=RelogioFalso(instante=AGORA),
+        catalogo=CATALOGO_TOC,
     )
     status, mensagem = executor.executar(
         action_id="toc.suggest_obstacles",
@@ -398,6 +400,7 @@ def test_aplicar_conteudo_de_modelo_sem_proposta_e_falha_fechada() -> None:
         aras=pecas["repositorio"],
         arvores=pecas["repositorio"],
         relogio=RelogioFalso(instante=AGORA),
+        catalogo=CATALOGO_TOC,
     )
     antes = instantaneo(pecas["apr"]())
 

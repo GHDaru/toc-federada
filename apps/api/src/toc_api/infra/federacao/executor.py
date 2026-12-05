@@ -48,7 +48,7 @@ from ...aplicacao.projetos import ListarProjetos
 from ...dominio.erros import ErroDeDominio
 from ...dominio.eventos import ORIGEM_DE_GERACAO
 from ...dominio.geracao import ResultadoDeGeracao
-from ...dominio.federacao.catalogo import CATALOGO_TOC, Catalogo
+from ...dominio.federacao.catalogo import Catalogo
 from ...dominio.federacao.principal import Principal
 from ...dominio.apr import PapelNaAPR
 from ...dominio.focalizacao import ReferenciaDeOrigemDaRestricao
@@ -88,12 +88,14 @@ class ExecutorDoCatalogo:
         motor_de_geracao: MotorDeGeracaoDeNuvem | None = None,
         arvores: RepositorioDeARF | RepositorioDeAPR | RepositorioDeAT | None = None,
         focalizacoes: RepositorioDeFocalizacao | None = None,
-        catalogo: Catalogo = CATALOGO_TOC,
+        catalogo: Catalogo,
     ) -> None:
-        # O catálogo entra por injeção com o padrão real porque o executor precisa saber
-        # de QUAL ferramenta é cada `action_id` — é o que permite recusar cedo, com a
-        # mensagem que diz onde está a ação certa, em vez de deixar a invariante do
-        # domínio recusar com um texto que a fundação não sabe corrigir.
+        # O catálogo entra por injeção, e SEM padrão (condição S2 do `gate-plan-013`; D-28).
+        # Dois usos: saber de QUAL ferramenta é cada `action_id` — o que permite recusar
+        # cedo, com a mensagem que diz onde está a ação certa — e recortar o despacho: só
+        # executa o `action_id` que está NESTE catálogo, que em produção é o da superfície
+        # restrita (D-18). Um padrão aqui transformaria o esquecimento de quem compõe em
+        # "as vinte ações", que é o que a superfície de produção existe para impedir.
         self._catalogo = catalogo
         self._listar = ListarProjetos(rastreador=rastreador, repositorio=projetos, relogio=relogio)
         self._adicionar = AdicionarNo(rastreador=rastreador, repositorio=projetos, relogio=relogio)
@@ -208,6 +210,10 @@ class ExecutorDoCatalogo:
     def executar(
         self, *, action_id: str, args: Mapping[str, Any], principal: Principal
     ) -> tuple[str, str]:
+        if not self._no_catalogo(action_id):
+            # O despacho é recortado pelo catálogo recebido (D-18): a ação de um módulo fora
+            # da superfície não executa nem vinda de uma proposta gravada antes do recorte.
+            return ("failed", f"ação {action_id!r} fora do catálogo servido por este processo")
         acao = self._despacho.get(action_id)
         if acao is None:
             # Não há caminho alternativo: um `action_id` fora da tabela não executa.
@@ -223,6 +229,13 @@ class ExecutorDoCatalogo:
             return ("failed", str(erro))
         except (ValueError, TypeError, KeyError) as erro:
             return ("failed", f"argumento inválido para {action_id}: {erro}")
+
+    def _no_catalogo(self, action_id: str) -> bool:
+        try:
+            self._catalogo.acao(action_id)
+        except ErroDeDominio:
+            return False
+        return True
 
     def _ferramenta_errada(
         self, action_id: str, args: Mapping[str, Any], principal: Principal

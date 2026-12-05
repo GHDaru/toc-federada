@@ -31,6 +31,7 @@ from toc_api.dominio.federacao.portas import (
     RepositorioDeTraco,
 )
 from toc_api.infra.federacao.estimador import EstimadorDeLatenciaEmMemoria
+from toc_api.dominio.federacao.catalogo import CATALOGO_TOC
 from toc_api.infra.federacao.executor import ExecutorDoCatalogo
 from toc_api.infra.federacao.introspeccao import IntrospeccaoHttp
 from toc_api.infra.federacao.memoria import (
@@ -156,6 +157,7 @@ def test_o_executor_do_catalogo_conforma_a_porta() -> None:
         projetos=repositorio,
         aras=repositorio,
         relogio=RelogioDoSistema(),
+        catalogo=CATALOGO_TOC,
     )
 
     assert isinstance(executor, ExecutorDeAcao)

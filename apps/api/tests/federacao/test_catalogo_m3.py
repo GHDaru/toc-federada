@@ -132,6 +132,7 @@ def montar(*, principal=PRINCIPAL):
         nuvens=repositorio,
         motor_de_geracao=MotorDeGeracaoLocal(),
         relogio=RelogioFalso(instante=AGORA),
+        catalogo=CATALOGO_TOC,
     )
     propostas = RepositorioDePropostasFalso()
     tracos = RepositorioDeTracoFalso()

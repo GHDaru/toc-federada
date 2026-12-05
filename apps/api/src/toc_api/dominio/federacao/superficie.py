@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .ambiente import e_ambiente_de_mentira
+from .catalogo import CATALOGO_TOC, Catalogo
+from .telas import REGISTRO_DE_TELAS, RegistroDeTelas
 
 
 class EstadoDoModulo(str, Enum):
@@ -204,3 +206,23 @@ def superficie_para(ambiente: str | None) -> Superficie:
     if e_ambiente_de_mentira(ambiente):
         return SUPERFICIE_COMPLETA
     return SUPERFICIE_RESTRITA
+
+
+def catalogo_da_superficie(superficie: Superficie) -> Catalogo:
+    """O catálogo só com as ações dos módulos da superfície (D-18), na ordem do inteiro.
+
+    É o único lugar, com `catalogo.py`, que lê `CATALOGO_TOC`: a composição recebe o recorte
+    (D-28), e o executor despacha só o que está nele — inclusive para proposta já gravada.
+    As ações são as mesmas instâncias do catálogo inteiro, sem cópia editada.
+    """
+    return Catalogo(tuple(a for a in CATALOGO_TOC.acoes if a.action_id in superficie.acoes))
+
+
+def registro_da_superficie(superficie: Superficie) -> RegistroDeTelas:
+    """O registro de telas só com as telas dos módulos da superfície (D-28).
+
+    É o registro que sanitiza o snapshot: tela de módulo excluído vira tela desconhecida e
+    cai na allowlist. Interseção com o registro do serviço — tela da lista que o registro
+    ainda não declara (a `toc.nuvem`, até a T-24) não é inventada aqui.
+    """
+    return RegistroDeTelas(tuple(t for t in REGISTRO_DE_TELAS.telas if t.id in superficie.telas))

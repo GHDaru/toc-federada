@@ -38,6 +38,7 @@ from uuid import uuid4
 
 import pytest
 
+from toc_api.dominio.federacao.catalogo import CATALOGO_TOC
 from toc_api.dominio.federacao.principal import Capability, Principal
 from toc_api.dominio.identidade import DonoDoProjeto
 from toc_api.dominio.nuvem import ChaveDaAresta, PapelDaEntidade, novo_projeto_nc
@@ -70,6 +71,7 @@ def cenario():
         aras=repositorio,
         relogio=RelogioDoSistema(),
         nuvens=repositorio,
+        catalogo=CATALOGO_TOC,
     )
     return {"executor": executor, "repositorio": repositorio, "nuvem": nuvem}
 

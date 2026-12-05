@@ -136,6 +136,9 @@ def compor_federacao(
         focalizacoes=aras,
         motor_de_geracao=motor_de_geracao,
         relogio=relogio,
+        # Sem padrão no executor desde a T-36 (D-28). O catálogo recortado pela superfície
+        # chega a esta composição na T-47; até lá, o mesmo objeto que os casos de uso usam.
+        catalogo=CATALOGO_TOC,
     )
     comum = dict(
         rastreador=rastreador,

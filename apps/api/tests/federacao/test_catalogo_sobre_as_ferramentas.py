@@ -132,6 +132,7 @@ def montar():
         arvores=repositorio,
         focalizacoes=repositorio,
         relogio=RelogioFalso(instante=AGORA),
+        catalogo=CATALOGO_TOC,
     )
     comum = dict(
         rastreador=rastreador,
