@@ -589,7 +589,7 @@ de T-14, T-18, T-35 e T-47 compostas.
   o "Sai primeiro" do round 013 em `docs/produto/rounds.md` continua igual ao da spec (o RI-05
   à frente e a ordem de corte das correções entraram no `gate-plan-013`, condição M5). ·
   Aceite: `scripts/check-evidencia-colada.sh` verde.
-- [ ] T-45 — Os achados transversais e a mensagem do subconjunto. (1) Para o 403 sem traço nem
+- [x] T-45 — Os achados transversais e a mensagem do subconjunto. (1) Para o 403 sem traço nem
   log e o isolamento só por inquilino (004) e os eventos de domínio não persistidos (005): uma
   linha cada no `qa-report.md`, com o caminho da NC e da S&T por `arquivo:linha` e o veredito
   "atravessa" ou "não atravessa", medido por leitura e por teste quando couber; o que
@@ -601,7 +601,7 @@ de T-14, T-18, T-35 e T-47 compostas.
   item bloqueante do dono "o hospedeiro respondeu à mensagem do RF-76 antes da admissão"
   (condição M3 do `gate-plan-013`), apontando para o arquivo da mensagem. · Ref: RF-75, RF-76 ·
   Aceite: DoD 38; nenhuma escrita fora daqui.
-- [ ] T-52 — As dívidas do caminho de produção, medidas para o dono aceitar por nome
+- [x] T-52 — As dívidas do caminho de produção, medidas para o dono aceitar por nome
   (condição S5 do `gate-plan-013`, D-32). Para cada uma, o `arquivo:linha` do código que a
   carrega, lido no commit do fechamento e colado no `qa-report.md` com o comando que o achou:
   (1) as sessões de aplicação e de conversa em memória sem TTL nem teto; (2) `POST /toc/embarque`
@@ -623,7 +623,7 @@ de T-14, T-18, T-35 e T-47 compostas.
 <!-- TICK ONLY WHILE WRITING THE EVIDENCE, never in advance: the box records what happened.
      Do not delete a line to say it does not apply: write `n/a: <reason>` on it.
      check-conformance.sh requires the evidence of every non-n/a step in qa-report.md. -->
-- [ ] TAIL:review — revisão independente em contexto fresco, por quem não executou: spec ×
+- [x] TAIL:review — revisão independente em contexto fresco, por quem não executou: spec ×
   plano × código × DoD, com instrução explícita de conferir que a capability é decidida no
   caso de uso e não na rota (a armadilha do §B.7.2, inclusive no traço), que nenhum caminho
   executa mutação fora da FSM, que a via `hospedeiro` só nasce da troca, que a reserva vem

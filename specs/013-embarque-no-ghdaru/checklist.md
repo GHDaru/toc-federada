@@ -104,15 +104,54 @@ abaixo só se marca com o nome do dono e a data, depois de a T-52 colar o `arqui
 `qa-report.md`. As descrições são os achados do painel; a medida da T-52 confirma cada uma ou
 a tira da lista, dizendo por quê (R1).
 
+Medidas na T-52 no commit `ab5a917` (`qa-report.md` §3g.2, com o comando que achou cada
+uma):
+
 - [ ] **Sessões sem TTL nem teto**: as sessões de aplicação e de conversa vivem em memória
-      sem expiração nem limite de quantidade. Aceito por: ______ em ______.
-- [ ] **`POST /toc/embarque` sem limite de taxa**: o limitador da borda (D-11) não cobre a
-      troca do grant. Aceito por: ______ em ______.
+      sem expiração nem limite de quantidade
+      (`apps/api/src/toc_api/infra/federacao/memoria.py:53`, `:57`, `:243`, `:246`).
+      Aceito por: ______ em ______.
+- **`POST /toc/embarque` sem limite de taxa** — **corrigida** pela Cauda (TAIL:security S-2,
+  commit `6373255`; o teto global em `apps/api/src/toc_api/http/aph.py:211`). Sai da lista.
 - [ ] **Decisão não amarrada a quem propôs**: qualquer principal do inquilino com a
-      capability decide a proposta de outro. Aceito por: ______ em ______.
+      capability decide a proposta de outro (`apps/api/src/toc_api/http/aph.py:356-382`,
+      `apps/api/src/toc_api/aplicacao/federacao/acoes.py:662`,
+      `apps/api/src/toc_api/infra/federacao/repositorio_sql.py:203-207`).
+      Aceito por: ______ em ______.
 - [ ] **O limitador nunca poda as chaves vazias**: `_marcas`
-      (`apps/api/src/toc_api/infra/federacao/limitador.py:28`) cresce com cada chave de origem
-      nova, e a memória só volta no reinício. Aceito por: ______ em ______.
+      (`apps/api/src/toc_api/infra/federacao/limitador.py:28`, `:41`) cresce com cada chave de
+      origem nova, e a memória só volta no reinício. Aceito por: ______ em ______.
+- [ ] **Limite por origem, na prática, global atrás do proxy**: a chave é
+      `request.client.host` (`apps/api/src/toc_api/http/aph.py:449-450`), e o `uvicorn` sobe
+      sem `--proxy-headers`/`--forwarded-allow-ips` (`apps/api/Dockerfile:30`,
+      `railway.json:8`): todo pedido parece vir do proxy da plataforma, e o limite de uma
+      origem vira o de todas. Aceito por: ______ em ______.
+- [ ] **`origem` escolhida pelo cliente em `/toc/propostas`**: `humano`/`ia` vem do corpo
+      (`apps/api/src/toc_api/http/roteadores/propostas.py:100`,
+      `apps/api/src/toc_api/http/esquemas.py:887`). Aceito por: ______ em ______.
+- [ ] **`/saude` expõe host e nome do banco**: `url_redigida` tira a credencial, não o host
+      nem o nome (`apps/api/src/toc_api/http/app.py:156`). Aceito por: ______ em ______.
+- [ ] **A varredura do bundle só acha nomes `VITE_*CREDENTIAL` e formas `ghd_`/`ghda_`**:
+      segredo de outra forma ou com outro nome passa (`.github/workflows/ci.yml:132-135`).
+      Aceito por: ______ em ______.
+- [ ] **Imagem base e `uv` fixados por tag, não por digest**: `python:3.12-slim`
+      (`apps/api/Dockerfile:11`) e `uv==0.10.9` por `pip`, sem hash (`apps/api/Dockerfile:18`).
+      Aceito por: ______ em ______.
+
+Os achados do 004 e do 005 que **atravessam** para o subconjunto (RF-75, T-45 (1); medida em
+`qa-report.md` §3g.1) — riscos a aceitar por nome no `gate-merge-013`:
+
+- [ ] **403 sem traço nem log nas rotas HTTP da NC e da S&T** (004): a recusa de capability
+      sai antes do span do caso de uso
+      (`apps/api/src/toc_api/aplicacao/governanca.py:491`) e o tratador não loga
+      (`apps/api/src/toc_api/http/erros.py:164-170`). Pela borda federada não atravessa.
+      Aceito por: ______ em ______.
+- [ ] **Isolamento só por inquilino na NC e na S&T** (004): a leitura filtra `tenant_id`, não
+      o usuário (`apps/api/src/toc_api/infra/persistencia/repositorio_projetos.py:535-541`).
+      Aceito por: ______ em ______.
+- [ ] **Eventos de domínio da NC e da S&T não persistidos** (005): sem tabela de eventos, e o
+      carregamento os zera (`apps/api/src/toc_api/infra/persistencia/repositorio_projetos.py:177`);
+      a proveniência da geração fica só no traço da proposta. Aceito por: ______ em ______.
 - [ ] **Correções que viraram dívida pela ordem de corte** (se o apetite estourou depois do
       item (3) do "Sai primeiro": D-20, depois D-24, depois D-21), cada uma com o teste que a
       reproduz. Aceito por: ______ em ______, ou `n/a: nenhuma saiu`.

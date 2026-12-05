@@ -17,7 +17,10 @@
 
 > **R1 e R2.** As saídas abaixo são coladas da execução, com o comando ao lado. Onde a
 > evidência só existe na CI (o primeiro push do workflow, o tempo total, o bloco no resumo do
-> job), a linha diz **pendente** e o porquê: nenhum push foi feito nesta execução.
+> job), as seções §0 a §3d dizem **pendente** e o porquê: foram escritas **antes** do
+> primeiro push. Os pushes e as execuções da CI que vieram depois estão em §3e, e a Cauda,
+> com as correções dela, em §3g; onde uma seção anterior diz "pendente de push", vale o
+> estado de §3e e §3g.
 
 ## 0 · Onda 0 — verificação primeiro
 
@@ -1119,6 +1122,98 @@ O aceite da T-32 ("`check-evidencia-colada.sh` verde") **não** está cumprido n
 os 7 restantes são de ambiente (`bc`, `/home/user`) e não deste ciclo; o juiz é o job
 `portoes`, que hoje não passa do `checkout protocolos`. A caixa da T-32 fica aberta.
 
+## 3g · A Cauda em contexto fresco, as correções e as medidas da T-45 (1) e da T-52
+
+A revisão em contexto fresco (quem a fez não executou o ciclo) devolveu:
+
+- **TAIL:review** — veredito **aprova com ressalvas**;
+- **TAIL:security** — veredito **aprova com ressalvas**.
+
+Cada achado e o que foi feito dele. "Corrigido" quer dizer: o teste que o reproduz foi escrito
+primeiro, falhou (a saída vermelha está na coluna), e o conserto o pôs verde no commit citado.
+
+| # | Origem · gravidade | Achado | Vermelho antes (colado) | Disposição |
+|---|---|---|---|---|
+| S-1 | security · MÉDIA | chave `hospedeiro:` plantada: a decisão do cliente aceitava `idempotency_key` com o prefixo reservado, e `_repeticao` devolvia qualquer proposta achada pela chave no inquilino. B calcula a chave da próxima ação de A, confirma a SUA proposta com ela, e a ação de A pela borda é deduplicada para o desfecho de B, `executed` sem executar | sonda da revisão virada teste: `Failed: DID NOT RAISE ArgumentosInvalidos`; `AssertionError: assert not True` (`deduplicada=True`, a proposta devolvida era a do atacante) | **corrigido** em `6373255`: `exigir_chave_do_cliente` (`apps/api/src/toc_api/dominio/federacao/decisao.py`) recusa o prefixo nas duas rotas de decisão (400 `INVALID_ARGUMENT`); `_repeticao` só deduplica para a mesma ação, decidida via `hospedeiro` pelo mesmo usuário, com o mesmo hash de parâmetros. Teste: `apps/api/tests/federacao/test_chave_plantada.py` (5 casos, incluindo a repetição legítima que continua deduplicada) |
+| S-2 | security · MÉDIA | `POST /toc/embarque` sem limite de taxa: anônimo amplifica introspecções no hospedeiro e esgota threads | `assert 12 == 5` (12 pedidos, 12 chamadas ao duplo do hospedeiro) | **corrigido** em `6373255`: o mesmo teto global da borda `ghda_` (mesmo limitador, mesma chave) antes da introspecção. Teste: `test_orcamento_do_embarque_rajada_anonima_para_no_teto_global` — 12 pedidos, 5 chamadas, 7 respostas 429 |
+| S-3 | security · BAIXA | `HOST_BASE_URL` aceitava `http://` em qualquer ambiente | `4 failed, 18 passed` (ausente, `producao`, `Teste`, `" teste "` admitiam `http://`) | **corrigido** em `60fe2b0`: `https://` exigido salvo quando o predicado único `e_ambiente_de_mentira` (`apps/api/src/toc_api/dominio/federacao/ambiente.py`) responde `desenvolvimento`/`teste`. Testes em `test_admissao.py` (6 casos, os dois lados) |
+| R-4 | review · MÉDIA | RF-73/D-24 pela metade: o desfecho da geração da nuvem não dizia os preservados | `AssertionError: assert '1 entidade preservados' in '4 entidade(s), 7 premissa(s) e 1 injeção(ões) aplicadas'` | **corrigido** em `e219f90`: o desfecho acrescenta `AplicacaoDaGeracao.preservados`. Depois: `'4 entidade(s), 7 premissa(s) e 1 injeção(ões) aplicadas; 1 entidade preservados'`. Teste em `test_catalogo_m3.py`; §5 item 15 atualizado |
+| R-5 | review · BAIXA | RF-70: `trace_id` sempre `""` no log da exceção | `3 failed, 7 passed` (o log com `trace_id` vazio; o adaptador OTel sem o método) | **corrigido** em `487c2d5`: `Rastreador.trace_id_corrente()`; o OTel devolve os 32 hex do span corrente, o nulo devolve `""`. O teste exige valor não vazio e igual ao do span do caso de uso; outro mede o adaptador OTel com o SDK real. §5 item 8 atualizado |
+| R-6 | review · BAIXA | `ProporAcao.rodar` síncrono dentro do `async def` de `/aph/actions`; a espera da repetição (`time.sleep`) congelava o laço, `/saude` inclusive | `/saude durante a espera da repetição: 1255 ms (limite 200 ms)` | **corrigido** em `ab5a917`: o caso de uso roda em `anyio.to_thread.run_sync`, como a troca (D-30); o span pai propaga (anyio copia o contexto). Depois: `4 ms`. Teste: `apps/api/tests/federacao/test_espera_fora_do_laco.py` |
+| R-7a | review · obrigatório | RF-75 / T-45 (1) aberto | — | **medido** abaixo (§3g.1) |
+| R-7b | review · obrigatório | T-52 (condição S5) aberta | — | **medido** abaixo (§3g.2); as dívidas vão ao `checklist.md` §6 para o dono |
+| R-8 | review | contradição neste relatório: o cabeçalho dizia "nenhum push foi feito" e §3e descreve pushes e CI | — | **corrigido**: o cabeçalho agora data o "pendente" (escrito antes do primeiro push) e aponta §3e e §3g |
+
+### 3g.1 · T-45 (1) — os achados do 004 e do 005 contra o caminho do subconjunto (RF-75, D-26)
+
+Medido por leitura no commit `ab5a917`. O subconjunto tem **dois caminhos**: as rotas HTTP da
+NC e da S&T (`apps/api/src/toc_api/http/roteadores/nuvem.py`, `apps/api/src/toc_api/http/roteadores/snt.py`, todas por
+`Executor.rodar`) e as ações federadas da borda (`ProporAcao`/`DecidirProposta`).
+
+| Achado (ciclo) | Caminho | Veredito | Evidência (`arquivo:linha`) | Vai ao gate como |
+|---|---|---|---|---|
+| 403 sem traço nem log (004) | rotas HTTP da NC e da S&T | **atravessa** | `apps/api/src/toc_api/aplicacao/governanca.py:491` recusa (`AutorizacaoNegada`) **antes** de montar o caso de uso, logo antes do span que `apps/api/src/toc_api/aplicacao/casos_de_uso.py:31` abriria; o tratador `apps/api/src/toc_api/http/erros.py:164-170` responde 403 sem log. As rotas: `apps/api/src/toc_api/http/roteadores/nuvem.py:136`, `apps/api/src/toc_api/http/roteadores/snt.py:93` | risco a aceitar com nome (`checklist.md` §6) |
+| 403 sem traço nem log (004) | ações federadas (borda e propostas) | **não atravessa** | a recusa de política (`AcaoNaoPermitida`, `apps/api/src/toc_api/aplicacao/federacao/acoes.py:146`) é capturada em `acoes.py:365` e vira `_traco_de_recusa` (`acoes.py:173`), linha `denied` no traço | — |
+| isolamento só por inquilino (004) | NC e S&T, os dois caminhos | **atravessa** | `apps/api/src/toc_api/infra/persistencia/repositorio_projetos.py:535-541` (`obter` filtra `id` e `tenant_id`, não o usuário); `obter_nuvem` (`:816`) e `obter_snt` (`:1808`) passam por ele. Qualquer pessoa do inquilino com a capability lê e escreve a NC e a S&T de outra | risco a aceitar com nome (`checklist.md` §6) |
+| eventos de domínio não persistidos (005) | NC e S&T | **atravessa** | não há tabela de eventos em `apps/api/src/toc_api/infra/persistencia/tabelas.py` (`grep -c "= Table("` → `36`; nenhuma de evento); `salvar_nuvem` (`repositorio_projetos.py:722-728`) grava estado, não eventos; o carregamento os zera (`repositorio_projetos.py:177`). A proveniência da geração (`GeracaoAplicada.proposta_id`, RF-25 do 007) não sobrevive ao processo: `nc_premissa`/`nc_injecao` não têm coluna de proposta (`tabelas.py:398-460`, zero ocorrências de `proposta`). Atenuante medido: o traço da proposta (`traco_de_execucao`, `tabelas.py:319`) grava ação, proposta, decisor e hash dos parâmetros | risco a aceitar com nome (`checklist.md` §6) |
+
+Três achados atravessam; nenhum foi corrigido aqui (seria mudança de escopo do 013: cada um é
+correção do núcleo do 004/005). Vão ao `gate-merge-013` como risco a aceitar por nome.
+
+### 3g.2 · T-52 — as dívidas do caminho de produção, medidas (condição S5, D-32)
+
+Lidas no commit `ab5a917`, com o comando que as achou:
+
+```text
+$ grep -n "itens: dict\[str, tuple\[SessaoDeConversa\|itens: dict\[str, SessaoDeAplicacao\]\|self.itens\[token\] = \|self.itens\[sessao.id\] = " apps/api/src/toc_api/infra/federacao/memoria.py
+53:    itens: dict[str, tuple[SessaoDeConversa, str | None, str | None]] = field(default_factory=dict)
+57:        self.itens[sessao.id] = (sessao, inquilino_id, usuario_id)
+76:            self.itens[sessao.id] = (sessao, achado[1], achado[2])
+243:    itens: dict[str, SessaoDeAplicacao] = field(default_factory=dict)
+246:        self.itens[token] = SessaoDeAplicacao(principal=principal)
+$ grep -n "async def decidir\|fed.decidir_proposta.rodar" apps/api/src/toc_api/http/aph.py
+356:    async def decidir(
+382:            resultado = fed.decidir_proposta.rodar(
+$ grep -n "proposta = self._propostas.obter(inquilino, proposal_id)" apps/api/src/toc_api/aplicacao/federacao/acoes.py
+662:        proposta = self._propostas.obter(inquilino, proposal_id)
+$ grep -n "def obter" -A8 apps/api/src/toc_api/infra/federacao/repositorio_sql.py | grep -n "def obter\|tenant_id =="
+1:203:    def obter(self, inquilino_id: str, proposal_id: str) -> PropostaDeAcao | None:
+5:207-                    proposta_de_acao.c.tenant_id == inquilino_id,
+$ grep -n "_marcas: dict\|marcas = self._marcas.setdefault" apps/api/src/toc_api/infra/federacao/limitador.py
+28:    _marcas: dict[str, Deque[float]] = field(default_factory=dict)
+41:        marcas = self._marcas.setdefault(chave, deque())
+$ grep -n "origem = request.client.host\|limitador_por_origem.permitir" apps/api/src/toc_api/http/aph.py
+449:        origem = request.client.host if request.client is not None else "desconhecida"
+450:        if not fed.limitador_por_origem.permitir(f"origem:{origem}"):
+$ grep -n "CMD\|ENTRYPOINT\|uvicorn\|forwarded" apps/api/Dockerfile railway.json
+apps/api/Dockerfile:30:CMD ["sh", "-c", "exec uvicorn --factory toc_api.http.arranque:aplicacao --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
+railway.json:8:    "startCommand": "sh -c \"exec uvicorn --factory toc_api.http.arranque:aplicacao --host 0.0.0.0 --port ${PORT:-8000} --workers 1\"",
+$ grep -n "origem=Origem(corpo.origem)" apps/api/src/toc_api/http/roteadores/propostas.py
+100:            origem=Origem(corpo.origem),
+$ grep -n '"banco": composicao.config.url_redigida' apps/api/src/toc_api/http/app.py
+156:            "banco": composicao.config.url_redigida,
+$ grep -rn "CREDENTIAL" .github/workflows/ci.yml | grep -i vite
+.github/workflows/ci.yml:135:          if grep -rn "VITE_.*CREDENTIAL" . --exclude-dir=node_modules --exclude-dir=dist; then
+$ grep -n "^FROM\|uv==" apps/api/Dockerfile
+11:FROM python:3.12-slim
+18:RUN pip install --no-cache-dir uv==0.10.9
+$ grep -n 'fed.limitador_global.permitir("global")' apps/api/src/toc_api/http/aph.py
+211:        if not fed.limitador_global.permitir("global"):
+446:        if not fed.limitador_global.permitir("global"):
+```
+
+| Dívida | `arquivo:linha` | Estado |
+|---|---|---|
+| sessões de aplicação e de conversa em memória, sem TTL nem teto | `apps/api/src/toc_api/infra/federacao/memoria.py:53`, `:57`, `:243`, `:246` (dicionários que só crescem; nada poda) | aberta → `checklist.md` §6 |
+| `POST /toc/embarque` sem limite de taxa | `apps/api/src/toc_api/http/aph.py:211` | **corrigida** pela Cauda (S-2, `6373255`); sai da lista |
+| decisão não amarrada a quem propôs | `apps/api/src/toc_api/http/aph.py:356-382`, `apps/api/src/toc_api/aplicacao/federacao/acoes.py:662`, `apps/api/src/toc_api/infra/federacao/repositorio_sql.py:203-207` (a proposta é lida por inquilino; o decisor não é conferido contra o proponente) | aberta → `checklist.md` §6 |
+| as chaves do limitador nunca são podadas | `apps/api/src/toc_api/infra/federacao/limitador.py:28`, `:41` (a fila esvazia, a chave fica) | aberta → `checklist.md` §6 |
+| limite por origem, na prática, global atrás do proxy | `apps/api/src/toc_api/http/aph.py:449-450` (a chave é `request.client.host`); `apps/api/Dockerfile:30` e `railway.json:8` sobem o `uvicorn` sem `--proxy-headers`/`--forwarded-allow-ips`, logo o host visto é o do proxy da plataforma | aberta → `checklist.md` §6 |
+| `origem` (`humano`/`ia`) vem do corpo do cliente em `/toc/propostas` | `apps/api/src/toc_api/http/roteadores/propostas.py:100`, `apps/api/src/toc_api/http/esquemas.py:887` | aberta → `checklist.md` §6 |
+| `/saude` expõe host e nome do banco | `apps/api/src/toc_api/http/app.py:156` (`url_redigida` tira a credencial, não o host nem o nome) | aberta → `checklist.md` §6 |
+| a varredura do bundle só acha nomes `VITE_*CREDENTIAL` e formas `ghd_`/`ghda_` | `.github/workflows/ci.yml:132-135` (o `grep` de formas de credencial e o de nomes; segredo de outra forma ou outro nome passa) | aberta → `checklist.md` §6 |
+| imagem base e `uv` fixados por tag, não por digest | `apps/api/Dockerfile:11` (`python:3.12-slim`), `:18` (`uv==0.10.9` por `pip`, sem hash) | aberta → `checklist.md` §6 |
+
 ## 4 · Totais da suíte
 
 | Momento | Comando | Resultado |
@@ -1134,6 +1229,8 @@ os 7 restantes são de ambiente (`bc`, `/home/user`) e não deste ciclo; o juiz 
 | depois da T-30 (`e477c19`) | `uv run pytest -q -rs` | `1702 passed, 187 skipped, 11 warnings in 401.93s (0:06:41)` — **0 falhas** |
 | depois do `httpx` (árvore de `325e447`) | `uv run pytest -q -p no:warnings` | `1703 passed, 187 skipped in 379.98s (0:06:19)`; `lint-imports` → `Contracts: 3 kept, 0 broken` |
 | resíduo da RI-05 (§3e) | `cd apps/web && npx vitest run` | `Test Files  31 passed (31)` · `Tests  330 passed (330)` |
+| depois da Cauda (`ab5a917`, §3g) | `uv run pytest -q -p no:warnings` | `1719 passed, 187 skipped in 489.16s (0:08:09)`; `lint-imports` → `Contracts: 3 kept, 0 broken.` |
+| depois da Cauda (`ab5a917`, §3g) | `cd apps/web && npx vitest run` | `Test Files  31 passed (31)` · `Tests  330 passed (330)` — interface não tocada |
 
 As 7 falhas do fim da Onda 2b são as 6 de Windows da T-02 (os mesmos nomes) e o teste de
 ponta da T-36 (`test_catalogo_de_producao_ponta_aph_catalog_sem_acao_de_modulo_excluido`),
@@ -1172,8 +1269,10 @@ próximo passo.
 7. **T-38**: a guarda `conferir_app_id` roda sobre o `Principal` já construído
    (`principal.app_id`), e não antes de `principal_de_introspeccao`, porque a porta
    `trocar_grant` devolve `Principal`; o efeito é o mesmo (401, nenhuma sessão).
-8. **T-40**: o log da exceção leva `trace_id` vazio — nenhum caminho do serviço preenche
-   `trace_id` hoje; o registro sai dentro do span do caso de uso.
+8. **T-40**: o log da exceção levava `trace_id` vazio — nenhum caminho do serviço preenchia
+   `trace_id`. **Fechado na Cauda** (§3g, R-5, commit `487c2d5`): a porta `Rastreador` ganhou
+   `trace_id_corrente()`, e o log leva o do span do caso de uso; o teste exige valor não
+   vazio.
 9. **T-39**: a proposta executada confirmada de novo devolve o desfecho original (RF-16 da
    spec 006), não 409; o 409 da executada é conferido com `aprovado=false`.
 10. **T-41**: o hash omitido só conta em `awaiting_approval`; a ação `read` confirma de
@@ -1203,8 +1302,10 @@ próximo passo.
 15. **T-42**: o evento `GeracaoAplicada` (`apps/api/src/toc_api/dominio/eventos.py`, fora da
     fatia H) não muda; os preservados vêm no objeto de valor novo `AplicacaoDaGeracao`, em
     `apps/api/src/toc_api/dominio/nuvem.py`, e no span. A frase do desfecho do executor
-    (`apps/api/src/toc_api/infra/federacao/executor.py`, fatia G) continua dizendo as entidades
-    **aplicadas**, sem os preservados.
+    (`apps/api/src/toc_api/infra/federacao/executor.py`, fatia G) dizia só as entidades
+    **aplicadas**, sem os preservados — RF-73/D-24 entregue pela metade. **Fechado na Cauda**
+    (§3g, R-4, commit `e219f90`): o desfecho acrescenta `AplicacaoDaGeracao.preservados`
+    (`… 1 injeção(ões) aplicadas; 1 entidade preservados`), com teste sobre o texto.
 16. **Configuração** (T-12, T-14): `apps/api/src/toc_api/infra/configuracao.py` (fatia B) ganhou
     os cinco valores de operação do `data-model.md` §1.6, porque a composição os repassa; nenhum
     abre acesso.
@@ -1224,8 +1325,16 @@ próximo passo.
 
 ## Closing tail — the evidence
 <!-- One entry per non-n/a TAIL token. What was OBSERVED, never the intention restated. -->
-- TAIL:review — pendente: revisão em contexto fresco, por quem não executou.
-- TAIL:security — pendente: passagem de segurança em contexto fresco.
+- TAIL:review — feita em contexto fresco, por quem não executou: veredito **aprova com
+  ressalvas**. Achados R-4 (MÉDIA, RF-73/D-24 pela metade), R-5 (BAIXA, `trace_id` vazio),
+  R-6 (BAIXA, caso de uso síncrono no laço de eventos) corrigidos com teste vermelho antes
+  (`e219f90`, `487c2d5`, `ab5a917`); R-7 (T-45 (1) e T-52) medidos em §3g.1 e §3g.2; R-8
+  (contradição no cabeçalho deste relatório) corrigido. Tabela completa em §3g.
+- TAIL:security — feita em contexto fresco: veredito **aprova com ressalvas**. S-1 (MÉDIA,
+  chave `hospedeiro:` plantada) e S-2 (MÉDIA, embarque sem limite) corrigidos em `6373255`;
+  S-3 (BAIXA, `HOST_BASE_URL` em `http://`) em `60fe2b0`; cada um com o teste que o reproduz,
+  vermelho colado em §3g. As dívidas de produção que a passagem listou e não foram corrigidas
+  estão medidas em §3g.2 e abertas no `checklist.md` §6, à espera do aceite do dono.
 - TAIL:mutation — em andamento: S-01, S-02, S-03, S-04 (as duas metades), S-05, S-30, S-31,
   S-32, S-33, S-34, S-43, S-44, S-45 e S-51 aplicadas e recusadas, cada uma revertida (§1–§3);
   na Onda 3 (§3b), S-06 a S-29, S-35 a S-41 e S-46 a S-50, cada uma aplicada por troca de
@@ -1240,7 +1349,8 @@ próximo passo.
 - RF-11..RF-19, RF-57, RF-58: §3b, fatia E e T-26 (a imagem e o `jq` pendentes de push).
 - RF-20..RF-27, RF-67: §3b, fatia F.
 - RF-28..RF-40, RF-51..RF-56, RNF-02..RNF-04: §3b, fatias C e D (o PostgreSQL pendente de push).
-- RF-68..RF-73: §3b (T-37, T-39, T-40, T-41, T-38, T-42).
+- RF-68..RF-73: §3b (T-37, T-39, T-40, T-41, T-38, T-42); RF-70 e RF-73 completados na Cauda (§3g).
+- RF-75: §3g.1 (T-45 (1)); RF-76: §3f (T-45 (2)).
 
 ## Pending gate
 - dev -> main promotion awaits human approval.

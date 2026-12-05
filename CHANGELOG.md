@@ -28,6 +28,23 @@ nada aqui foi para produção — deploy, migração e admissão são do dono.
   contexto omitido falha fechado, `app_id` do grant conferido, proposta não fica presa em
   `executing`, reconfirmar não duplica o traço, gerar a nuvem preserva texto humano.
 
+### Corrigido — a Cauda do 013 em contexto fresco (2026-12-05)
+
+TAIL:review e TAIL:security: **aprova com ressalvas**. Cada correção nasceu do teste que a
+reproduz (`specs/013-embarque-no-ghdaru/qa-report.md` §3g).
+
+- **Segurança**: a chave de idempotência com o prefixo reservado `hospedeiro:` é recusada
+  quando vem do cliente, e a repetição da borda só deduplica para a mesma ação, decidida pelo
+  hospedeiro pela mesma pessoa, com os mesmos parâmetros (antes, outra pessoa do inquilino
+  podia plantar a chave e fazer a ação alheia voltar `executed` sem executar);
+  `POST /toc/embarque` passa pelo teto global de introspecções; `HOST_BASE_URL` exige
+  `https://` fora de `desenvolvimento`/`teste`.
+- **Revisão**: o desfecho da geração da nuvem diz quanto texto humano foi preservado
+  (RF-73); o log da exceção fora do domínio leva o `trace_id` real (RF-70); o caso de uso da
+  borda roda fora do laço de eventos, e `/saude` responde durante a espera de uma repetição.
+- As dívidas de produção que a passagem listou estão medidas por `arquivo:linha` e abertas
+  no `checklist.md` §6, à espera do aceite do dono.
+
 ### Corrigido — o que o primeiro push da CI do 013 expôs (2026-12-05)
 
 - A imagem caía com `ModuleNotFoundError: No module named 'httpx'` em vez de recusar com 78:
