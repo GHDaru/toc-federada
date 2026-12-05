@@ -364,3 +364,29 @@ def test_quem_so_le_nao_consegue_propor_as_acoes_do_m3() -> None:
 
     print(f"recusas registradas no traço: {peças['tracos'].desfechos}")
     assert peças["tracos"].desfechos.count("denied") == len(ACOES_DO_M3)
+
+
+def test_o_desfecho_da_geracao_aceita_diz_quanto_texto_humano_foi_preservado() -> None:
+    """RF-73/D-24 (Cauda do 013, REVIEW MÉDIA): o plano põe a contagem dos preservados no
+    span E no desfecho. O span já a tinha; o texto do desfecho, que é o que a pessoa e o
+    hospedeiro leem, não. `montar` escreve a entidade B antes da geração: 1 preservada."""
+    peças = montar()
+    proposta = peças["propor"].rodar(
+        principal=PRINCIPAL,
+        action_id="toc.generate_conflict_cloud",
+        args={
+            "projeto_id": str(peças["projeto_id"]),
+            "narrativa": NARRATIVA,
+            "resultado": copy.deepcopy(BRUTO),
+        },
+    ).proposta
+
+    decidida = peças["decidir"].rodar(
+        principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True
+    )
+
+    mensagem = decidida.proposta.desfecho.mensagem
+    print(f"desfecho: {mensagem!r}")
+    assert decidida.proposta.estado == "executed"
+    assert "1 entidade preservados" in mensagem
+    assert peças["nuvem"]().texto(PapelDaEntidade.B) == "Receita nova no próximo semestre"

@@ -515,16 +515,18 @@ class ExecutorDoCatalogo:
         if self._aplicar_geracao is None:
             return ("failed", "geração indisponível: repositório de nuvens não composto")
         resultado = ResultadoDeGeracao.de_dicionario(args["resultado"])
-        evento = self._aplicar_geracao.rodar(
+        aplicacao = self._aplicar_geracao.rodar(
             dono=principal.dono(),
             projeto_id=UUID(str(args["projeto_id"])),
             resultado=resultado,
             proposta_id=self._proposta_de(args),
         )
+        # RF-73/D-24: o desfecho diz também quanto texto humano a geração preservou —
+        # contagem, nunca o texto (ADR 0006).
         return (
             "executed",
-            f"{evento.entidades} entidade(s), {evento.premissas} premissa(s) e "
-            f"{evento.injecoes} injeção(ões) aplicadas",
+            f"{aplicacao.entidades} entidade(s), {aplicacao.premissas} premissa(s) e "
+            f"{aplicacao.injecoes} injeção(ões) aplicadas; {aplicacao.preservados}",
         )
 
     def _acao_sugerir_premissa(
