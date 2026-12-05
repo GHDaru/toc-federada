@@ -22,7 +22,12 @@ from ..dominio.portas import Rastreador, RepositorioDeProjetos
 from ..infra.configuracao import Configuracao
 from ..infra.observabilidade.otel import configurar_traco
 from ..dominio.federacao.admissao import Admissao, AdmissaoRecusada, exigir_admissao
-from ..dominio.federacao.superficie import Superficie, superficie_para
+from ..dominio.federacao.superficie import (
+    Superficie,
+    catalogo_da_superficie,
+    registro_da_superficie,
+    superficie_para,
+)
 from ..dominio.portas import ProvedorDeIdentidade
 from ..infra.federacao.composicao import ComposicaoDaFederacao, compor_federacao
 from ..infra.geracao.motor_local import MotorDeGeracaoLocal
@@ -91,9 +96,11 @@ def compor(ambiente: dict[str, str] | None = None) -> Composicao:
     except AdmissaoRecusada:
         admissao = None
 
+    # A superfície decide rotas, catálogo, despacho e telas — a mesma, uma vez (ADR 0022).
+    superficie = superficie_para(config.ambiente)
     return Composicao(
         motor_de_geracao=MotorDeGeracaoLocal(),
-        superficie=superficie_para(config.ambiente),
+        superficie=superficie,
         config=config,
         persistencia=persistencia,
         rastreador=rastreador,
@@ -109,6 +116,8 @@ def compor(ambiente: dict[str, str] | None = None) -> Composicao:
             intervalo_do_turno=_intervalo_do_turno(bruto),
             motor_do_banco=persistencia.motor,
             tempo_limite_da_troca=config.tempo_limite_da_troca_s,
+            catalogo=catalogo_da_superficie(superficie),
+            registro_de_telas=registro_da_superficie(superficie),
         ),
     )
 

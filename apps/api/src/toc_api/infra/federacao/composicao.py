@@ -26,8 +26,8 @@ from ...aplicacao.federacao.identidade import EstabelecerIdentidade
 from ...aplicacao.federacao.troca import TrocarCredencialDeAcao
 from ...aplicacao.politica import PoliticaDeAutorizacao, PoliticaPorCapability
 from ...dominio.federacao.admissao import Admissao
-from ...dominio.federacao.catalogo import CATALOGO_TOC, Catalogo
-from ...dominio.federacao.telas import REGISTRO_DE_TELAS, RegistroDeTelas
+from ...dominio.federacao.catalogo import Catalogo
+from ...dominio.federacao.telas import RegistroDeTelas
 from ...dominio.portas import Rastreador, Relogio, RepositorioDeARA, RepositorioDeProjetos
 from .executor import ExecutorDoCatalogo
 from .introspeccao import IntrospeccaoHttp
@@ -112,7 +112,16 @@ def compor_federacao(
     propostas=None,
     tracos=None,
     tempo_limite_da_troca: float,
+    catalogo: Catalogo,
+    registro_de_telas: RegistroDeTelas,
 ) -> ComposicaoDaFederacao:
+    """Monta a fronteira com o catálogo e o registro de telas **recebidos**, sem padrão (D-28).
+
+    Os dois chegam recortados pela superfície de produção (`catalogo_da_superficie` e
+    `registro_da_superficie`), e o MESMO objeto vai a todo lugar que os usa: o executor, os
+    casos de uso, `ComporCatalogo` e a sanitização do snapshot. Um padrão aqui seria o
+    caminho para o catálogo inteiro voltar à produção sem ninguém decidir.
+    """
     introspeccao = (
         IntrospeccaoHttp(
             url=admissao.url_de_introspeccao, credencial=admissao.credencial_da_aplicacao
@@ -150,13 +159,13 @@ def compor_federacao(
         focalizacoes=aras,
         motor_de_geracao=motor_de_geracao,
         relogio=relogio,
-        # Sem padrão no executor desde a T-36 (D-28). O catálogo recortado pela superfície
-        # chega a esta composição na T-47; até lá, o mesmo objeto que os casos de uso usam.
-        catalogo=CATALOGO_TOC,
+        # Sem padrão no executor desde a T-36, e o recorte chega aqui desde a T-47 (D-28):
+        # o mesmo objeto que os casos de uso usam.
+        catalogo=catalogo,
     )
     comum = dict(
         rastreador=rastreador,
-        catalogo=CATALOGO_TOC,
+        catalogo=catalogo,
         propostas=propostas,
         tracos=tracos,
         executor=executor,
@@ -166,8 +175,8 @@ def compor_federacao(
         ttl=TTL_DA_PROPOSTA,
     )
     return ComposicaoDaFederacao(
-        catalogo=CATALOGO_TOC,
-        registro_de_telas=REGISTRO_DE_TELAS,
+        catalogo=catalogo,
+        registro_de_telas=registro_de_telas,
         sessoes=RepositorioDeSessoesEmMemoria(),
         propostas=propostas,
         tracos=tracos,
@@ -185,7 +194,7 @@ def compor_federacao(
             app_id=admissao.app_id if admissao is not None else "",
             tempo_limite=tempo_limite_da_troca,
         ),
-        compor_catalogo=ComporCatalogo(rastreador=rastreador, catalogo=CATALOGO_TOC),
+        compor_catalogo=ComporCatalogo(rastreador=rastreador, catalogo=catalogo),
         propor_acao=ProporAcao(**comum),
         decidir_proposta=DecidirProposta(**comum),
         sessoes_de_aplicacao=RegistroDeSessoesDeAplicacao(),
