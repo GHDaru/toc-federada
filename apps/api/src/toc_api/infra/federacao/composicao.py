@@ -197,7 +197,10 @@ def compor_federacao(
         motor=MotorDeConversaLocal(),
         limitador=LimitadorDeTaxa(),
         estabelecer_identidade=EstabelecerIdentidade(
-            rastreador=rastreador, introspeccao=introspeccao, relogio=relogio
+            rastreador=rastreador,
+            introspeccao=introspeccao,
+            relogio=relogio,
+            app_id=admissao.app_id if admissao is not None else "",
         ),
         # A troca da credencial de ação (D-07): o mesmo adaptador de introspecção, o
         # tempo-limite configurado (1,5 s por padrão, RNF-02) e o `APP_ID` da admissão.

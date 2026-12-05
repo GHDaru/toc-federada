@@ -94,7 +94,9 @@ def _montar(
 def test_o_grant_e_trocado_uma_vez_e_descartado() -> None:
     """DoD 3 da spec 003: introspecção chamada 1×; o grant não fica em lugar nenhum."""
     porta = IntrospeccaoFalsa()
-    caso = EstabelecerIdentidade(rastreador=RastreadorFalso(), introspeccao=porta, relogio=RelogioFixo())
+    caso = EstabelecerIdentidade(
+        rastreador=RastreadorFalso(), introspeccao=porta, relogio=RelogioFixo(), app_id="toc"
+    )
 
     principal = caso.rodar(grant="ghdg_grant_sintetico")
 
@@ -106,7 +108,9 @@ def test_o_grant_e_trocado_uma_vez_e_descartado() -> None:
 def test_a_fundacao_fora_do_ar_falha_fechada() -> None:
     """RF-10: 5xx ou timeout ⇒ negação, zero dado — nunca presumir o grant válido."""
     porta = IntrospeccaoFalsa(indisponivel=True)
-    caso = EstabelecerIdentidade(rastreador=RastreadorFalso(), introspeccao=porta, relogio=RelogioFixo())
+    caso = EstabelecerIdentidade(
+        rastreador=RastreadorFalso(), introspeccao=porta, relogio=RelogioFixo(), app_id="toc"
+    )
 
     with pytest.raises(FundacaoIndisponivel):
         caso.rodar(grant="ghdg_x")
@@ -114,7 +118,9 @@ def test_a_fundacao_fora_do_ar_falha_fechada() -> None:
 
 def test_grant_inativo_nao_produz_identidade() -> None:
     porta = IntrospeccaoFalsa(resposta={"active": False})
-    caso = EstabelecerIdentidade(rastreador=RastreadorFalso(), introspeccao=porta, relogio=RelogioFixo())
+    caso = EstabelecerIdentidade(
+        rastreador=RastreadorFalso(), introspeccao=porta, relogio=RelogioFixo(), app_id="toc"
+    )
 
     with pytest.raises(IntrospeccaoInvalida) as erro:
         caso.rodar(grant="ghdg_x")
@@ -129,6 +135,7 @@ def test_principal_com_expires_at_vencido_e_recusado() -> None:
         rastreador=RastreadorFalso(),
         introspeccao=porta,
         relogio=RelogioFixo(AGORA + timedelta(hours=2)),
+        app_id="toc",
     )
 
     with pytest.raises(IntrospeccaoInvalida) as erro:
@@ -140,7 +147,9 @@ def test_principal_com_expires_at_vencido_e_recusado() -> None:
 def test_o_span_do_embarque_cobre_a_introspeccao() -> None:
     """RF-33/P5: a chamada de introspecção tem span próprio, no traço do embarque."""
     rastreador = RastreadorFalso()
-    caso = EstabelecerIdentidade(rastreador=rastreador, introspeccao=IntrospeccaoFalsa(), relogio=RelogioFixo())
+    caso = EstabelecerIdentidade(
+        rastreador=rastreador, introspeccao=IntrospeccaoFalsa(), relogio=RelogioFixo(), app_id="toc"
+    )
 
     caso.rodar(grant="ghdg_x")
 

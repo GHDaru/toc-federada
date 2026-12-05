@@ -79,6 +79,7 @@ class DuploDoHospedeiro:
         federacao = app.state.composicao.federacao
         adaptador = self.adaptador()
         federacao.estabelecer_identidade._introspeccao = adaptador
+        federacao.estabelecer_identidade.app_id = "toc"
         federacao.trocar_credencial._introspeccao = adaptador
         federacao.trocar_credencial.app_id = "toc"
 

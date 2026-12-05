@@ -9,7 +9,7 @@ nem em span, nem em log (RNF-01).
 """
 from __future__ import annotations
 
-from ...dominio.federacao.principal import IntrospeccaoInvalida, Principal
+from ...dominio.federacao.principal import IntrospeccaoInvalida, Principal, conferir_app_id
 from ...dominio.federacao.portas import PortaDeIntrospeccao
 from ...dominio.portas import Rastreador, Relogio, SpanDeTraco
 from ..casos_de_uso import CasoDeUso
@@ -19,11 +19,18 @@ class EstabelecerIdentidade(CasoDeUso):
     nome = "estabelecer_identidade"
 
     def __init__(
-        self, *, rastreador: Rastreador, introspeccao: PortaDeIntrospeccao, relogio: Relogio
+        self,
+        *,
+        rastreador: Rastreador,
+        introspeccao: PortaDeIntrospeccao,
+        relogio: Relogio,
+        app_id: str,
     ) -> None:
         super().__init__(rastreador=rastreador)
         self._introspeccao = introspeccao
         self._relogio = relogio
+        #: O `APP_ID` da admissão (D-23): o grant tem de ter sido emitido PARA esta aplicação.
+        self.app_id = app_id
 
     def anotar(self, span: SpanDeTraco, **kwargs) -> None:
         # O grant NUNCA entra no span. O que entra é que houve uma troca.
@@ -31,6 +38,9 @@ class EstabelecerIdentidade(CasoDeUso):
 
     def executar(self, *, grant: str) -> Principal:
         principal = self._introspeccao.trocar_grant(grant)
+        # D-23 (spec 013, RF-72): a mesma guarda da troca da credencial de ação. Grant de
+        # outra aplicação, ou sem `app_id`, não abre sessão aqui.
+        conferir_app_id({"app_id": principal.app_id}, app_id=self.app_id, codigo="GRANT_APP_DIVERGENTE")
         agora = self._relogio.agora()
         if principal.expirado_em(agora):
             # RF-13: sem renovação por conta própria — não há rota para isso, e inventá-la
