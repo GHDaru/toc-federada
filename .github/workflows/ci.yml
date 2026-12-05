@@ -180,3 +180,11 @@ jobs:
       - name: run-sabotagem.sh
         working-directory: toc-federada
         run: scripts/tests/run-sabotagem.sh
+      # RF-06: o bloco do agregador vai ao resumo do job E ao log, para ser colado no
+      # qa-report.md sem transcrição (R1). O `tee` não engole o código: com pipefail, o
+      # passo sai com o código do agregador.
+      - name: evidencia.sh (resumo do job e log)
+        working-directory: toc-federada
+        run: |
+          set -o pipefail
+          scripts/evidencia.sh | tee -a "$GITHUB_STEP_SUMMARY"
