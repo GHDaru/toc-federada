@@ -26,6 +26,8 @@ a norma mediu o caso em que elas excedem quem abriu o embarque. Confiar nelas co
 """
 from __future__ import annotations
 
+import json
+import logging
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -64,6 +66,13 @@ from ...dominio.federacao.traco import AcaoSemTraco, TracoDeExecucao
 from ...dominio.portas import Rastreador, Relogio, SpanDeTraco
 from ..casos_de_uso import CasoDeUso
 from ..politica import PoliticaDeAutorizacao
+
+_log = logging.getLogger("toc_api.federacao.acoes")
+
+#: A mensagem do desfecho quando o efeito levantou uma exceção fora do domínio (D-21). Fixa
+#: de propósito: a mensagem da exceção e a pilha vão ao log, nunca ao desfecho, que viaja
+#: ao hospedeiro e à interface (RI-03).
+MENSAGEM_DE_FALHA_INTERNA = "a execução falhou por um erro interno; nada mais foi aplicado"
 
 
 @dataclass(frozen=True)
@@ -192,6 +201,28 @@ class _ComGovernanca(CasoDeUso):
         )
 
     # -- execução ------------------------------------------------------------------
+    @staticmethod
+    def _logar_falha_interna(proposta: PropostaDeAcao, erro: Exception) -> None:
+        """P5: a exceção vai ao log estruturado, com a pilha; ao desfecho, nunca (RI-03).
+
+        `trace_id` vai vazio quando o traço não o carrega: o registro é emitido dentro do
+        span do caso de uso, e é por ele que o coletor correlaciona.
+        """
+        _log.error(
+            json.dumps(
+                {
+                    "nivel": "error",
+                    "evento": "execucao_com_excecao_fora_do_dominio",
+                    "proposal_id": proposta.proposal_id,
+                    "action_id": proposta.action_id,
+                    "erro": type(erro).__name__,
+                    "trace_id": "",
+                },
+                ensure_ascii=False,
+            ),
+            exc_info=erro,
+        )
+
     def _reservar(self, proposta: PropostaDeAcao, principal: Principal) -> None:
         """Grava `executing` NO BANCO, condicionado ao estado lido — antes do efeito.
 
@@ -222,37 +253,52 @@ class _ComGovernanca(CasoDeUso):
         if reservar:
             self._reservar(proposta, principal)
         if not proposta.alvos:
-            status, mensagem = self._executor.executar(
-                action_id=acao.action_id,
-                # `__proposta__` acompanha TODA execução: quem escreve no domínio precisa
-                # saber qual proposta autorizou a escrita, e é isso que torna a mutação
-                # vinda de modelo distinguível de edição humana para sempre (RF-25 da spec
-                # 007). Chaves com `__` são vocabulário da governança, nunca do cliente: o
-                # `input_schema` é fechado e as recusaria.
-                args={**dict(proposta.args), "__proposta__": proposta.proposal_id},
-                principal=principal,
-            )
+            try:
+                status, mensagem = self._executor.executar(
+                    action_id=acao.action_id,
+                    # `__proposta__` acompanha TODA execução: quem escreve no domínio precisa
+                    # saber qual proposta autorizou a escrita, e é isso que torna a mutação
+                    # vinda de modelo distinguível de edição humana para sempre (RF-25 da
+                    # spec 007). Chaves com `__` são vocabulário da governança, nunca do
+                    # cliente: o `input_schema` é fechado e as recusaria.
+                    args={**dict(proposta.args), "__proposta__": proposta.proposal_id},
+                    principal=principal,
+                )
+            except Exception as erro:  # D-21: nada escapa daqui deixando `executing` gravado
+                self._logar_falha_interna(proposta, erro)
+                status, mensagem = "failed", MENSAGEM_DE_FALHA_INTERNA
             desfecho = Desfecho(
                 status="executed" if status == "executed" else "failed", mensagem=mensagem
             )
         else:
             outcomes: list[tuple[str, str, str]] = []
+            interrompido = False
             for indice, alvo in enumerate(proposta.alvos):
+                if interrompido:
+                    # Depois de uma exceção fora do domínio, os alvos seguintes não rodam:
+                    # o estado do efeito é desconhecido, e continuar seria apostar.
+                    outcomes.append((alvo, "skipped", "não executado: a execução foi interrompida"))
+                    continue
                 # `__alvo__` é o nome do alvo (o que aparece no `outcomes`); `__indice__` é
                 # a posição dele no campo de lote declarado pela ação. O executor precisa
                 # dos dois: o primeiro para relatar, o segundo para saber QUAL item do
                 # `args` executar — adivinhar por "o primeiro array que eu achar" é a
                 # heurística que quebra na ação seguinte.
-                status, mensagem = self._executor.executar(
-                    action_id=acao.action_id,
-                    args={
-                        **dict(proposta.args),
-                        "__alvo__": alvo,
-                        "__indice__": indice,
-                        "__proposta__": proposta.proposal_id,
-                    },
-                    principal=principal,
-                )
+                try:
+                    status, mensagem = self._executor.executar(
+                        action_id=acao.action_id,
+                        args={
+                            **dict(proposta.args),
+                            "__alvo__": alvo,
+                            "__indice__": indice,
+                            "__proposta__": proposta.proposal_id,
+                        },
+                        principal=principal,
+                    )
+                except Exception as erro:  # D-21
+                    self._logar_falha_interna(proposta, erro)
+                    status, mensagem = "failed", MENSAGEM_DE_FALHA_INTERNA
+                    interrompido = True
                 outcomes.append((alvo, status, mensagem))
             # APH-5.9(e): o terminal não afirma mais sucesso do que os alvos mostram.
             # A conta é feita aqui, e a invariante do `Desfecho` a confere de novo — duas
