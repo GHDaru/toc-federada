@@ -166,7 +166,7 @@
   `producao`, quando o teste é da restrita), e a suíte inteira roda verde no commit, com a
   linha de resumo colada. · Ref: RF-63, RF-64, RF-66, RF-74, D-16 · Aceite: DoD 28 (a parte
   das rotas sem módulo) e DoD 29.
-- [ ] T-36 — Catálogo e despacho recortados. **Vermelho**: `test_catalogo_de_producao_*` —
+- [x] T-36 — Catálogo e despacho recortados. **Vermelho**: `test_catalogo_de_producao_*` —
   `catalogo_da_superficie(CATALOGO_TOC, restrita)` tem exatamente as 5 ações; o executor
   composto com ele devolve `failed`, **sem** chamar caso de uso, para `toc.suggest_udes`
   vindo de uma proposta gravada antes (o duplo do repositório de propostas a devolve); hoje
@@ -212,7 +212,7 @@
 
 ### Fatia C · troca e borda
 
-- [ ] T-11 — Conferências puras da troca. **Vermelho**: tabela de casos de
+- [x] T-11 — Conferências puras da troca. **Vermelho**: tabela de casos de
   `conferir_resposta_da_troca` (contrato da troca §3): ativa válida → passa; `role` **sem**
   `app_id` → `TROCA_COM_ROLE` (hoje passaria, `principal.py:171`); `role` com `app_id` →
   idem; `action_id` divergente; `action_id` ausente; `app_id` divergente; `app_id` ausente;
@@ -221,7 +221,7 @@
   `principal_de_introspeccao`. **Sabotagens**: **S-06** remover a comparação de `action_id`;
   **S-07** recusar `role` só quando há `app_id` → os casos correspondentes ficam vermelhos. ·
   Ref: RF-30, RF-31, RF-32, RF-51 · Aceite: parte da DoD 16.
-- [ ] T-12 — Adaptador da troca. **Vermelho**: com transporte `httpx` falso, a troca manda
+- [x] T-12 — Adaptador da troca. **Vermelho**: com transporte `httpx` falso, a troca manda
   `Authorization: Bearer <credencial da app>` e `{"token": …}` no corpo; usa o tempo-limite
   passado (1,5 s por padrão, não os 5 s de `introspeccao.py:32`); 401 → `CredencialRecusada`
   sem retry; 5xx, rede e tempo esgotado → `FundacaoIndisponivel`; corpo que não é objeto →
@@ -236,7 +236,8 @@
   examinados. **Verde**: D-07, `data-model.md` §1.2. **Sabotagem S-09**: construir
   `ConfirmacaoDoHospedeiro` dentro de `apps/api/src/toc_api/http/aph.py` → a aptidão fica
   vermelha. · Ref: RF-32, RF-52, RN-02 · Aceite: a aptidão no agregador.
-- [ ] T-47 — A composição recebe o catálogo e o registro recortados, sem padrão (condições S2,
+  *Pendente (Onda 3, 2026-12-05): o teste e a aptidão estão verdes no pytest (`qa-report.md` §3b); a entrada da aptidão no agregador `scripts/evidencia.sh` (fatia A) não foi feita.*
+- [x] T-47 — A composição recebe o catálogo e o registro recortados, sem padrão (condições S2,
   A1 e A2 do `gate-plan-013`; depois da T-36 e da T-35). **Vermelho**:
   `test_composicao_usa_o_mesmo_catalogo_recortado` — compõe a federação com a restrita e
   afirma, por `is`, que o catálogo do executor, o de `ComporCatalogo`, o de `ProporAcao` e o de
@@ -270,7 +271,8 @@
   `qa-report.md` com o hash do commit em que rodou. **Verde**: quando T-14, T-18, T-35 e T-47
   estiverem compostas, na Onda 4. · Ref: RF-28, RF-36, RF-38, RF-39, RF-64, RF-65 · Aceite: o
   vermelho colado com commit anterior ao da T-14; o verde no job `servico`.
-- [ ] T-14 — A borda: despacho, limite, recusas, eco e traço (contrato da borda §2 a §7).
+  *Pendente (Onda 3, 2026-12-05): o vermelho está colado com o commit `5a3b120`, anterior ao da T-14; em memória ficou verde; o verde no PostgreSQL é do job `servico` (sem push).*
+- [x] T-14 — A borda: despacho, limite, recusas, eco e traço (contrato da borda §2 a §7).
   **Vermelho**, um teste por linha da tabela do §3 do contrato da borda, com o duplo do
   hospedeiro que conta chamadas: `credencial_de_acao` (ativa → 200; inativa, `action_id`
   divergente e ausente, `app_id` divergente, `role` com e sem `app_id` → 401; nenhum caso de
@@ -292,7 +294,7 @@
   o token no `result` de erro → contagem ≠ 0, vermelho. · Ref: RF-19, RF-28, RF-29, RF-33,
   RF-34, RF-36, RF-37, RF-65, RNF-03, RNF-04, RNF-06, RI-03 · Aceite: DoD 16, 17, 18, 19
   (parte), 20 e o teste de ponta da DoD 30.
-- [ ] T-48 — `ghda_` fora da borda é 401 sem introspecção (condição S3 do `gate-plan-013`).
+- [x] T-48 — `ghda_` fora da borda é 401 sem introspecção (condição S3 do `gate-plan-013`).
   **Vermelho**: `test_ghda_fora_da_borda_*` — com um portador `ghda_` que o duplo do
   hospedeiro trocaria como ativo, `GET /aph/traco`, `GET /aph/catalog`,
   `POST /toc/propostas` e uma rota `/toc/*` de leitura (`GET /toc/projetos`) respondem **401**
@@ -306,7 +308,7 @@
   tirar a recusa da `ghda_` do `resolver_principal` → `ghda_teste` volta a passar e o teste
   fica vermelho. · Ref: RF-29, RF-37, D-29 · Aceite: a linha "`ghda_` fora da borda" da
   verificação do plano.
-- [ ] T-49 — A troca não bloqueia o laço de eventos (condição S4). **Vermelho**:
+- [x] T-49 — A troca não bloqueia o laço de eventos (condição S4). **Vermelho**:
   `test_troca_fora_do_laco_de_eventos` — com um transporte `httpx` falso que dorme 1 s dentro
   da chamada síncrona, dispara `POST /aph/actions/<ação de leitura>` com `ghda_` e, em
   paralelo, `GET /saude`, num servidor real (uvicorn em thread, porque o cliente de teste do
@@ -319,7 +321,7 @@
   chamar a troca direto dentro do `async def` → o `/saude` passa de 200 ms e o teste fica
   vermelho. · Ref: RNF-02, D-30 · Aceite: a linha "Troca fora do laço" da verificação do
   plano.
-- [ ] T-15 — 403 × 404 (a parte da borda; depende da T-51 da fatia D). **Vermelho**: `borda_recusas` — `ghda_` trocada sem a capability de
+- [x] T-15 — 403 × 404 (a parte da borda; depende da T-51 da fatia D). **Vermelho**: `borda_recusas` — `ghda_` trocada sem a capability de
   uma ação que existe no catálogo base → **403** (hoje 404); ação inexistente → 404;
   ação de módulo excluído → 404 (é inexistente no catálogo base de produção, D-08);
   `action_id` divergente → 401 mesmo sem capability; `GET /aph/catalog` sem a ação
@@ -331,7 +333,7 @@
   vermelho; **S-16** um `Depends` de autorização na rota →
   `test_a_camada_http_nao_decide_acesso_em_lugar_nenhum` fica vermelho. · Ref: RF-35, RF-65 ·
   Aceite: DoD 19.
-- [ ] T-37 — O traço lido por caso de uso com capability (B1 do 006). **Vermelho**:
+- [x] T-37 — O traço lido por caso de uso com capability (B1 do 006). **Vermelho**:
   `test_traco_por_capability_*` — com dois usuários fictícios do mesmo inquilino, cada um com
   linhas de traço: principal sem `toc:read` → **403** (hoje 200 com as linhas do inquilino,
   `apps/api/src/toc_api/http/aph.py:396-404`); com só `toc:read` → só as próprias linhas
@@ -341,7 +343,7 @@
   `apps/api/src/toc_api/aplicacao/federacao/` e a rota chamando-o. **Sabotagem S-35**: a rota
   volta a ler `fed.tracos.listar` direto → o caso "só `toc:read` vê só as próprias" fica
   vermelho. · Ref: RF-68 · Aceite: DoD 32.
-- [ ] T-38 — O grant confere o `app_id` (ressalva do 003). **Vermelho**:
+- [x] T-38 — O grant confere o `app_id` (ressalva do 003). **Vermelho**:
   `test_grant_app_id_*` — `POST /toc/embarque` com a introspecção falsa devolvendo grant ativo
   com `app_id` `outra` → 401 e nenhuma sessão aberta (hoje 201); `app_id` ausente → 401;
   `app_id` `toc` → 201. **Verde**: D-23 — a conferência de `app_id` da T-11 vira guarda
@@ -352,7 +354,7 @@
 
 ### Fatia D · governança da proposta (a opção A)
 
-- [ ] T-51 — `AcaoNaoPermitida` no domínio e no `_autorizar` (condição A5 do `gate-plan-013`:
+- [x] T-51 — `AcaoNaoPermitida` no domínio e no `_autorizar` (condição A5 do `gate-plan-013`:
   a parte da T-15 que tocava arquivos da D). **Vermelho**: `test_autorizar_distingue_*` — no
   caso de uso, ação existente no catálogo recebido sem a capability do principal levanta
   `AcaoNaoPermitida`, que é subclasse de `AcaoDesconhecida` (os caminhos que só conhecem a mãe
@@ -364,7 +366,7 @@
   sabotagem S-15 da T-15 cobre esta peça. · Ref: RF-35, D-08 · Aceite: o teste verde antes de
   a T-15 abrir.
 
-- [ ] T-16 — Domínio da decisão humana. **Vermelho**: `DecisaoHumana.do_hospedeiro` recusa o
+- [x] T-16 — Domínio da decisão humana. **Vermelho**: `DecisaoHumana.do_hospedeiro` recusa o
   que não é `ConfirmacaoDoHospedeiro`; `awaiting_approval → confirmed` e `→ denied` **sem**
   decisão → `INVALID_TRANSITION`; a tabela de transições e o complemento continuam com as
   mesmas doze entradas; o JSON canônico dá o mesmo SHA-256 para as mesmas chaves em ordem
@@ -382,6 +384,7 @@
   `apps/api/src/toc_api/infra/federacao/memoria.py`. **Sabotagem S-18**: um `downgrade` que
   esquece uma coluna → o ensaio deixa resíduo e a deriva fica vermelha. · Ref: RF-53, RF-55;
   bloco de reversibilidade · Aceite: a saída do ensaio colada (raia infra).
+  *Pendente (Onda 3, 2026-12-05): a migração, o ORM, o repositório e o SQL offline estão verdes; o ensaio upgrade → downgrade → upgrade e a deriva rodam só no PostgreSQL do job `servico` (sem push).*
 - [ ] T-18 — A opção A no caso de uso. **Vermelho**: `gate_duplo` — com
   `ConfirmacaoDoHospedeiro`, ação `risk: confirm` executa **na mesma chamada**, com decisor =
   `user.id` da troca e via = `hospedeiro` gravados no agregado; `executing` está no banco
@@ -394,6 +397,7 @@
   e o teste de integração ficam vermelhos; **S-20** aceitar a via `hospedeiro` a partir de um
   booleano em vez do objeto → o teste de tipo fica vermelho. · Ref: RF-38, RF-39, RF-40,
   RF-52, RF-53, RF-54, RF-55 · Aceite: DoD 21.
+  *Pendente (Onda 3, 2026-12-05): o caso de uso e as sabotagens estão verdes; o teste de integração que lê `executing` do banco de dentro do efeito é do job `servico` (sem push).*
 - [ ] T-19 — Orçamento, janela de repetição e o código novo. **Vermelho**: `mutacao_tardia` —
   restante menor que o p95 → desistência antes de mutar, proposta `cancelled`, traço, 503
   `ORCAMENTO_ESGOTADO`, nada gravado no domínio; execução lenta que termina depois do prazo,
@@ -407,7 +411,8 @@
   **Sabotagem S-21**: remover a conferência do orçamento → o teste da desistência fica
   vermelho. · Ref: RF-56, RNF-02 · Aceite: DoD 20 (prazos) e 23;
   `scripts/check-evidencia-colada.sh` verde.
-- [ ] T-39 — Confirmar de novo uma proposta terminal não duplica o traço. **Vermelho**:
+  *Pendente (Onda 3, 2026-12-05): os testes e as duas entradas reapontadas conferem; o `scripts/check-evidencia-colada.sh` continua com 13 problemas anteriores a este ciclo (`bc` no Windows, `/home/user`, site de produto da T-32).*
+- [x] T-39 — Confirmar de novo uma proposta terminal não duplica o traço. **Vermelho**:
   `test_reconfirmar_terminal_*` — uma proposta que venceu (TTL) e já tem a linha de traço do
   vencimento; confirmar de novo → `409 INVALID_TRANSITION` e a contagem de linhas de traço
   dela continua **1** (hoje vira 2, `apps/api/src/toc_api/aplicacao/federacao/acoes.py:450-464`);
@@ -424,7 +429,8 @@
   para o estado gravado. **Verde**: D-21 em `apps/api/src/toc_api/aplicacao/federacao/acoes.py`.
   **Sabotagem S-37**: remover a captura em `_executar` → a proposta fica em `executing` e o
   teste fica vermelho. · Ref: RF-70 · Aceite: DoD 34.
-- [ ] T-41 — `context_hash` omitido falha fechado. Primeiro, a medida (R1): de onde vem o
+  *Pendente (Onda 3, 2026-12-05): verde em memória; o estado gravado no PostgreSQL é do job `servico` (sem push).*
+- [x] T-41 — `context_hash` omitido falha fechado. Primeiro, a medida (R1): de onde vem o
   `contexto_hash` que a interface manda na criação (`apps/web/src/api/cliente.ts:386`), e se
   alguma proposta criada pela interface hoje nasce com hash; a saída vai ao `qa-report.md` e
   decide o tamanho da T-44. **Vermelho**: `test_contexto_omitido_*` — proposta com hash e
@@ -452,11 +458,13 @@
   varredura do sistema de arquivos → zero `.env*`, zero `ghd_` com corpo, zero cadeia de
   conexão com senha. **Sabotagem S-22**: copiar `.env.example` para a imagem → a varredura
   fica vermelha. · Ref: RF-11, RF-13, RF-14 · Aceite: DoD 8 e 9 (parte).
+  *Pendente (Onda 3, 2026-12-05): a parte estrutural (pytest) e a S-22 estrutural estão verdes; build, runs e varredura da imagem são do job `imagem` (sem `docker` nesta máquina, sem push).*
 - [ ] T-21 — `railway.json` (contrato de descritores §2.2). **Vermelho**: teste `jq`/pytest
   sobre o arquivo ausente. **Verde**: o arquivo. **Sabotagem S-23**: `numReplicas: 2` **ou**
   `startCommand` com `criar_app` → vermelho (as duas, uma de cada vez). · Ref: RF-12 ·
   Aceite: DoD 9.
-- [ ] T-22 — Parâmetros de produção e `vercel.json` gerado (contrato §3.1 e §3.2), e o teste
+  *Pendente (Onda 3, 2026-12-05): o `railway.json` e as duas S-23 estão verdes no pytest; o `jq` da DoD 9 roda no job `imagem` (sem push).*
+- [x] T-22 — Parâmetros de produção e `vercel.json` gerado (contrato §3.1 e §3.2), e o teste
   de CORS do serviço. **Vermelho**: `pytest -q -k reescrita` com as regras V-1 a V-8 sobre o
   arquivo ausente; teste do gerador (parâmetro ausente, não `https`, com caminho, mesmo
   site → recusa nomeando o motivo); pedido ao serviço de teste com
@@ -466,7 +474,7 @@
   `frame-ancestors`; a reescrita de `/aph/` depois do fallback; o `has` removido) → V-1,
   V-2, V-4, V-5 ou V-8 vermelho, uma de cada vez. · Ref: RF-15, RF-17, RF-18, RF-19, RF-57,
   RF-58 · Aceite: DoD 10 e 11.
-- [ ] T-23 — Moldura no build e segredo fora do bundle. **Vermelho**: o `npm run build` com
+- [x] T-23 — Moldura no build e segredo fora do bundle. **Vermelho**: o `npm run build` com
   `VITE_GHD_HOST_ORIGIN` divergente **passa** hoje. **Verde**: apps/web/scripts/conferir-moldura.mjs
   como `prebuild`; varredura do `dist` com `grep -rEc "ghda?_[A-Za-z0-9_-]{20,}"` → 0 e
   `grep -rn "VITE_.*CREDENTIAL" apps/web` vazio. **Sabotagens**: **S-25**
@@ -476,7 +484,7 @@
 
 ### Fatia F · manifesto e telas (depois de G)
 
-- [ ] T-24 — Telas: o serviço como fonte única. **Vermelho**: `paridade_de_telas` — o serviço
+- [x] T-24 — Telas: o serviço como fonte única. **Vermelho**: `paridade_de_telas` — o serviço
   não tem `toc.nuvem` (hoje 16 contra 17); a lista de exclusão derivada da superfície não
   existe. **Verde**: `toc.nuvem` com campos `ai_visible` em
   `apps/api/src/toc_api/dominio/federacao/telas.py`; a lista de exclusão projetada da
@@ -485,7 +493,7 @@
   excluídas 10). **Sabotagem S-27**: tirar `toc.nuvem` do serviço **ou** atribuir uma tela a
   dois módulos → vermelho. · Ref: RF-25, RF-26, RF-27 · Aceite: DoD 15 (ou o desvio declarado
   da G-10).
-- [ ] T-25 — Manifesto de admissão gerado. **Vermelho**: `manifesto_de_admissao` — sem
+- [x] T-25 — Manifesto de admissão gerado. **Vermelho**: `manifesto_de_admissao` — sem
   parâmetro falha nomeando-o; `https://toc.ghdaru.com.br` → recusa citando `ghdaru.com.br`;
   `https://ghdaru-toc.vercel.app` → aceito; `grep -c "Rascunho"` e `grep -c ".example"` no
   gerado → 0; `capabilities_required` exatamente os dois; todo id com `toc.`; o modo
@@ -498,7 +506,7 @@
   sabotagem "capability extra" passa e o portão sai 1; **S-29** dar ao gerador um padrão de
   origem com `.example` → `manifesto_de_admissao` fica vermelho. · Ref: RF-20, RF-21, RF-22,
   RF-23, RF-24, RNF-08 · Aceite: DoD 12, 13 e 14.
-- [ ] T-43 — O manifesto sai da superfície. **Vermelho**: `manifesto_de_admissao` ganha os
+- [x] T-43 — O manifesto sai da superfície. **Vermelho**: `manifesto_de_admissao` ganha os
   casos da emenda — o gerado tem exatamente as 7 telas e as 5 ações dos módulos embarcados,
   com as quatro `toc.snt_*` presentes; nenhuma tela nem ação de módulo excluído; a lista de
   exclusão impressa pela ferramenta é igual, byte a byte, à versionada ao lado do manifesto de
@@ -507,7 +515,7 @@
   apps/web/src/telas/superficie-de-producao.json para a T-44. **Sabotagem S-41**: tirar
   `toc.ara` de todo módulo → `MANIFESTO_SEM_MODULO` e o teste fica vermelho. · Ref: RF-67,
   RF-27 · Aceite: DoD 31.
-- [ ] T-26 — A URL de embarque sai de `/toc/`. **Vermelho**: o teste de reescrita (V-6) e um
+- [x] T-26 — A URL de embarque sai de `/toc/`. **Vermelho**: o teste de reescrita (V-6) e um
   teste da interface que afirma que nenhuma URL de embarque de exemplo está sob `/toc/`.
   **Verde**: `/embarcado?embarcado=1` em `apps/web/.env.example`, nos testes da interface e da
   admissão que citam `/toc/embarcado`, e no gerador do manifesto. Se a T-02 tiver medido que
@@ -516,7 +524,7 @@
 
 ### Fatia H · Nuvem de Conflito
 
-- [ ] T-42 — A geração preserva o texto humano (ressalva do 007). **Vermelho**:
+- [x] T-42 — A geração preserva o texto humano (ressalva do 007). **Vermelho**:
   `test_geracao_preserva_texto_humano_*` — uma nuvem com a entidade A e o racional escritos
   por pessoa e as outras quatro entidades vazias; aplicar uma geração com as cinco entidades
   e um racional → A e o racional ficam **byte a byte** como estavam (hoje são sobrescritos,

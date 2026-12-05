@@ -6,8 +6,9 @@
 > spec 013 · R1–R5 — regras herdadas (`CLAUDE.md`) · ARA — Árvore da Realidade Atual · NC —
 > Nuvem de Conflito · S&T — Estratégia e Táticas · SHA — Secure Hash Algorithm.
 
-- **Date**: 2026-12-05 · **Lane**: infra · **Verdict**: em andamento — Ondas 0, 1, 2 e 2b
-  executadas por quem implementou; o resto do ciclo, a Cauda e o gate estão pendentes.
+- **Date**: 2026-12-05 · **Lane**: infra · **Verdict**: em andamento — Ondas 0, 1, 2, 2b e 3
+  executadas por quem implementou; as Ondas 3b, 4 e 5, a Cauda e o gate estão pendentes, e o
+  que só a CI prova (PostgreSQL, imagem, `jq`) espera o primeiro push.
 - **Branch**: `claude/013-embarque-no-ghdaru`. Ambiente desta bateria: Windows 11, Git Bash,
   Python 3.13 do `uv`, sem PostgreSQL local (os testes de integração pulam aqui; o juiz é o
   job `servico` da CI Linux, D-01). O `protocolos` lido em `04eca6d4`.
@@ -522,6 +523,234 @@ $ S-51: GET /aph/sonda nova no roteador de aph.py
 E       AssertionError: rota na restrita que a referência não tem: ['GET /aph/sonda']
 ```
 
+## 3b · Onda 3 — fatias D, C, E, F e H
+
+Mesma bateria (Windows 11, Git Bash, sem PostgreSQL, sem `docker` e sem `jq`). Cada tarefa
+tem o vermelho colado antes do código, o verde e as sabotagens aplicadas e revertidas
+(restauração byte a byte do arquivo, `git status` limpo conferido depois de cada uma). O que
+só a CI prova — o PostgreSQL real, a imagem, o `jq` — está escrito e marcado **pendente de
+push**. Commits desta onda: `07ed5f7` a `3d2eb0c` (25 commits).
+
+### Fatia D · governança da proposta
+
+**T-51 · `AcaoNaoPermitida`** (`07ed5f7`). Vermelho: `ImportError: cannot import name
+'AcaoNaoPermitida' from 'toc_api.dominio.federacao.catalogo'`. Verde: `3 passed`; com
+`test_casos_de_uso_da_federacao.py` e `tests/contrato`: `273 passed, 1 skipped in 127.66s`.
+A S-15 é da T-15 (abaixo) e morde esta peça.
+
+**T-16 · domínio da decisão humana** (`bcfd5a7`). Vermelho (com `decisao.py` criado e
+`proposta.py`/`traco.py` intocados):
+
+```text
+E       Failed: DID NOT RAISE TransicaoInvalida          (×3: confirmar/negar sem decisão)
+E       TypeError: PropostaDeAcao.confirmar() got an unexpected keyword argument 'decisao'
+E       AttributeError: 'TracoDeExecucao' object has no attribute 'decisor_id'
+7 failed, 12 passed in 0.50s
+```
+
+Verde: `19 passed`; a tabela continua com 12 entradas (teste próprio). Os testes que decidiam
+proposta de `awaiting_approval` sem decisão passam a declarar a decisão (a regra mudou).
+Suíte federação + aplicação + contrato no commit: `7 failed, 895 passed, 1 skipped` — as 6 de
+Windows e o teste de ponta, ainda vermelho de propósito. **S-17** (guarda trocada por
+`if False:`): `3 failed, 16 passed` (`sair_de_awaiting_approval_sem_decisao[confirmar|negar]`,
+`confirmar_sem_decisao_pelo_metodo`).
+
+**T-17 · migração 0010** (`4d2da6b`). Vermelho, sem banco: `AssertionError:
+proposta_de_acao.decisor_id não está em tabelas.py` e `FAILED: Can't locate revision identified
+by '0010'`. Verde: `7 passed` (o SQL offline do Alembic e a cadeia), com
+`0010 offline: 9 objetos conferidos na subida e na descida`; o SQL gerado tem as cinco
+`ADD COLUMN` e as quatro `ADD CONSTRAINT … CHECK` com os nomes do `data-model.md` §3.1.
+**S-18** (`downgrade` sem `params_sha256`): `AssertionError: resíduo: o downgrade não remove
+traco_de_execucao.params_sha256` · `1 failed, 1 passed`. **Pendente da CI** (o job `servico`
+roda toda a integração com `TOC_EXIGIR_POSTGRES=1`, sem passo novo): o ensaio `upgrade head →
+downgrade 0009 → upgrade head` com a deriva
+(`apps/api/tests/integracao/test_migracao_0010_no_postgres.py`), os quatro nomes novos em
+`apps/api/tests/integracao/test_deriva_do_esquema.py` e a paridade SQL da decisão e do hash.
+
+**T-18 · a opção A no caso de uso** (`8c49430`). Vermelho: `9× TypeError:
+ProporAcao.executar() got an unexpected keyword argument 'confirmacao_do_hospedeiro'` ·
+`9 failed, 2 passed`. Verde: `41 passed` (gate duplo + casos de uso). **S-19** (reserva depois
+do efeito): `✗ a reserva acontece DEPOIS do efeito (linha 253 contra 215)` no
+`scripts/check-trava-da-proposta.sh` e `AssertionError: assert ['<sem linha>'] ==
+['executing']`. **S-20** (booleano vira via `hospedeiro`): `Failed: DID NOT RAISE
+ErroDeDominio` em `[booleano]`. O teste de integração que lê `executing` de dentro do efeito
+(`apps/api/tests/integracao/test_gate_duplo_no_postgres.py`) é da CI. O
+`check-trava-da-proposta.sh` no Windows dá `27 de 28` por `bc: command not found` (anterior);
+o item da reserva fica verde.
+
+**T-19 · orçamento, janela e `ORCAMENTO_ESGOTADO`** (`4fd6853`). Vermelho:
+`6× TypeError: _ComGovernanca.__init__() got an unexpected keyword argument 'estimador'`,
+`2× TypeError: EstimadorDeLatenciaEmMemoria() takes no arguments` · `8 failed, 2 passed`.
+Verde: `51 passed`. Contagens do registro: `grep -cE '^    "[A-Z][A-Z0-9_]*": ' wire.py` →
+`43`; o registro inteiro → `50`, os números que o ADR 0018 declara; no mesmo commit as duas
+entradas de `scripts/evidencia-colada.json` passam ao ADR 0018, e o
+`scripts/check-evidencia-colada.sh` cai de 15 para 13 problemas (os 13 restantes são
+anteriores: `bc` ausente no Windows, caminhos em `/home/user`, e o site de produto da T-32).
+**S-21** (sem a conferência do orçamento): `Failed: DID NOT RAISE OrcamentoEsgotado`.
+
+**T-39 · reconfirmar terminal** (`265c7c6`). Vermelho: `assert 2 == 1` (vencida e negada) ·
+`2 failed, 1 passed`. Verde: `33 passed`. **S-36**: `2 failed, 1 passed`.
+
+**T-40 · proposta presa em `executing`** (`96a9dbc`). Vermelho: a `RuntimeError` e o erro de
+banco simulado atravessam o caso de uso · `4 failed`. Verde: `55 passed`; em lote, os alvos
+depois da exceção ficam `skipped`. **S-37**: `4 failed`. O estado gravado no PostgreSQL é da CI
+(`apps/api/tests/integracao/test_execucao_com_excecao_no_postgres.py`).
+
+**T-41 · `context_hash` omitido** (`ee93bad`). Medida primeiro: o único chamador de
+`cliente.propostas.criar` na interface é `apps/web/src/telas/TelaDaNuvem.tsx:254`, sem hash;
+`grep -rn contexto_hash apps/web/src` → 2 linhas (`cliente.ts:386`, `tipos.ts:368`). Logo a
+interface não cria proposta com hash hoje, e a D-22 não invalida decisão dela. Vermelho:
+`assert ('confirmed', None) == ('cancelled', 'PROPOSAL_CONTEXT_STALE')`, e as duas rotas
+devolvem 200 · `3 failed, 2 passed`. Verde: `100 passed`. Ajuste de desenho medido: o omitido
+só conta em `awaiting_approval` (a primeira versão quebrava a ação `read`, que confirma de
+`proposed` sem decisão: 7 vermelhos em `test_proposta.py`). **S-38**: `3 failed, 2 passed`.
+**S-50** (a rota do APH completa o hash): `1 failed, 4 passed`.
+
+### Fatia C · troca e borda
+
+**T-11** (`22f56f7`). Vermelho: `ImportError` de `conferir_resposta_da_troca`; caracterização:
+`principal_de_introspeccao({role, sem app_id})` devolve `Principal(usuario_id='u', …)` hoje.
+Verde: `30 passed`. **S-06**: `2 failed, 11 passed`; **S-07**: `1 failed, 12 passed`
+(`role-sem-app_id`).
+
+**T-12 e T-13** (`8ba0f4b`). Vermelho da T-12: `12× NotImplementedError: trocar_credencial_de_acao`
+e `AttributeError: 'Configuracao' object has no attribute 'tempo_limite_da_troca_s'` ·
+`13 failed`. Verde: `13 passed`. Vermelho da T-13: `ModuleNotFoundError: No module named
+'toc_api.aplicacao.federacao.troca'`. Verde: `arquivos do serviço examinados: 112 ·
+construtores de ConfirmacaoDoHospedeiro: ['aplicacao/federacao/troca.py:58']`.
+**S-08** (a composição passa 1,5 fixo): `assert 1.5 == 0.7`. **S-09** (construtor em
+`apps/api/src/toc_api/http/aph.py`): `construtores: ['aplicacao/federacao/troca.py:58', 'http/aph.py:32']`.
+`scripts/check-arquitetura.sh` → `✓ os 3 contratos de arquitetura estão mantidos.`
+
+**T-47** (`85d6628`). Vermelho: `TypeError: compor_federacao() got an unexpected keyword
+argument 'catalogo'`; `campos da toc.ara no contexto · restrita: ['nos_visiveis'] · completa:
+['nos_visiveis']`. Verde: `catálogo da composição: 5 ações, o mesmo objeto nos cinco lugares`;
+`restrita: [] · completa: ['nos_visiveis']`; `11 passed`. Linha P-8:
+`grep -rln --include=*.py "CATALOGO_TOC" apps/api/src | grep -vE
+"dominio/federacao/(catalogo|superficie)\.py$"` → vazio (sem `--include`, o `grep` acha um
+`.pyc` velho do `__pycache__`, ignorado pelo git e ausente na CI). **S-46**: o teste por `is`, o
+teste de ponta e a P-8 ficam vermelhos. **S-47**: `assert ['nos_visiveis'] == []`.
+Suíte federação + aplicação + contrato no commit: `6 failed, 967 passed, 1 skipped` — só as
+6 de Windows; o teste de ponta da T-36 fica verde.
+
+**T-27 · vermelho antes da T-14** (`5a3b120`, condição M6). Os cenários estão escritos uma vez
+(`apps/api/tests/federacao/ponta_a_ponta_013.py`) e rodam em memória e no PostgreSQL. No commit
+`5a3b120`, antes de qualquer commit de código da T-14:
+
+```text
+FAILED …test_ponta_a_ponta_013_em_memoria[leitura_pela_credencial_de_acao]   → SESSAO_EXPIRADA 401 (US-08)
+FAILED …test_ponta_a_ponta_013_em_memoria[mutadora_pela_opcao_a]             → idem (US-11)
+FAILED …test_ponta_a_ponta_013_em_memoria[restrita_recusa_ara_e_derivacao]   → 401 em vez de 404 (US-15)
+3 failed, 3 passed, 6 skipped (os 6 no PostgreSQL, sem banco aqui)
+```
+
+Já passavam: RF-39, US-10 e US-09 (esta por não trocar nada; quem prova que ela morde é a T-14,
+`credencial_de_acao_recusada[action_id-divergente]`). Verde em memória depois da T-14:
+`6 passed`. **O verde no PostgreSQL é da CI** (Onda 4).
+
+**T-14 · a borda** (`07226ba`). Vermelho: `19 failed, 2 passed` (passavam a forma errada do
+cabeçalho e a chave do provedor falso). Verde, com as contagens:
+
+```text
+  ghdg_ na borda: 401 · chamadas ao duplo: 0
+  rajada: 12 pedidos · chamadas ao duplo: 5 · 429: 7
+  X-Forwarded-For variando: 63 pedidos · chamadas ao duplo: 60
+  eco: 7 corpos, 26 logs, 20 spans · 'ghda_' = 0
+58 passed, 9 warnings in 38.60s     (borda + ponta + superfície APH + ponta do catálogo)
+```
+
+`pytest -q -k catalogo_de_producao tests/federacao` → `8 passed` (a DoD 30 inteira, com a
+metade da borda: `toc.suggest_udes` com a `ghda_` trocada → 404 `ACTION_NOT_FOUND`).
+Sabotagens: **S-10** `assert 'aguardando confirmação' in 'failed: 0 de 1 alvos executados;
+UDE 1'`; **S-11** os dois `grant_como_portador` vermelhos; **S-12** `x_forwarded_for_forjado`
+vermelho; **S-13** `rajada_de_invalidas` vermelho; **S-14** `eco_zero_ghda` vermelho.
+
+**T-49 · troca fora do laço** (`381362f`). Escolha: `anyio.to_thread.run_sync`, as rotas
+continuam `async def`. A primeira medida (borda 695 ms, embarque 829 ms) era do teste: a
+primeira construção de um cliente `httpx` no Windows custou 817 ms num `/saude` sozinho, 43 ms
+nos seguintes; o teste aquece o cliente antes de medir. Vermelho (a borda já nasceu fora do
+laço na T-14): `/saude durante a troca da borda: 4 ms` · `/saude durante a introspecção do
+embarque: 750 ms` → `assert 0.75 < 0.2`. Verde: `borda 4 ms · embarque 9 ms · 2 passed`.
+**S-49**: `/saude durante a troca da borda: 758 ms` · `1 failed, 1 passed`.
+
+**T-48** (`2b3d8c1`). Vermelho: com o duplo, as quatro rotas já davam `401 · chamadas ao duplo:
+0` (caracterização); com `ghda_teste` em `teste`: `/aph/traco 200`, `/aph/catalog 200`,
+`POST /toc/propostas 201`, `GET /toc/projetos 200` · `4 failed, 4 passed`. Verde: as quatro →
+401; `29 passed`. **S-48**: `4 failed, 4 passed`.
+
+**T-15** (`0c0d4bb`). Vermelho: `assert 404 == 403` · `1 failed, 7 passed` (o resto já
+passava). Verde: `26 passed`. **S-15**: o 403 e `test_autorizar_distingue_acao_existente_*`
+vermelhos. **S-16** com um `Depends(lambda: politica.permite(...))` na rota:
+`chamadas que decidem acesso: {'http\\aph.py': {'permite': 1}}` · `1 failed`. Limite medido: um
+`Depends` sem chamada nomeada `exigir_capacidade`/`permite`/`pode` não é visto pela aptidão.
+
+**T-37** (`1c216a8`). Vermelho: `assert 200 == 403` (sem `toc:read`) e `assert ['prop-0',
+'prop-1', 'prop-2'] == ['prop-0']` (só `toc:read`) · `2 failed, 3 passed`. Verde: `35 passed`;
+`arquivos de http examinados: 17; chamadas que decidem acesso: nenhuma`. **S-35**: `2 failed`.
+
+**T-38** (`8c0c3ca`). Vermelho: `assert 201 == 401` (`app_id` `outra` e ausente) · `2 failed,
+1 passed`. Verde: `65 passed`. **S-39**: `2 failed, 1 passed`.
+
+### Fatia E · descritores
+
+**T-20 e T-21** (`2279706`). Vermelho estrutural: `5× FileNotFoundError` (Dockerfile,
+`.dockerignore`, `railway.json`). Verde: `5 passed in 0.10s`. **S-22** (`COPY .env.example`):
+`1 failed`; **S-23** (`numReplicas: 2`): `1 failed`; (`startCommand` com `criar_app`):
+`2 failed`. **Pendente da CI** (sem `docker` nem `jq` aqui): o job `imagem` com o build, o run
+vazio (78 e `ADMISSAO_`), o run com o falso (`ARRANQUE_IDENTIDADE_FALSA`), a varredura e o
+`jq` do `railway.json`.
+
+**T-22** (`c3346ab`). Vermelho: `-k reescrita` · `11 failed, 1 passed` (o de CORS já passava:
+o serviço não tem middleware de CORS). Verde: `12 passed`. **S-24**, uma de cada vez: XFO →
+V-2 e V-8; segunda origem → V-1 e V-8; `/aph/` depois do fallback → V-4 e V-8; `has` removido
+→ V-4/V-5 e V-8.
+
+**T-23** (`f8cd93c`). Vermelho: `VITE_GHD_HOST_ORIGIN=https://outro.exemplo npm run build` →
+`exit=0`. Verde: `4 passed` (Vitest do script); build com a origem do `vercel.json` → `exit=0`;
+`dist`: `ocorrências: 0 em 10 arquivos`; `grep -rn "VITE_.*CREDENTIAL"` (sem `node_modules` e
+`dist`) → vazio. **S-25**: `exit=1`, `conferir-moldura: VITE_GHD_HOST_ORIGIN=https://outro.exemplo
+difere do frame-ancestors do vercel.json (https://app.ghdaru.com.br)`. **S-26**: `ocorrências: 1`;
+revertido → 0.
+
+### Fatia F · manifesto e telas
+
+**T-24** (`486a577`). Vermelho: `ModuleNotFoundError` do gerador; com a lista criada e a nuvem
+ausente: `telas no serviço: 16 · na interface: 17 · no manifesto: 6 · excluídas com motivo:
+10` → `só na interface: ['toc.nuvem']`. Verde: `telas no serviço: 17 · na interface: 17 · no
+manifesto: 7 · excluídas com motivo: 10`; `46 passed`. **S-27**: sem `toc.nuvem` → `2 failed`;
+`toc.ara` em dois módulos → `ValueError: toc.ara declarado em dois módulos: snt e ara`.
+
+**T-25 e T-43** (`2858971`). Vermelho: `ImportError: cannot import name 'ManifestoRecusado'`;
+depois, os versionados ausentes e `GET /aph/openapi.json → 404`. Verde: `16 passed`; `manifesto
+gerado: 7 telas · 5 ações`; `PSL: tldextract 5.4.0 (lista embarcada, domínios privados
+incluídos)`.
+
+```text
+$ scripts/check-manifesto.sh
+  telas declaradas: 7  ações declaradas: 5
+  ✓ manifesto aceito pelo schema normativo — 0 erro
+  ✓ conferências nossas: capabilities exatas, prefixo toc., sem Rascunho, sem .example
+  sabotagens aplicadas: 11; repelidas: 11
+✓ manifesto gerado válido e as 11 sabotagens recusadas.
+exit=0
+```
+
+L-08, no clone somente leitura do `ghdaru` em `dev@40f4fcb8` (`python -B`, nada escrito lá):
+`validate_manifest erros: 0 []` · `namespace violations: []`. **S-28**: `sabotagem [PASSOU]
+capability extra` · `repelidas: 10` · `exit=1`. **S-29**: `3 failed, 13 passed`. **S-41**:
+`MANIFESTO_SEM_MODULO: sem módulo na superfície: toc.ara`.
+
+**T-26** (`4e49c40`). Vermelho: `url-de-embarque.test.ts` · `2 failed`. Verde: Vitest
+`Test Files 30 passed (30)` · `Tests 314 passed (314)`; `node --test canal.test.mjs` →
+`pass 21 · fail 0`. G-5 já medido na T-02: o hospedeiro não reescreve a consulta.
+
+### Fatia H · Nuvem de Conflito
+
+**T-42** (`3d2eb0c`). Vermelho: `AssertionError: 'Sustentabilidade da Instituição Horizonte'
+== 'Uma Instituição Horizonte que se sustente…'` (a entidade A sobrescrita), `AttributeError`
+dos preservados e `KeyError: 'toc.entidades_preservadas'` · `3 failed, 1 passed`. Verde:
+`59 passed`. **S-40**: `2 failed, 2 passed`.
+
 ## 4 · Totais da suíte
 
 | Momento | Comando | Resultado |
@@ -530,11 +759,20 @@ E       AssertionError: rota na restrita que a referência não tem: ['GET /aph/
 | commit da T-35 (`6b792d6`) | `uv run pytest -q -rs` | `6 failed, 1500 passed, 176 skipped` |
 | fim da Onda 2b (`413cc26`) | `uv run pytest -q -rs` | `7 failed, 1511 passed, 176 skipped, 13 warnings in 258.12s` |
 | fim da Onda 2b (`413cc26`) | `cd apps/web && npx vitest run` | `Tests  307 passed (307)` — interface não tocada |
+| fim da fatia C (`8c0c3ca`) | `uv run pytest -q` | `6 failed, 1656 passed, 187 skipped, 13 warnings in 377.73s` |
+| fim da Onda 3 (`3d2eb0c`) | `uv run pytest -q -rs` | `6 failed, 1696 passed, 187 skipped, 13 warnings in 351.21s (0:05:51)` |
+| fim da Onda 3 (`3d2eb0c`) | `cd apps/web && npx vitest run` | `Test Files  30 passed (30)` · `Tests  314 passed (314)` |
 
 As 7 falhas do fim da Onda 2b são as 6 de Windows da T-02 (os mesmos nomes) e o teste de
 ponta da T-36 (`test_catalogo_de_producao_ponta_aph_catalog_sem_acao_de_modulo_excluido`),
 vermelho de propósito até a T-47. Os 176 pulos são os mesmos da T-02 (175 por banco, 1 pela
 norma montada em `/home/user`); com `TOC_EXIGIR_POSTGRES=1` os 175 viram falha na CI.
+
+No fim da Onda 3 as 6 falhas são, nominalmente, as 6 de Windows da T-02 (conferidas rodando os
+três arquivos delas: `6 failed, 49 passed`), e o teste de ponta da T-36 está verde. Os 187 pulos
+são 186 por banco (175 de antes e 11 dos testes de integração novos desta onda) e 1 pela norma
+em `/home/user`: o número de testes que só a CI julga cresceu, e é por isso que o push é o
+próximo passo.
 
 ## 5 · Desvios do `tasks.md`, declarados
 
@@ -549,19 +787,75 @@ norma montada em `/home/user`); com `TOC_EXIGIR_POSTGRES=1` os 175 viram falha n
 3. **T-07**: a varredura de rotas desce recursivamente em `app.routes`
    (`apps/api/tests/federacao/rotas.py`), porque a leitura rasa no FastAPI 0.141.1 não vê
    os roteadores incluídos.
+4. **T-27** (US-09): o vermelho de US-09 não aparece antes da T-14 — hoje toda `ghda_` é 401,
+   por não ser trocada. A prova de que US-09 morde é a T-14
+   (`credencial_de_acao_recusada[action_id-divergente]`).
+5. **T-47**: o snapshot entra por `POST /aph/sessions/{sessao_id}/messages` (a sanitização de
+   `apps/api/src/toc_api/http/aph.py`), e não por `POST /toc/embarque`, que não recebe snapshot.
+   Os dois casos de `TypeError` sem recorte já passavam antes (o argumento a mais também dava
+   `TypeError`): caracterização, não prova; a prova é o teste por `is` e a S-46.
+6. **T-49**: o caso da borda foi escrito depois do código da T-14, que já nasceu com
+   `anyio.to_thread.run_sync`; quem prova que ele morde é a S-49. O teste aquece o cliente
+   `httpx` antes de medir (o primeiro cliente no Windows custa ~0,8 s, medido).
+7. **T-38**: a guarda `conferir_app_id` roda sobre o `Principal` já construído
+   (`principal.app_id`), e não antes de `principal_de_introspeccao`, porque a porta
+   `trocar_grant` devolve `Principal`; o efeito é o mesmo (401, nenhuma sessão).
+8. **T-40**: o log da exceção leva `trace_id` vazio — nenhum caminho do serviço preenche
+   `trace_id` hoje; o registro sai dentro do span do caso de uso.
+9. **T-39**: a proposta executada confirmada de novo devolve o desfecho original (RF-16 da
+   spec 006), não 409; o 409 da executada é conferido com `aprovado=false`.
+10. **T-41**: o hash omitido só conta em `awaiting_approval`; a ação `read` confirma de
+    `proposed` sem decisão e não pode ser cancelada por isso.
+11. **T-22**: o "mesmo site" do gerador do `vercel.json` é a conferência estreita contra
+    `ghdaru.com.br` (o hospedeiro deste ciclo é fixo); a PSL completa fica no gerador do
+    manifesto. As regras V-1 a V-8 são conferidas em Python (`json`), não por `jq` (ausente
+    aqui); o `jq` do `railway.json` está no job `imagem`.
+12. **T-20**: a varredura de conteúdo da imagem exclui `/app/.venv` (docstring de biblioteca
+    traz cadeia de conexão de exemplo com senha); `.env*` é procurado na imagem inteira. Risco
+    para o dono, a conferir no aceite pós-deploy (G-4): o Dockerfile assume o contexto
+    `apps/api` (o do job `imagem`), e o `railway.json` aponta `apps/api/Dockerfile`; no Railway,
+    o diretório raiz do serviço precisa casar com isso.
+13. **T-24** (G-10): o JSON exportado da interface é versionado
+    (`apps/web/src/telas/registro-exportado.json`), e o Vitest falha quando ele deixa de ser a
+    projeção do `registro.ts`; assim o pytest do job `servico` não depende do job `interface`.
+    O `registro.ts` muda uma linha (o `projeto_id` da `toc.nuvem` passa a `aiVisivel`); as
+    `ai_actions` da `toc.nuvem` na interface continuam vazias (a paridade do contrato §6 é de
+    `id` e de campos `ai_visible`).
+14. **T-25**: o OpenAPI passa a ser servido em `/aph/openapi.json` (o `openapi_url` do FastAPI
+    em `apps/api/src/toc_api/http/app.py`), porque `/openapi.json` cairia no fallback da
+    interface; a lista de referência das rotas da restrita troca `GET /openapi.json` por
+    `GET /aph/openapi.json`. Os versionados do manifesto ficam em `deploy/manifesto/`. O
+    `scripts/check-manifesto.sh` ganha o caminho do Python do Windows
+    (`.venv/Scripts/python.exe`) como alternativa, e `test_portas_da_federacao.py` passa a
+    esperar 11 sabotagens.
+15. **T-42**: o evento `GeracaoAplicada` (`apps/api/src/toc_api/dominio/eventos.py`, fora da
+    fatia H) não muda; os preservados vêm no objeto de valor novo `AplicacaoDaGeracao`, em
+    `apps/api/src/toc_api/dominio/nuvem.py`, e no span. A frase do desfecho do executor
+    (`apps/api/src/toc_api/infra/federacao/executor.py`, fatia G) continua dizendo as entidades
+    **aplicadas**, sem os preservados.
+16. **Configuração** (T-12, T-14): `apps/api/src/toc_api/infra/configuracao.py` (fatia B) ganhou
+    os cinco valores de operação do `data-model.md` §1.6, porque a composição os repassa; nenhum
+    abre acesso.
 
 ## Closing tail — the evidence
 <!-- One entry per non-n/a TAIL token. What was OBSERVED, never the intention restated. -->
 - TAIL:review — pendente: revisão em contexto fresco, por quem não executou.
 - TAIL:security — pendente: passagem de segurança em contexto fresco.
 - TAIL:mutation — em andamento: S-01, S-02, S-03, S-04 (as duas metades), S-05, S-30, S-31,
-  S-32, S-33, S-34, S-43, S-44, S-45 e S-51 aplicadas e recusadas, cada uma revertida (§1–§3).
+  S-32, S-33, S-34, S-43, S-44, S-45 e S-51 aplicadas e recusadas, cada uma revertida (§1–§3);
+  na Onda 3 (§3b), S-06 a S-29, S-35 a S-41 e S-46 a S-50, cada uma aplicada por troca de
+  texto, com a recusa colada e o arquivo restaurado byte a byte. Falta a S-42 (T-44, Onda 3b).
+  As da imagem e do `jq` (S-22 e S-23 na CI) dependem do push.
 - TAIL:gate — pendente: `gate-merge-013` do painel delegado; deploy e migração com o dono.
 
 ## Requirement coverage
 - RF-01..RF-06: §1 (T-04, T-05, T-06), com o push pendente.
 - RF-07..RF-10: §2 (T-07, T-08, T-09).
-- RF-62..RF-66, RF-74: §3 (T-34, T-35, T-36, T-46, T-50); RF-65 aberto até a T-47 e a T-14.
+- RF-62..RF-66, RF-74: §3 (T-34, T-35, T-36, T-46, T-50); RF-65 fechado pela T-47 e pela T-14 (§3b).
+- RF-11..RF-19, RF-57, RF-58: §3b, fatia E e T-26 (a imagem e o `jq` pendentes de push).
+- RF-20..RF-27, RF-67: §3b, fatia F.
+- RF-28..RF-40, RF-51..RF-56, RNF-02..RNF-04: §3b, fatias C e D (o PostgreSQL pendente de push).
+- RF-68..RF-73: §3b (T-37, T-39, T-40, T-41, T-38, T-42).
 
 ## Pending gate
 - dev -> main promotion awaits human approval.
