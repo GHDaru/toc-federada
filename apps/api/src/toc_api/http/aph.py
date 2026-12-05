@@ -40,6 +40,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from ..aplicacao.federacao.acoes import DecidirProposta, ProporAcao
 from ..aplicacao.federacao.catalogo import ComporCatalogo
+from ..aplicacao.federacao.consultar_traco import TracoNaoPermitido
 from ..dominio.federacao.catalogo import AcaoDesconhecida, AcaoNaoPermitida
 from ..dominio.federacao.esquema import ArgumentosInvalidos, EsquemaNaoSuportado
 from ..dominio.federacao.principal import IntrospeccaoInvalida, Principal, principal_anonimo
@@ -548,9 +549,13 @@ def criar_router_aph(composicao: Any) -> APIRouter:
         principal = principal_de(authorization)
         if isinstance(principal, JSONResponse):
             return principal
-        if principal.anonimo:
+        # D-19: a rota não lê o repositório nem decide acesso — o caso de uso decide.
+        try:
+            linhas = fed.consultar_traco.rodar(principal=principal)
+        except IntrospeccaoInvalida:
             return erro_http("UNAUTHORIZED", "o traço é escopado por inquilino", 401)
-        linhas = fed.tracos.listar(principal.inquilino_id or "")
+        except TracoNaoPermitido:
+            return erro_http("UNAUTHORIZED", "o traço exige a capability de leitura", 403)
         return JSONResponse(content=[t.como_dicionario() for t in linhas])
 
     return roteador

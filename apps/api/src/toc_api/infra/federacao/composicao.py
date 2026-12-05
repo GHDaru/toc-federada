@@ -22,6 +22,7 @@ from typing import Any
 
 from ...aplicacao.federacao.acoes import DecidirProposta, ProporAcao
 from ...aplicacao.federacao.catalogo import ComporCatalogo
+from ...aplicacao.federacao.consultar_traco import ConsultarTraco
 from ...aplicacao.federacao.identidade import EstabelecerIdentidade
 from ...aplicacao.federacao.troca import TrocarCredencialDeAcao
 from ...aplicacao.politica import PoliticaDeAutorizacao, PoliticaPorCapability
@@ -93,6 +94,7 @@ class ComposicaoDaFederacao:
     compor_catalogo: ComporCatalogo
     propor_acao: ProporAcao
     decidir_proposta: DecidirProposta
+    consultar_traco: ConsultarTraco
     sessoes_de_aplicacao: Any
     intervalo_do_turno: float
     # A borda da credencial de ação (spec 013, D-10 e D-11): o teto global de trocas e o
@@ -212,6 +214,9 @@ def compor_federacao(
             janela_de_repeticao=timedelta(seconds=janela_de_repeticao_s),
         ),
         decidir_proposta=DecidirProposta(**comum),
+        consultar_traco=ConsultarTraco(
+            rastreador=rastreador, tracos=tracos, politica=politica or PoliticaPorCapability()
+        ),
         sessoes_de_aplicacao=RegistroDeSessoesDeAplicacao(),
         intervalo_do_turno=intervalo_do_turno,
         limitador_global=LimitadorDeTaxa(limite=teto_global_de_trocas, janela_s=60.0),
