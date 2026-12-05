@@ -1,0 +1,50 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors https://app.ghdaru.com.br"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/aph/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "ghdaru-toc.vercel.app"
+        }
+      ],
+      "destination": "https://toc-api-production.up.railway.app/aph/:path*"
+    },
+    {
+      "source": "/toc/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "ghdaru-toc.vercel.app"
+        }
+      ],
+      "destination": "https://toc-api-production.up.railway.app/toc/:path*"
+    },
+    {
+      "source": "/saude",
+      "has": [
+        {
+          "type": "host",
+          "value": "ghdaru-toc.vercel.app"
+        }
+      ],
+      "destination": "https://toc-api-production.up.railway.app/saude"
+    },
+    {
+      "source": "/((?!aph/|toc/|saude$).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
