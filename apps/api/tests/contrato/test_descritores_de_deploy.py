@@ -142,3 +142,21 @@ def test_todo_import_de_terceiro_do_servico_esta_no_grupo_de_producao() -> None:
                 if not donos & fecho:
                     faltando[topo] = str(arquivo.relative_to(API))
     assert not faltando, f"import de terceiro fora do grupo de produção: {faltando}"
+
+
+def test_nada_do_que_a_imagem_copia_tem_forma_de_segredo() -> None:
+    """A varredura do job `imagem` (RF-14, DoD 9), rodada aqui sobre o que o Dockerfile copia
+    para `/app` (`pyproject.toml`, `uv.lock`, `src/`). Mesmas expressões da CI: quem achou o
+    exemplo `usuario:senha@` de uma docstring foi a CI 47503758601; isto o acha antes do push."""
+    formas = {
+        "credencial": re.compile(r"ghd_[A-Za-z0-9_-]{20,}"),
+        "cadeia com senha": re.compile(r"postgres(ql)?(\+[a-z]+)?://[^/@ ]+:[^/@ ]+@"),
+    }
+    copiados = [API / "pyproject.toml", API / "uv.lock", *(API / "src").rglob("*.py")]
+    achados = [
+        f"{nome}: {arquivo.relative_to(API).as_posix()}"
+        for arquivo in copiados
+        for nome, forma in formas.items()
+        if forma.search(arquivo.read_text(encoding="utf-8"))
+    ]
+    assert not achados, achados

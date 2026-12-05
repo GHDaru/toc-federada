@@ -39,7 +39,10 @@ class ConfiguracaoInvalida(ValueError):
 
 
 def _sem_credencial(url: str) -> str:
-    """`postgresql+psycopg://usuario:senha@host/base` → `postgresql+psycopg://***@host/base`."""
+    """Troca o que vem entre `://` e `@` (usuário e senha) por `***`: `…://***@host/base`.
+
+    O exemplo não traz a cadeia inteira de propósito: a varredura da imagem (job `imagem`,
+    RF-14) recusa qualquer texto com a forma de cadeia com senha, docstring inclusive."""
     return re.sub(r"://[^/@\s]*@", "://***@", url)
 
 
