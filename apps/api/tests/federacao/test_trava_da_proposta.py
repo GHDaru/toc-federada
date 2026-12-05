@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from toc_api.dominio.federacao.decisao import DecisaoHumana
 from toc_api.dominio.federacao.proposta import (
     ChaveDeIdempotenciaReutilizada,
     CorridaDeDecisao,
@@ -39,6 +40,7 @@ from toc_api.dominio.federacao.proposta import (
 )
 
 AGORA = datetime(2026, 9, 6, 12, 0, tzinfo=timezone.utc)
+DECISAO = DecisaoHumana.na_interface("facilitadora-toc")
 TTL = timedelta(minutes=10)
 
 
@@ -77,7 +79,7 @@ def test_confirmar_gravacao_alinha_o_estado_lido_ao_estado_corrente() -> None:
 
     assert proposta.estado_lido == "awaiting_approval"
 
-    proposta.confirmar(em=AGORA)
+    proposta.confirmar(em=AGORA, decisao=DECISAO)
 
     assert proposta.estado == "confirmed"
     assert proposta.estado_lido == "awaiting_approval", (

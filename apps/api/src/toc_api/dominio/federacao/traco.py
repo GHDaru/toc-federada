@@ -18,6 +18,7 @@ from datetime import datetime
 from typing import Any
 
 from ..erros import ErroDeDominio
+from .decisao import sha256_dos_parametros
 from .proposta import Origem, PropostaDeAcao
 
 # O vocabulário fechado dos desfechos (§A.3) — o mesmo do `action_result`.
@@ -44,6 +45,13 @@ class TracoDeExecucao:
     trace_id: str = ""
     motivo: str = ""
     outcomes: tuple[tuple[str, str, str], ...] = ()
+    #: Spec 013 (`data-model.md` §1.5): quem decidiu, por onde, e o SHA-256 do JSON canônico
+    #: dos parâmetros **executados**. Vazio (`""`) quando não houve decisão ou execução —
+    #: nunca `None`, pelo mesmo motivo de `motivo` e `trace_id` (uma pergunta, uma resposta).
+    #: Os parâmetros em claro **não** entram: o traço é o registro de leitura mais aberto.
+    decisor_id: str = ""
+    via_da_decisao: str = ""
+    params_sha256: str = ""
 
     def __post_init__(self) -> None:
         if self.desfecho not in DESFECHOS:
@@ -66,6 +74,7 @@ class TracoDeExecucao:
         motivo: str = "",
     ) -> "TracoDeExecucao":
         desfecho = proposta.desfecho
+        executada = proposta.execucoes > 0 or proposta.estado in {"executing", "executed", "failed"}
         return cls(
             proposal_id=proposta.proposal_id,
             action_id=proposta.action_id,
@@ -77,6 +86,9 @@ class TracoDeExecucao:
             trace_id=trace_id,
             motivo=motivo or (desfecho.mensagem if desfecho else ""),
             outcomes=desfecho.outcomes if desfecho else (),
+            decisor_id=proposta.decisao.decisor_id if proposta.decisao else "",
+            via_da_decisao=proposta.decisao.via.value if proposta.decisao else "",
+            params_sha256=sha256_dos_parametros(proposta.args) if executada else "",
         )
 
     def como_dicionario(self) -> dict[str, Any]:
@@ -92,4 +104,7 @@ class TracoDeExecucao:
                 {"target": alvo, "status": status, "message": msg}
                 for alvo, status, msg in self.outcomes
             ],
+            "decisor_id": self.decisor_id,
+            "via_da_decisao": self.via_da_decisao,
+            "params_sha256": self.params_sha256,
         }

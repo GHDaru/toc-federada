@@ -36,6 +36,7 @@ from ...dominio.federacao.catalogo import (
     AcaoNaoPermitida,
     Catalogo,
 )
+from ...dominio.federacao.decisao import DecisaoHumana
 from ...dominio.federacao.portas import (
     ExecutorDeAcao,
     GeradorDeIdentificadores,
@@ -441,7 +442,7 @@ class DecidirProposta(_ComGovernanca):
             # Recusar também é decidir, e decidir também escreve: sem a mesma reserva,
             # oito recusas simultâneas gravariam oito vezes e deixariam oito linhas de
             # traço `denied` para uma decisão só. Medido antes do conserto: cinco.
-            proposta.negar(em=agora)
+            proposta.negar(em=agora, decisao=DecisaoHumana.na_interface(usuario))
             try:
                 self._propostas.salvar(inquilino, usuario, proposta)
             except CorridaDeDecisao as corrida:
@@ -453,7 +454,12 @@ class DecidirProposta(_ComGovernanca):
 
         try:
             proposta.confirmar(
-                em=agora, contexto_hash=contexto_hash, idempotency_key=idempotency_key
+                em=agora,
+                contexto_hash=contexto_hash,
+                idempotency_key=idempotency_key,
+                # A decisão vinda da interface (ADR 0009) e do fio: a via `interface`. A via
+                # `hospedeiro` só nasce da troca, em `ProporAcao` (ADR 0018).
+                decisao=DecisaoHumana.na_interface(usuario),
             )
         except TransicaoInvalida:
             # Expirada e contexto divergente já mudaram o estado do agregado dentro de

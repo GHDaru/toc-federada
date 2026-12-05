@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from toc_api.dominio.federacao.decisao import DecisaoHumana
 from toc_api.dominio.federacao.proposta import (
     ChaveDeIdempotenciaReutilizada,
     CorridaDeDecisao,
@@ -29,6 +30,7 @@ from toc_api.dominio.federacao.proposta import (
 from toc_api.infra.federacao.memoria import RepositorioDePropostasEmMemoria
 
 AGORA = datetime(2026, 9, 6, 12, 0, tzinfo=timezone.utc)
+DECISAO = DecisaoHumana.na_interface("facilitadora-toc")
 TTL = timedelta(minutes=10)
 INQ = "inq-horizonte"
 USR = "usr-facilitadora"
@@ -71,7 +73,7 @@ def test_obter_devolve_uma_copia_e_nao_a_linha_guardada() -> None:
     outra = repositorio.obter(INQ, "prop-001")
 
     assert uma is not outra
-    uma.confirmar(em=AGORA)
+    uma.confirmar(em=AGORA, decisao=DECISAO)
     assert repositorio.obter(INQ, "prop-001").estado == "awaiting_approval"
 
 
@@ -96,11 +98,11 @@ def test_a_segunda_gravacao_da_mesma_leitura_e_recusada() -> None:
     primeira = repositorio.obter(INQ, "prop-001")
     segunda = repositorio.obter(INQ, "prop-001")
 
-    primeira.confirmar(em=AGORA)
+    primeira.confirmar(em=AGORA, decisao=DECISAO)
     primeira.transicionar("executar", em=AGORA)
     repositorio.salvar(INQ, USR, primeira)
 
-    segunda.confirmar(em=AGORA)
+    segunda.confirmar(em=AGORA, decisao=DECISAO)
     segunda.transicionar("executar", em=AGORA)
     with pytest.raises(CorridaDeDecisao) as recusa:
         repositorio.salvar(INQ, USR, segunda)
@@ -116,7 +118,7 @@ def test_a_gravacao_do_vencedor_continua_passando_depois_da_reserva() -> None:
     _apresentada(repositorio)
 
     proposta = repositorio.obter(INQ, "prop-001")
-    proposta.confirmar(em=AGORA)
+    proposta.confirmar(em=AGORA, decisao=DECISAO)
     proposta.transicionar("executar", em=AGORA)
     repositorio.salvar(INQ, USR, proposta)
 
@@ -153,7 +155,7 @@ def test_a_chave_de_idempotencia_e_unica_por_inquilino() -> None:
     repositorio = RepositorioDePropostasEmMemoria()
     primeira = _apresentada(repositorio)
     primeira = repositorio.obter(INQ, "prop-001")
-    primeira.confirmar(em=AGORA, idempotency_key="idem-001")
+    primeira.confirmar(em=AGORA, decisao=DECISAO, idempotency_key="idem-001")
     primeira.transicionar("executar", em=AGORA)
     repositorio.salvar(INQ, USR, primeira)
 
@@ -161,7 +163,7 @@ def test_a_chave_de_idempotencia_e_unica_por_inquilino() -> None:
     outra.apresentar(em=AGORA)
     repositorio.salvar(INQ, USR, outra)
     outra = repositorio.obter(INQ, "prop-002")
-    outra.confirmar(em=AGORA, idempotency_key="idem-001")
+    outra.confirmar(em=AGORA, decisao=DECISAO, idempotency_key="idem-001")
     outra.transicionar("executar", em=AGORA)
 
     with pytest.raises(ChaveDeIdempotenciaReutilizada) as recusa:
@@ -175,7 +177,7 @@ def test_a_mesma_chave_no_mesmo_inquilino_de_outro_inquilino_nao_colide() -> Non
     repositorio = RepositorioDePropostasEmMemoria()
     _apresentada(repositorio)
     minha = repositorio.obter(INQ, "prop-001")
-    minha.confirmar(em=AGORA, idempotency_key="idem-001")
+    minha.confirmar(em=AGORA, decisao=DECISAO, idempotency_key="idem-001")
     minha.transicionar("executar", em=AGORA)
     repositorio.salvar(INQ, USR, minha)
 
@@ -183,7 +185,7 @@ def test_a_mesma_chave_no_mesmo_inquilino_de_outro_inquilino_nao_colide() -> Non
     alheia.apresentar(em=AGORA)
     repositorio.salvar("inq-outro", "usr-outro", alheia)
     alheia = repositorio.obter("inq-outro", "prop-002")
-    alheia.confirmar(em=AGORA, idempotency_key="idem-001")
+    alheia.confirmar(em=AGORA, decisao=DECISAO, idempotency_key="idem-001")
     alheia.transicionar("executar", em=AGORA)
 
     repositorio.salvar("inq-outro", "usr-outro", alheia)  # não levanta
@@ -199,7 +201,7 @@ def test_aguardar_desfecho_devolve_a_proposta_terminal() -> None:
     repositorio = RepositorioDePropostasEmMemoria()
     _apresentada(repositorio)
     vencedora = repositorio.obter(INQ, "prop-001")
-    vencedora.confirmar(em=AGORA, idempotency_key="idem-001")
+    vencedora.confirmar(em=AGORA, decisao=DECISAO, idempotency_key="idem-001")
     vencedora.transicionar("executar", em=AGORA)
     repositorio.salvar(INQ, USR, vencedora)
     vencedora.concluir(

@@ -36,6 +36,7 @@ from enum import Enum
 from typing import Any, Iterable, Mapping, Sequence
 
 from ..erros import ErroDeDominio
+from .decisao import DecisaoHumana
 
 ESTADOS: tuple[str, ...] = (
     "proposed",
@@ -234,6 +235,10 @@ class PropostaDeAcao:
     decidida_em: datetime | None = None
     idempotency_key: str | None = None
     execucoes: int = 0
+    #: Quem decidiu e por onde (spec 013, `data-model.md` §1.4). Preenchida pela transição
+    #: de decisão a partir de `awaiting_approval`; `None` na ação de leitura executada
+    #: direto (APH-5.2) e na proposta ainda não decidida.
+    decisao: DecisaoHumana | None = None
     historico: list[tuple[str, str, str]] = field(default_factory=list)
     #: O estado que esta proposta tinha **na linha do banco** quando foi lida. `""` = nunca
     #: foi gravada. É a base da trava, e existe pelo mesmo motivo que `Projeto.versao_lida`:
@@ -309,7 +314,14 @@ class PropostaDeAcao:
         return None
 
     # -- transições ----------------------------------------------------------------
-    def transicionar(self, evento: str, *, em: datetime, motivo: str = "") -> str:
+    def transicionar(
+        self,
+        evento: str,
+        *,
+        em: datetime,
+        motivo: str = "",
+        decisao: DecisaoHumana | None = None,
+    ) -> str:
         # A única guarda além da tabela, e ela é o APH-5.2 em uma linha: `proposed →
         # confirmed` existe para a ação `read`, que executa direto. Uma ação `confirm`
         # que a usasse teria pulado o gate humano — e a guarda vive AQUI, na transição
@@ -321,6 +333,16 @@ class PropostaDeAcao:
                 f"a proposta {self.proposal_id} é de risco {self.risk!r} e só pode ser "
                 "confirmada a partir de `awaiting_approval` (APH-5.2)",
             )
+        # A guarda da decisão humana (spec 013, I-1), no mesmo lugar e pelo mesmo motivo da
+        # guarda do APH-5.2: sair de `awaiting_approval` por decisão exige QUEM decidiu e
+        # POR ONDE. Sem ela, nenhuma rota nova confirma "em nome de ninguém".
+        if evento in {"confirmar", "negar"} and self.estado == "awaiting_approval":
+            if not isinstance(decisao, DecisaoHumana):
+                raise TransicaoInvalida(
+                    "INVALID_TRANSITION",
+                    f"a proposta {self.proposal_id} aguarda decisão humana: {evento!r} sem "
+                    "a decisão (quem e por onde) não sai de `awaiting_approval`",
+                )
         destino = TABELA_DE_TRANSICOES.get((self.estado, evento))
         if destino is None:
             raise TransicaoInvalida(
@@ -332,6 +354,8 @@ class PropostaDeAcao:
         self.historico.append((anterior, evento, destino))
         if evento in {"confirmar", "negar"}:
             self.decidida_em = em
+            if decisao is not None:
+                self.decisao = decisao
         if motivo:
             self.historico.append((destino, "motivo", motivo))
         return destino
@@ -345,6 +369,7 @@ class PropostaDeAcao:
         em: datetime,
         contexto_hash: str | None = None,
         idempotency_key: str | None = None,
+        decisao: DecisaoHumana | None = None,
     ) -> None:
         """A decisão positiva — com as duas guardas que a antecedem, nesta ordem.
 
@@ -374,12 +399,12 @@ class PropostaDeAcao:
                 "PROPOSAL_CONTEXT_STALE",
                 "o snapshot corrente difere do que originou a proposta (APH-5.4)",
             )
-        self.transicionar("confirmar", em=em)
+        self.transicionar("confirmar", em=em, decisao=decisao)
         if idempotency_key:
             self.idempotency_key = idempotency_key
 
-    def negar(self, *, em: datetime) -> None:
-        self.transicionar("negar", em=em)
+    def negar(self, *, em: datetime, decisao: DecisaoHumana | None = None) -> None:
+        self.transicionar("negar", em=em, decisao=decisao)
         self.desfecho = Desfecho(status="denied", mensagem="recusada por quem decide")
 
     def expirar(self, *, em: datetime) -> None:

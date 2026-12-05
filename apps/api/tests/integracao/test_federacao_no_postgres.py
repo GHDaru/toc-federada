@@ -20,6 +20,7 @@ import pytest
 from sqlalchemy import create_engine, insert, select, text
 from sqlalchemy.exc import IntegrityError
 
+from toc_api.dominio.federacao.decisao import DecisaoHumana
 from toc_api.dominio.federacao.proposta import Desfecho, Origem, PropostaDeAcao
 from toc_api.dominio.federacao.traco import TracoDeExecucao
 from toc_api.infra.federacao.repositorio_sql import (
@@ -32,6 +33,7 @@ from toc_api.infra.persistencia.tabelas import proposta_de_acao, traco_de_execuc
 pytestmark = pytest.mark.integracao
 
 AGORA = datetime(2026, 9, 5, 12, 0, tzinfo=timezone.utc)
+DECISAO = DecisaoHumana.na_interface("facilitadora-toc")
 HORIZONTE = "inq-horizonte"
 OUTRA = "inq-outra-instituicao"
 
@@ -84,7 +86,7 @@ def test_a_proposta_sobrevive_ao_processo_com_estado_alvos_e_desfecho(repos) -> 
     propostas.salvar(HORIZONTE, "usr-facilitadora", proposta)
 
     proposta.apresentar(em=AGORA)
-    proposta.confirmar(em=AGORA)
+    proposta.confirmar(em=AGORA, decisao=DECISAO)
     proposta.transicionar("executar", em=AGORA)
     proposta.concluir(
         desfecho=Desfecho(
@@ -131,7 +133,7 @@ def test_apenas_as_pendentes_do_inquilino_aparecem(repos) -> None:
     propostas.salvar(HORIZONTE, "usr-facilitadora", pendente)
     decidida = _proposta(pid="prop-decidida")
     decidida.apresentar(em=AGORA)
-    decidida.negar(em=AGORA)
+    decidida.negar(em=AGORA, decisao=DECISAO)
     propostas.salvar(HORIZONTE, "usr-facilitadora", decidida)
     de_outra = _proposta(pid="prop-de-outra")
     de_outra.apresentar(em=AGORA)
