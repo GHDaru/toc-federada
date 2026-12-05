@@ -26,9 +26,10 @@ a norma mediu o caso em que elas excedem quem abriu o embarque. Confiar nelas co
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
-from datetime import timedelta
-from typing import Any, Mapping
+from datetime import datetime, timedelta
+from typing import Any, Callable, Mapping
 
 from ...dominio.federacao.catalogo import (
     AcaoDesconhecida,
@@ -40,8 +41,10 @@ from ...dominio.federacao.decisao import (
     ConfirmacaoDoHospedeiro,
     DecisaoHumana,
     DecisaoRecusada,
+    chave_de_repeticao,
 )
 from ...dominio.federacao.portas import (
+    EstimadorDeLatencia,
     ExecutorDeAcao,
     GeradorDeIdentificadores,
     RepositorioDePropostas,
@@ -49,8 +52,10 @@ from ...dominio.federacao.portas import (
 )
 from ...dominio.federacao.principal import IntrospeccaoInvalida, Principal
 from ...dominio.federacao.proposta import (
+    ChaveDeIdempotenciaReutilizada,
     CorridaDeDecisao,
     Desfecho,
+    OrcamentoEsgotado,
     Origem,
     PropostaDeAcao,
     TransicaoInvalida,
@@ -71,6 +76,9 @@ class ResultadoDaAcao:
 
     proposta: PropostaDeAcao
     eventos: tuple[tuple[str, dict[str, Any]], ...]
+    #: A repetição dentro da janela devolveu o desfecho de uma execução anterior, sem
+    #: executar de novo (ADR 0018, decisão 6). A borda diz isso na frase do `result`.
+    deduplicada: bool = False
 
 
 class _ComGovernanca(CasoDeUso):
@@ -254,10 +262,27 @@ class _ComGovernanca(CasoDeUso):
         proposta.concluir(desfecho=desfecho, em=self._relogio.agora())
 
 
+#: A pausa entre duas leituras da proposta em `executing` (a repetição que espera a primeira).
+PAUSA_DA_ESPERA_S = 0.05
+
+
 class ProporAcao(_ComGovernanca):
     """Nasce a proposta. `read` executa direto; `confirm` para no gate humano (APH-5.2)."""
 
     nome = "propor_acao"
+
+    def __init__(
+        self,
+        *,
+        estimador: EstimadorDeLatencia | None = None,
+        janela_de_repeticao: timedelta = timedelta(seconds=60),
+        esperar: Callable[[float], None] = time.sleep,
+        **comum: Any,
+    ) -> None:
+        super().__init__(**comum)
+        self._estimador = estimador
+        self._janela = janela_de_repeticao
+        self._esperar = esperar
 
     def anotar(self, span: SpanDeTraco, **kwargs) -> None:
         principal = kwargs.get("principal")
@@ -279,6 +304,7 @@ class ProporAcao(_ComGovernanca):
         titulo: str = "",
         justificativa: str = "",
         confirmacao_do_hospedeiro: ConfirmacaoDoHospedeiro | None = None,
+        prazo: datetime | None = None,
     ) -> ResultadoDaAcao:
         inquilino, usuario = self._exigir_identidade(principal)
         self._exigir_sumidouro_de_traco()
@@ -333,9 +359,42 @@ class ProporAcao(_ComGovernanca):
             # A opção A (ADR 0018): a pessoa já confirmou no hospedeiro, e a troca provou.
             # O gate humano continua existindo — a proposta passa por `awaiting_approval` —,
             # e a decisão registrada é a do hospedeiro, com o decisor da própria troca.
+            #
+            # Primeiro a janela de repetição: a mesma pessoa, a mesma ação, os mesmos
+            # parâmetros, há menos de uma janela → o desfecho da primeira, sem executar.
+            repetida = self._repeticao(inquilino, usuario, acao.action_id, args, prazo)
+            if repetida is not None:
+                return repetida
+            chave = chave_de_repeticao(
+                inquilino_id=inquilino,
+                usuario_id=usuario,
+                action_id=acao.action_id,
+                args=args,
+                instante=agora,
+                janela=self._janela,
+            )
             proposta.apresentar(em=agora)
-            proposta.confirmar(em=agora, decisao=decisao_do_hospedeiro)
-            self._executar(proposta, acao, principal)
+            # Antes de mutar: o orçamento. Desistir depois do efeito seria tarde demais.
+            self._conferir_orcamento(proposta, acao, principal, prazo)
+            proposta.confirmar(
+                em=self._relogio.agora(), decisao=decisao_do_hospedeiro, idempotency_key=chave
+            )
+            inicio = self._relogio.agora()
+            try:
+                self._executar(proposta, acao, principal)
+            except ChaveDeIdempotenciaReutilizada:
+                # Corrida na gravação: outra chamada com a mesma chave reservou antes, e o
+                # índice único do ADR 0011 recusou esta. É o mesmo caminho da repetição.
+                repetida = self._repeticao(inquilino, usuario, acao.action_id, args, prazo)
+                if repetida is not None:
+                    return repetida
+                raise OrcamentoEsgotado(
+                    "a execução concorrente desta mesma ação não terminou no prazo"
+                ) from None
+            if self._estimador is not None:
+                self._estimador.registrar(
+                    acao.action_id, (self._relogio.agora() - inicio).total_seconds()
+                )
             eventos.append(("action_result", proposta.como_action_result()))
             self._registrar_traco(proposta, principal=principal)
         elif acao.requires_confirmation:
@@ -358,6 +417,79 @@ class ProporAcao(_ComGovernanca):
         )
         return ResultadoDaAcao(proposta=proposta, eventos=tuple(eventos))
 
+
+    def _repeticao(
+        self,
+        inquilino: str,
+        usuario: str,
+        action_id: str,
+        args: Mapping[str, Any],
+        prazo: datetime | None,
+    ) -> ResultadoDaAcao | None:
+        """A chave da janela corrente e a da anterior (a repetição que atravessa a fronteira).
+
+        Achou terminal → o desfecho dela. Achou em `executing` → espera até o prazo; não
+        terminou → `ORCAMENTO_ESGOTADO`. A repetição não é execução: não deixa traço.
+        """
+        agora = self._relogio.agora()
+        for instante in (agora, agora - self._janela):
+            chave = chave_de_repeticao(
+                inquilino_id=inquilino,
+                usuario_id=usuario,
+                action_id=action_id,
+                args=args,
+                instante=instante,
+                janela=self._janela,
+            )
+            achada = self._propostas.por_chave_de_idempotencia(inquilino, chave)
+            if achada is None:
+                continue
+            while not achada.terminal:
+                if prazo is None or self._relogio.agora() >= prazo:
+                    raise OrcamentoEsgotado(
+                        "a execução anterior desta mesma ação ainda não terminou no prazo"
+                    )
+                self._esperar(PAUSA_DA_ESPERA_S)
+                achada = self._propostas.obter(inquilino, achada.proposal_id) or achada
+            return ResultadoDaAcao(
+                proposta=achada,
+                eventos=(("action_result", achada.como_action_result()),),
+                deduplicada=True,
+            )
+        return None
+
+    def _conferir_orcamento(
+        self,
+        proposta: PropostaDeAcao,
+        acao: AcaoDoCatalogo,
+        principal: Principal,
+        prazo: datetime | None,
+    ) -> None:
+        """RF-56: restante menor que o p95 da ação → desiste ANTES de mutar.
+
+        A desistência usa a transição que já existe (`awaiting_approval → invalidar →
+        cancelled`), com o motivo no histórico; grava, deixa traço e levanta
+        `OrcamentoEsgotado` (503). Nenhuma transição nova na tabela.
+        """
+        if prazo is None:
+            return
+        agora = self._relogio.agora()
+        restante = (prazo - agora).total_seconds()
+        p95 = self._estimador.p95(acao.action_id) if self._estimador is not None else 0.0
+        if restante >= p95:
+            return
+        motivo = "orcamento_esgotado"
+        proposta.transicionar("invalidar", em=agora, motivo=motivo)
+        proposta.desfecho = Desfecho(
+            status="cancelled",
+            mensagem=f"{motivo}: o prazo da borda não cobria a execução; nada foi executado",
+        )
+        inquilino, usuario = self._exigir_identidade(principal)
+        self._propostas.salvar(inquilino, usuario, proposta)
+        self._registrar_traco(proposta, principal=principal)
+        raise OrcamentoEsgotado(
+            f"restam {restante:.2f} s até o prazo e o p95 de {acao.action_id} é {p95:.2f} s"
+        )
 
     @staticmethod
     def _decisao_do_hospedeiro(

@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Mapping
 
@@ -118,3 +119,31 @@ def json_canonico(args: Mapping[str, Any]) -> str:
 
 def sha256_dos_parametros(args: Mapping[str, Any]) -> str:
     return hashlib.sha256(json_canonico(args).encode("utf-8")).hexdigest()
+
+
+PREFIXO_DA_CHAVE_DO_HOSPEDEIRO = "hospedeiro:"
+
+
+def chave_de_repeticao(
+    *,
+    inquilino_id: str,
+    usuario_id: str,
+    action_id: str,
+    args: Mapping[str, Any],
+    instante: datetime,
+    janela: timedelta,
+) -> str:
+    """A chave de idempotência derivada da opção A (ADR 0018, decisão 6; contrato da borda §6).
+
+    `hospedeiro:` + SHA-256 de `inquilino|usuário|action_id|JSON canônico|⌊instante ÷ janela⌋`.
+    O prefixo é um que nenhum cliente da interface produz; a mesma pessoa pedindo a mesma
+    ação com os mesmos parâmetros na mesma janela produz a mesma chave, e o índice único do
+    ADR 0011 garante uma execução por chave. Quem consulta a janela anterior passa
+    `instante - janela`.
+    """
+    segundos = int(janela.total_seconds())
+    if segundos <= 0:
+        raise DecisaoRecusada("janela de repetição tem de ser positiva")
+    indice = int(instante.timestamp()) // segundos
+    material = "|".join((inquilino_id, usuario_id, action_id, json_canonico(args), str(indice)))
+    return PREFIXO_DA_CHAVE_DO_HOSPEDEIRO + hashlib.sha256(material.encode("utf-8")).hexdigest()

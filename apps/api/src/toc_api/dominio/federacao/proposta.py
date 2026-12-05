@@ -164,6 +164,18 @@ class ChaveDeIdempotenciaReutilizada(TransicaoInvalida):
         self.proposal_id = proposal_id
 
 
+class OrcamentoEsgotado(ErroDeDominio):
+    """O prazo da borda não cobre a execução: desistir antes de mutar (spec 013, RF-56).
+
+    Código próprio do registro do §A.7 (ADR 0018, decisão 6), traduzido em 503. **Não** é
+    `TransicaoInvalida`: a proposta não está fora da FSM, e o cliente (o hospedeiro) não
+    tem o que recarregar — a resposta é "indisponível agora".
+    """
+
+    codigo = "ORCAMENTO_ESGOTADO"
+    http = 503
+
+
 @dataclass(frozen=True, slots=True)
 class Desfecho:
     """O resultado terminal, com desfecho por alvo quando é lote (APH-5.9(b)).

@@ -252,6 +252,15 @@ CODIGOS_PROPRIOS: dict[str, str] = {
         "nunca poderia entrar, e diria ao cliente para corrigir UM argumento, quando o "
         "que ele tem é uma lista de defeitos num arquivo"
     ),
+    # -- spec 013 · a borda da credencial de ação (ADR 0018, decisão 6) ----------------
+    "ORCAMENTO_ESGOTADO": (
+        "o prazo da borda (cerca de 4 s, contado da chegada) não cobre o p95 da ação: a "
+        "borda desistiu ANTES de mutar, a proposta foi a `cancelled` com traço (503). "
+        "Também é a resposta da repetição dentro da janela quando a primeira execução "
+        "ainda não terminou no prazo. **Acréscimo declarado**: o §A.7 não tem código para "
+        "desistência por tempo; PROVIDER_FAILURE é falha do provedor do modelo, e diria ao "
+        "hospedeiro uma causa que não é a desta recusa"
+    ),
     "DOMAIN_REFUSED": "recusa de domínio sem tradução mais específica (409)",
     "METHOD_NOT_ALLOWED": "verbo fora dos declarados para a rota (405)",
 }
