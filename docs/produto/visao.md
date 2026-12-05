@@ -254,6 +254,30 @@ mapa em [`modulos.md`](modulos.md)).
 | **Estratégia & Táticas (S&T)** | Decomposição hierárquica (1, 1.1, 1.1.2) da estratégia em táticas, cada nó com premissas de paralelismo, necessidade e suficiência | `tocbuilderv3/types.ts:286-295` (`stepNumber`, três campos de premissa) 🟢; M5 |
 | **Os cinco passos de focalização** | identificar → explorar → subordinar → elevar → recomeçar; a jornada que costura as ferramentas | novo — M6 🟡; zero ocorrências na linhagem (§6, D-09) |
 
+### Termos da fronteira
+
+A fronteira com o hospedeiro (Anexo B do Padrão APH) não tinha onde morar: o quadro acima é
+só domínio TOC. Estes termos entram pela spec 013 (§ "Linguagem ubíqua"), os nove primeiros, e
+pelo plano 013 (§ "Modelo de domínio e linguagem ubíqua"), os cinco últimos. "Onde aparece"
+cita o código ou o registro que os carrega.
+
+| Termo | O que é | Onde aparece |
+|---|---|---|
+| **Credencial de ação** (`ghda_`) | Portador opaco, de uso único e 30 s de vida, que o hospedeiro manda numa chamada de ação, amarrado a um `action_id` e à nossa admissão (não aos parâmetros). Só vale depois de trocado | ADR 0018; risco dos parâmetros em `mensagens/008-para-ghdaru-hash-dos-parametros-na-troca.md` |
+| **Troca** (da credencial) | A introspecção de uma credencial de ação, autenticada pela nossa `ghd_`. É o único lugar onde a identidade da chamada nasce | `apps/api/src/toc_api/infra/federacao/introspeccao.py:105` |
+| **Origem admitida** | A origem `https` do iframe, registrada na admissão e declarada no manifesto. É para ela que o hospedeiro chama as ações, e ela reescreve para a API | `deploy/producao.json` (`origem_da_interface`); ADR 0020 |
+| **Ambiente explícito** | `TOC_AMBIENTE` declarado. Sem ele não existe provedor de identidade falso nem superfície completa | `apps/api/src/toc_api/dominio/federacao/ambiente.py:21` |
+| **Gate duplo** | Uma ação confirmada no hospedeiro que pediria um segundo aceite na TOC. É o nome do problema da frente 6, resolvido pela opção A | ADR 0018 |
+| **Via da decisão** | Por onde veio a decisão humana de uma proposta: `hospedeiro` (provada pela troca) ou `interface` (a própria TOC) | `apps/api/src/toc_api/dominio/federacao/decisao.py:55` |
+| **Painel delegado** | Os três especialistas em contexto fresco que decidem, por 2 de 3, os gates que o dono delegou | ADR 0017 |
+| **Superfície de produção** | A lista declarada de módulos que vão ao ar, numa fonte única de onde saem as rotas montadas, o catálogo, o despacho, o manifesto e o que a interface oferece | `apps/api/src/toc_api/dominio/federacao/superficie.py:174`; ADR 0022 |
+| **Módulo embarcado / excluído** | O estado de um módulo na superfície. Excluído não é montado em produção, não tem ação no catálogo nem tela no manifesto, e volta só por ciclo de correção | `apps/api/src/toc_api/dominio/federacao/superficie.py:34` |
+| **Confirmação do hospedeiro** | A prova, nascida só da troca, de que uma pessoa confirmou a ação no hospedeiro | `apps/api/src/toc_api/dominio/federacao/decisao.py:37` |
+| **Decisão humana** | Decisor + via, registrada na proposta de ação | `apps/api/src/toc_api/dominio/federacao/decisao.py:66` |
+| **Orçamento da borda** | O tempo que resta, numa chamada do hospedeiro, até o prazo próprio da borda (cerca de 4 s); sem orçamento para o p95 da execução, a borda desiste antes de mutar | `apps/api/src/toc_api/aplicacao/federacao/acoes.py:507`; ADR 0018, decisão 6 |
+| **Janela de repetição** | O intervalo em que a mesma ação com os mesmos parâmetros devolve o desfecho da primeira chamada, em vez de executar de novo | `apps/api/src/toc_api/aplicacao/federacao/acoes.py:324` (`TOC_BORDA_JANELA_DE_REPETICAO_S`, padrão 60 s) |
+| **Parâmetros de produção** | As três origens de produção — interface, API e hospedeiro — e o estado da decisão sobre elas, num arquivo só, de onde saem o `vercel.json` e o manifesto | `deploy/producao.json` |
+
 ## 6. Defeitos e lições da linhagem — medidos
 
 Cada item abaixo foi **executado, com a saída colada** (regra R1), e tem destino declarado
