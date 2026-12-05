@@ -293,12 +293,12 @@ def _extract_artifacts(spec_dir: Path, project: Path) -> list[dict]:
     artifacts = []
     for f in sorted(spec_dir.iterdir()):
         if f.is_file() and f.suffix == ".md" and f.name != "spec.md":
-            artifacts.append({"name": f.name, "path": str(f.relative_to(project))})
+            artifacts.append({"name": f.name, "path": f.relative_to(project).as_posix()})
     contracts = spec_dir / "contracts"
     if contracts.is_dir():
         for f in sorted(contracts.iterdir()):
             if f.is_file():
-                artifacts.append({"name": f"contracts/{f.name}", "path": str(f.relative_to(project))})
+                artifacts.append({"name": f"contracts/{f.name}", "path": f.relative_to(project).as_posix()})
     return artifacts
 
 
@@ -450,7 +450,7 @@ def discover_specs(project: Path) -> list[dict]:
         # Cadeia forward honesta: só artefatos que existem de fato no repositório, na ordem
         # em que o método os produz (spec → plan → tasks → apoio → qa-report → código).
         order = {"plan.md": 0, "tasks.md": 1, "data-model.md": 2, "qa-report.md": 9}
-        chain = [{"label": "spec.md", "href": str(spec_md.relative_to(project)), "state": "ok"}]
+        chain = [{"label": "spec.md", "href": spec_md.relative_to(project).as_posix(), "state": "ok"}]
         for art in sorted(artifacts, key=lambda a: (order.get(a["name"], 5), a["name"])):
             state = "pending" if art["name"] == "qa-report.md" else "ok"
             chain.append({"label": art["name"], "href": art["path"], "state": state})
@@ -472,7 +472,7 @@ def discover_specs(project: Path) -> list[dict]:
             "uiFeatures": _group_requirements_into_features(reqs["ri"], groups["ri"]),
             "specDir": spec_id,
             "specNum": num,
-            "specPath": str(spec_md.relative_to(project)),
+            "specPath": spec_md.relative_to(project).as_posix(),
             "vision": _extract_vision(text),
             "lacunas": _extract_lacunas(text),
             "clarify": _extract_clarify(text),
@@ -590,7 +590,7 @@ def discover_adrs(project: Path) -> list[dict]:
             "status": status.split("·")[0].strip(),
             "description": decision,
             "principios": principios,
-            "path": str(f.relative_to(project)),
+            "path": f.relative_to(project).as_posix(),
         })
     return adrs
 
@@ -631,7 +631,7 @@ def discover_skills(project: Path) -> list[dict]:
                 name = mn.group(1).strip() if mn else name
                 description = md.group(1).strip() if md else ""
         skills.append({"name": name, "description": description[:220],
-                       "path": str(f.relative_to(project))})
+                       "path": f.relative_to(project).as_posix()})
     return skills
 
 
@@ -670,7 +670,7 @@ def discover_jornadas(project: Path) -> tuple[list[dict], str]:
             steps = len(re.findall(r"^##\s+Passo\s+\d+", text, re.M))
         journeys.append({"id": f.stem, "name": _first_line_heading(text) or f.stem,
                          "description": "", "steps": steps,
-                         "path": str(f.relative_to(project))})
+                         "path": f.relative_to(project).as_posix()})
     note = ""
     readme = project / "docs" / "jornadas" / "README.md"
     if readme.exists() and not journeys:
@@ -849,7 +849,9 @@ def _varrer_codigo(raiz: Path, project: Path) -> list[dict]:
     arquivos: list[dict] = []
     if not raiz.is_dir():
         return arquivos
-    for f in sorted(raiz.rglob("*")):
+    # Ordem por `parts` (cadeias, sensível a caixa): a do Linux também no Windows, cujo
+    # `WindowsPath` compara sem caixa (adaptação 19).
+    for f in sorted(raiz.rglob("*"), key=lambda p: p.parts):
         if not f.is_file() or f.suffix not in _EXT_CODIGO:
             continue
         if any(part in _DIR_IGNORADO for part in f.parts):

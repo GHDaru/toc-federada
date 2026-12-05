@@ -34,24 +34,38 @@ python3 tools/product-site/generate.py . --output docs/product-site/data.json
 python3 tools/product-site/render.py docs/product-site/data.json --output docs/product-site
 ```
 
-Somente biblioteca padrão do Python; nenhuma dependência para instalar. Verificado em:
+Somente biblioteca padrão do Python; nenhuma dependência para instalar. Última regeneração
+(ciclo 013, T-32, 2026-12-05), numa máquina Windows, com a saída colada:
 
 ```
-$ python3 --version
-Python 3.11.15
+$ python --version
+Python 3.12.10
 
-$ python3 tools/product-site/generate.py . --output docs/product-site/data.json
+$ python tools/product-site/generate.py . --output docs/product-site/data.json
 JSON escrito em docs/product-site/data.json
-  módulos=8 specs=12 adrs=16 RF=359 RI=114 RNF=105 RN=71 INT=61 fontes=176 lacunas=58 ciclos=12
-  código: arquivos=181 linhas=49548 testes=133 casos=1571 rotas=144 migrações=9 tabelas=36 portões=28 sabotagens=87 módulos com código=8/8 não atribuídos=9
+  módulos=8 specs=13 adrs=22 RF=429 RI=119 RNF=113 RN=77 INT=67 fontes=210 lacunas=74 ciclos=13
+  código: arquivos=193 linhas=51760 testes=172 casos=1773 rotas=144 migrações=10 tabelas=36 portões=28 sabotagens=87 módulos com código=8/8 não atribuídos=13
 
-$ python3 tools/product-site/render.py docs/product-site/data.json --output docs/product-site
-  docs/product-site/styles.css (6209 bytes)
-  docs/product-site/index.html (99115 bytes)
-  docs/product-site/modules.html (95413 bytes)
-  docs/product-site/traceability.html (393461 bytes)
-  docs/product-site/roadmap.html (41464 bytes)
+$ python tools/product-site/render.py docs/product-site/data.json --output docs/product-site
+  docs\product-site\styles.css (6307 bytes)
+  docs\product-site\index.html (105391 bytes)
+  docs\product-site\modules.html (108117 bytes)
+  docs\product-site\traceability.html (467483 bytes)
+  docs\product-site\roadmap.html (43654 bytes)
 Site renderizado em docs/product-site/
+```
+
+No Windows o `write_text` grava CRLF, e o `render.py` imprime o tamanho com CRLF. O que o
+git guarda (`core.autocrlf`) e o que o Linux mede é o arquivo com LF — são os tamanhos que o
+portão confere por `stat -c %s` na CI. Medidos na mesma execução, sem o `\r`:
+
+```
+$ for f in styles.css index.html modules.html traceability.html roadmap.html; do printf "%s (%s bytes)\n" $f $(tr -d '\r' < docs/product-site/$f | wc -c); done
+styles.css (6209 bytes)
+index.html (105178 bytes)
+modules.html (107378 bytes)
+traceability.html (467091 bytes)
+roadmap.html (43372 bytes)
 ```
 
 A **segunda linha** de contagem é a adaptação 17, de 2026-09-06: o gerador nasceu num
@@ -190,8 +204,11 @@ afirma o que não leu. As adaptações, todas na cópia — nunca no original:
       devolve **47** arquivos para um módulo que tem 21, porque quase todo arquivo cita o
       módulo de que depende. O primeiro padrão que casa leva o arquivo; o M1 vem por último
       porque é o núcleo compartilhado. O que não casa padrão nenhum entra em "não
-      atribuídos" e **aparece na página** — hoje 9 arquivos de amarração (`__init__.py`,
-      `vite-env.d.ts`, configuração de teste).
+      atribuídos" e **aparece na página** — 9 arquivos de amarração em 2026-09-06
+      (`__init__.py`, `vite-env.d.ts`, configuração de teste) e 13 em 2026-12-05: os quatro a
+      mais são do ciclo 013 (`apps/api/ferramentas/produzir_manifesto.py`,
+      `apps/web/scripts/conferir-moldura.mjs`, `apps/web/scripts/gerar-vercel-json.mjs` e
+      `apps/web/src/telas/superficie.ts`), que o mapa ainda não atribui a módulo.
     - **A contagem de rotas foi conferida contra o serviço real.** O gerador é de biblioteca
       padrão e não sobe FastAPI: ele conta decoradores e resolve o prefixo pela variável do
       `APIRouter`. O resultado bate com o OpenAPI publicado:
@@ -214,6 +231,16 @@ afirma o que não leu. As adaptações, todas na cópia — nunca no original:
     de treze — um número errado é pior que nenhum número. Agora o padrão daqui vem
     primeiro e o da origem fica como reserva; as sete jornadas contam 5, 13, 10, 4, 6, 7
     e 7 passos.
+
+19. **Caminhos com `/` em qualquer sistema** (2026-12-05, ciclo 013). Sete pontos de
+    `generate.py` gravavam `str(f.relative_to(project))`, que no Windows sai com `\`: a
+    regeneração da T-32 numa máquina Windows pôs **335** caminhos `docs\adr\…` no
+    `data.json`, contra **0** no commitado (gerado em Linux). Os sete passam a
+    `.relative_to(project).as_posix()`, o mesmo das linhas da adaptação 17 — no Linux, nada
+    muda. A mesma classe de defeito da T-30 (`as_posix()` nos testes). E a ordem: o
+    `WindowsPath` compara sem caixa, e a lista de arquivos do M1 (29) saía na ordem do Windows;
+    a varredura de código passa a ordenar por `p.parts` (cadeias, sensível a caixa), que é a
+    ordem do `PosixPath` — idêntica no Linux.
 
 ## O que **não** foi adaptado — e a divergência que isso deixa
 

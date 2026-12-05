@@ -2,7 +2,7 @@
   "project": {
     "name": "TOC Federada",
     "mark": "TF",
-    "subtitle": "8 de 8 módulos com código · 49548 linhas",
+    "subtitle": "8 de 8 módulos com código · 51760 linhas",
     "lang": "pt-BR",
     "theme_key": "tocfed-theme",
     "generated_from": "docs/roadmap.md · docs/produto/modulos.md · specs/ · docs/adr/"
@@ -18,7 +18,7 @@
       },
       {
         "title": "📐 Corpus de planejamento",
-        "content": "12 specs · 8 módulos (M1–M8) · 16 ADRs · 359 RF · 114 RI · 105 RNF · 71 regras de negócio · 61 integrações. Números contados pelo gerador, não declarados."
+        "content": "13 specs · 8 módulos (M1–M8) · 22 ADRs · 429 RF · 119 RI · 113 RNF · 77 regras de negócio · 67 integrações. Números contados pelo gerador, não declarados."
       },
       {
         "title": "🤝 Federação",
@@ -26,7 +26,7 @@
       },
       {
         "title": "🧱 O que já existe em código",
-        "content": "49548 linhas de produção em 181 arquivos (<code>apps/api</code> + <code>apps/web</code>), com 1571 casos de teste escritos em 133 arquivos, 144 rotas HTTP publicadas, 9 migrações Alembic sobre 36 tabelas e 8 dos 8 módulos com código. Contado pelo gerador nos arquivos; que a suíte passe é afirmação do <code>qa-report.md</code> do ciclo, com a saída colada."
+        "content": "51760 linhas de produção em 193 arquivos (<code>apps/api</code> + <code>apps/web</code>), com 1773 casos de teste escritos em 172 arquivos, 144 rotas HTTP publicadas, 10 migrações Alembic sobre 36 tabelas e 8 dos 8 módulos com código. Contado pelo gerador nos arquivos; que a suíte passe é afirmação do <code>qa-report.md</code> do ciclo, com a saída colada."
       },
       {
         "title": "⚖️ Estado honesto",
@@ -482,6 +482,54 @@
       "description": "1. Toda mutação de estado próprio de raiz de ferramenta avança a versão. As oito mutações próprias da ARA (`marcar_ude`, `desmarcar_ude`, `editar_ficha`, `registrar_parecer`, `mudar_status`, `examinar_elo`, `formar_conector_e`, `desfazer_conector_e`) chamam `self.projeto._avancar(em)`, como as das outras seis raízes.",
       "principios": "P2 (INEGOCIÁVEL) — a mudança faz operações da ferramenta",
       "path": "docs/adr/0016-versao-do-agregado-como-portao-derivado-do-registro.md"
+    },
+    {
+      "n": "0017",
+      "title": "O painel de três especialistas decide os gates como delegado do dono, no embarque da TOC no GHDARU App",
+      "status": "Aceita",
+      "description": "1. Os gates de spec, plano e merge dos ciclos deste repositório ligados ao embarque no GHDARU App são decididos por um painel de três especialistas em contexto fresco: segurança, método (o guardião do processo) e arquitetura. Cada um vota aprova, aprova com condições ou reprova; 2 de 3 decide. O voto vencido fica registrado junto da decisão. 2. Quem executa não vota. O agente que escreveu a spec, ",
+      "principios": "os Princípios II e III do método Maestro. O",
+      "path": "docs/adr/0017-painel-de-tres-especialistas-como-delegado-do-dono.md"
+    },
+    {
+      "n": "0018",
+      "title": "A confirmação feita no hospedeiro, provada pela troca da credencial de ação, é a decisão humana da proposta (opção A do gate duplo)",
+      "status": "Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)",
+      "description": "1. Uma proposta, uma FSM, uma decisão humana — registrada no agregado. Para ação `risk: confirm` chamada com uma `ghda_` trocada com sucesso e com o `action_id` igual ao do caminho, a borda cria a proposta, a apresenta (`proposed → awaiting_approval`) e a confirma na mesma chamada com uma `DecisaoHumana(decisor = user.id da troca, via = hospedeiro)`. A FSM não ganha transição nova: o caminho é o m",
+      "principios": "P2 (INEGOCIÁVEL), como interpretação, sem emenda e sem",
+      "path": "docs/adr/0018-confirmacao-no-hospedeiro-como-decisao-humana-da-proposta.md"
+    },
+    {
+      "n": "0019",
+      "title": "A borda federada responde 403 a quem trocou a credencial e não tem a capability: o §B.7.3 governa o catálogo, não o status da execução",
+      "status": "Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)",
+      "description": "1. A leitura. O §B.7.3 governa a composição do catálogo — o que o modelo vê e pode escolher. Ele não fala do status HTTP de uma chamada de execução que já chegou autenticada. Na borda `POST /aph/actions/{action_id}`, quem chama é o hospedeiro, servidor a servidor, e não o modelo: o hospedeiro conhece as 20 ações pelo manifesto admitido, então a existência da ação não é segredo para ele, e o 403 nã",
+      "principios": "P2 (INEGOCIÁVEL), item 3 (\"autorização fora do modelo de",
+      "path": "docs/adr/0019-leitura-do-b73-e-o-403-na-borda-federada.md"
+    },
+    {
+      "n": "0020",
+      "title": "Topologia de produção: a API atrás da origem admitida, por reescrita restrita ao host de produção; descritores versionados; uma réplica, um worker e a fábrica de produção como único arranque",
+      "status": "Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)",
+      "description": "1. A API mora atrás da origem admitida, por reescrita da Vercel, e só em produção. O `vercel.json` reescreve `/aph/:path`, `/toc/:path e `/saude` para a origem da API no Railway. Cada uma dessas reescritas carrega a condição `has` de host igual ao host de produção: as implantações de pré-visualização têm outro host e não alcançam a API de produção (RF-57). As três vêm antes do fallback da SPA, e o",
+      "principios": "P7 (INEGOCIÁVEL) — a credencial `ghd_` (`TOC_APP_CREDENTIAL`)",
+      "path": "docs/adr/0020-topologia-de-producao-e-descritores-de-deploy.md"
+    },
+    {
+      "n": "0021",
+      "title": "O manifesto de admissão é gerado do registro de telas do serviço, com a origem como parâmetro sem padrão e o site distinto calculado pela lista de sufixos públicos completa",
+      "status": "Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições), lida com a emenda do ADR 0022",
+      "description": "1. Uma fonte, três projeções. O registro de telas do serviço (`apps/api/src/toc_api/dominio/federacao/telas.py`) é a fonte. O manifesto de admissão é uma função pura do registro de telas, do catálogo de ações, da lista de exclusão e de um parâmetro, a origem de produção da interface. A interface é conferida contra o serviço por um teste de paridade na CI, que imprime as três contagens (serviço, in",
+      "principios": "P2 (INEGOCIÁVEL), item 5 (\"a aplicação se declara por manifesto",
+      "path": "docs/adr/0021-manifesto-de-admissao-gerado-do-registro-do-servico.md"
+    },
+    {
+      "n": "0022",
+      "title": "O embarque vai pelo subconjunto sólido: a superfície de produção é uma lista declarada de módulos, e o que ficou de fora não é montado",
+      "status": "Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)",
+      "description": "1. A superfície de produção é uma lista declarada de módulos, numa fonte única versionada. Um módulo puro de domínio (apps/api/src/toc_api/dominio/federacao/superficie.py, novo) declara cada módulo com nome, ciclo de origem, estado (`embarcado` ou `excluido`), motivo, as ações do catálogo e as telas do registro que pertencem a ele. A camada HTTP declara, numa tabela ao lado da composição, quais ro",
+      "principios": "P2 (INEGOCIÁVEL), itens 3 e 5: o catálogo continua a única",
+      "path": "docs/adr/0022-embarque-pelo-subconjunto-solido.md"
     }
   ],
   "principles": [
@@ -535,11 +583,11 @@
     ],
     [
       "Specs (ciclos 001–012)",
-      "12"
+      "13"
     ],
     [
       "ADRs",
-      "16"
+      "22"
     ],
     [
       "Princípios do projeto (P1–P7)",
@@ -547,39 +595,39 @@
     ],
     [
       "Requisitos funcionais (RF)",
-      "359"
+      "429"
     ],
     [
       "Requisitos de interface (RI)",
-      "114"
+      "119"
     ],
     [
       "Requisitos não funcionais (RNF)",
-      "105"
+      "113"
     ],
     [
       "Regras de negócio (RN)",
-      "71"
+      "77"
     ],
     [
       "Integrações (INT)",
-      "61"
+      "67"
     ],
     [
       "Total RF + RI + RNF",
-      "578"
+      "661"
     ],
     [
       "Fontes declaradas (F-NN)",
-      "176"
+      "210"
     ],
     [
       "Lacunas declaradas (L-NN)",
-      "58"
+      "74"
     ],
     [
       "Dúvidas em aberto (## Clarify)",
-      "55"
+      "60"
     ],
     [
       "Skills instaladas",
@@ -599,19 +647,19 @@
     ],
     [
       "Arquivos de produção (apps/api + apps/web)",
-      "181"
+      "193"
     ],
     [
       "Linhas de código de produção",
-      "49548"
+      "51760"
     ],
     [
       "Arquivos de teste",
-      "133"
+      "172"
     ],
     [
       "Casos de teste escritos",
-      "1571"
+      "1773"
     ],
     [
       "Rotas HTTP publicadas",
@@ -619,7 +667,7 @@
     ],
     [
       "Migrações Alembic",
-      "9"
+      "10"
     ],
     [
       "Tabelas do esquema",
@@ -635,33 +683,33 @@
     ]
   ],
   "counts": {
-    "specs": 12,
+    "specs": 13,
     "modules": 8,
-    "adrs": 16,
-    "rf": 359,
-    "ri": 114,
-    "rnf": 105,
-    "rn": 71,
-    "int": 61,
-    "sources": 176,
-    "lacunas": 58,
-    "clarify": 55,
+    "adrs": 22,
+    "rf": 429,
+    "ri": 119,
+    "rnf": 113,
+    "rn": 77,
+    "int": 67,
+    "sources": 210,
+    "lacunas": 74,
+    "clarify": 60,
     "skills": 6,
     "scripts": 35,
     "journeys": 7,
-    "cycles": 12,
+    "cycles": 13,
     "principles": 7,
-    "linhas_producao": 49548,
-    "arquivos_producao": 181,
-    "casos_de_teste": 1571,
-    "arquivos_de_teste": 133,
+    "linhas_producao": 51760,
+    "arquivos_producao": 193,
+    "casos_de_teste": 1773,
+    "arquivos_de_teste": 172,
     "rotas": 144,
-    "migracoes": 9,
+    "migracoes": 10,
     "tabelas": 36,
     "portoes": 28,
     "sabotagens": 87,
     "modulos_com_codigo": 8,
-    "requisitos": 578
+    "requisitos": 661
   },
   "modules": [
     {
@@ -713,7 +761,7 @@
       "shared": [],
       "code": {
         "arquivos": 29,
-        "linhas": 7034,
+        "linhas": 7075,
         "api": 16,
         "web": 13,
         "caminhos": [
@@ -863,7 +911,7 @@
       "shared": [],
       "code": {
         "arquivos": 12,
-        "linhas": 4002,
+        "linhas": 4059,
         "api": 6,
         "web": 6,
         "caminhos": [
@@ -1134,25 +1182,31 @@
         "003-esqueleto-federado"
       ],
       "code": {
-        "arquivos": 38,
-        "linhas": 8676,
-        "api": 29,
+        "arquivos": 45,
+        "linhas": 10099,
+        "api": 36,
         "web": 9,
         "caminhos": [
           "apps/api/src/toc_api/aplicacao/federacao/__init__.py",
           "apps/api/src/toc_api/aplicacao/federacao/acoes.py",
           "apps/api/src/toc_api/aplicacao/federacao/catalogo.py",
+          "apps/api/src/toc_api/aplicacao/federacao/consultar_traco.py",
           "apps/api/src/toc_api/aplicacao/federacao/identidade.py",
+          "apps/api/src/toc_api/aplicacao/federacao/troca.py",
           "apps/api/src/toc_api/aplicacao/governanca.py",
           "apps/api/src/toc_api/aplicacao/politica.py",
           "apps/api/src/toc_api/dominio/federacao/__init__.py",
           "apps/api/src/toc_api/dominio/federacao/admissao.py",
+          "apps/api/src/toc_api/dominio/federacao/ambiente.py",
           "apps/api/src/toc_api/dominio/federacao/catalogo.py",
+          "apps/api/src/toc_api/dominio/federacao/decisao.py",
           "apps/api/src/toc_api/dominio/federacao/esquema.py",
+          "apps/api/src/toc_api/dominio/federacao/manifesto.py",
           "apps/api/src/toc_api/dominio/federacao/portas.py",
           "apps/api/src/toc_api/dominio/federacao/principal.py",
           "apps/api/src/toc_api/dominio/federacao/proposta.py",
           "apps/api/src/toc_api/dominio/federacao/snapshot.py",
+          "apps/api/src/toc_api/dominio/federacao/superficie.py",
           "apps/api/src/toc_api/dominio/federacao/telas.py",
           "apps/api/src/toc_api/dominio/federacao/traco.py",
           "apps/api/src/toc_api/dominio/federacao/wire.py",
@@ -1160,6 +1214,7 @@
           "apps/api/src/toc_api/http/roteadores/propostas.py",
           "apps/api/src/toc_api/infra/federacao/__init__.py",
           "apps/api/src/toc_api/infra/federacao/composicao.py",
+          "apps/api/src/toc_api/infra/federacao/estimador.py",
           "apps/api/src/toc_api/infra/federacao/executor.py",
           "apps/api/src/toc_api/infra/federacao/introspeccao.py",
           "apps/api/src/toc_api/infra/federacao/limitador.py",
@@ -1241,9 +1296,9 @@
         "003-esqueleto-federado"
       ],
       "code": {
-        "arquivos": 41,
-        "linhas": 12151,
-        "api": 25,
+        "arquivos": 42,
+        "linhas": 12491,
+        "api": 26,
         "web": 16,
         "caminhos": [
           "apps/api/src/toc_api/alembic/env.py",
@@ -1256,6 +1311,7 @@
           "apps/api/src/toc_api/alembic/versions/0007_dedup_real_da_chave_de_idempotencia.py",
           "apps/api/src/toc_api/alembic/versions/0008_m6_focalizacao.py",
           "apps/api/src/toc_api/alembic/versions/0009_m5_estrategia_e_taticas.py",
+          "apps/api/src/toc_api/alembic/versions/0010_decisao_humana_e_hash_no_traco.py",
           "apps/api/src/toc_api/http/app.py",
           "apps/api/src/toc_api/http/arranque.py",
           "apps/api/src/toc_api/http/dependencias.py",
@@ -2822,7 +2878,7 @@
           "state": "pending"
         },
         {
-          "label": "código: M7 (38 arq.), M8 (41 arq.)",
+          "label": "código: M7 (45 arq.), M8 (42 arq.)",
           "href": "",
           "state": "ok"
         }
@@ -5511,7 +5567,7 @@
           "state": "pending"
         },
         {
-          "label": "código: M7 (38 arq.)",
+          "label": "código: M7 (45 arq.)",
           "href": "",
           "state": "ok"
         }
@@ -9281,7 +9337,7 @@
           "state": "pending"
         },
         {
-          "label": "código: M8 (41 arq.)",
+          "label": "código: M8 (42 arq.)",
           "href": "",
           "state": "ok"
         }
@@ -9895,6 +9951,1278 @@
         },
         {
           "label": "código do ciclo 012",
+          "href": "",
+          "state": "todo"
+        }
+      ],
+      "modules": [],
+      "color": "#5b5bd6"
+    },
+    {
+      "id": "013",
+      "specId": "013-embarque-no-ghdaru",
+      "name": "Embarque no GHDARU App: pronta para admissão em produção e operável pelo chat",
+      "titulo": "Spec 013 — Embarque no GHDARU App: pronta para admissão em produção e operável pelo chat",
+      "status": "Aprovada",
+      "raia": "infra, no ciclo inteiro. É a regra \"na dúvida, a mais estrita\", condição do",
+      "data": "2026-12-04 · Branch: `claude/013-embarque-no-ghdaru`, aberto sobre",
+      "artifacts": [
+        {
+          "name": "checklist.md",
+          "path": "specs/013-embarque-no-ghdaru/checklist.md"
+        },
+        {
+          "name": "data-model.md",
+          "path": "specs/013-embarque-no-ghdaru/data-model.md"
+        },
+        {
+          "name": "plan.md",
+          "path": "specs/013-embarque-no-ghdaru/plan.md"
+        },
+        {
+          "name": "qa-report.md",
+          "path": "specs/013-embarque-no-ghdaru/qa-report.md"
+        },
+        {
+          "name": "revisao-dos-ciclos-003-012.md",
+          "path": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md"
+        },
+        {
+          "name": "tasks.md",
+          "path": "specs/013-embarque-no-ghdaru/tasks.md"
+        },
+        {
+          "name": "contracts/borda-de-acao-federada.md",
+          "path": "specs/013-embarque-no-ghdaru/contracts/borda-de-acao-federada.md"
+        },
+        {
+          "name": "contracts/descritores-de-deploy.md",
+          "path": "specs/013-embarque-no-ghdaru/contracts/descritores-de-deploy.md"
+        },
+        {
+          "name": "contracts/manifesto-de-admissao.md",
+          "path": "specs/013-embarque-no-ghdaru/contracts/manifesto-de-admissao.md"
+        },
+        {
+          "name": "contracts/troca-da-credencial-de-acao.md",
+          "path": "specs/013-embarque-no-ghdaru/contracts/troca-da-credencial-de-acao.md"
+        }
+      ],
+      "rfs": [
+        {
+          "id": "RF-01",
+          "d": "O REPOSITÓRIO DEVE ter um workflow de CI no GitHub Actions disparado em todo push e em todo PR, rodando em Linux",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.1.1 — CI no GitHub Actions"
+        },
+        {
+          "id": "RF-02",
+          "d": "A CI DEVE executar a suíte do serviço (`pytest`) contra um PostgreSQL real provisionado como serviço do job, e DEVE falhar quando algum teste for pulado por ausência de banco. Teste pulado por falta de banco é vermelho, não amarelo",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.1.1 — CI no GitHub Actions"
+        },
+        {
+          "id": "RF-03",
+          "d": "A CI DEVE executar `vitest` da interface, `scripts/check-canal.sh` (o `node --test` do canal), `lint-imports` (por `scripts/check-arquitetura.sh`), o agregador `scripts/evidencia.sh` e `scripts/tests/run-sabotagem.sh`",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.1.1 — CI no GitHub Actions"
+        },
+        {
+          "id": "RF-04",
+          "d": "QUANDO um portão depender do schema normativo, A CI DEVE obter `GHDaru/protocolos` somente para leitura, fixado no commit `04eca6d4`. Na ausência do schema, o portão sai 2 e a CI fica vermelha; ele nunca é pulado (P1, R2)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.1.1 — CI no GitHub Actions"
+        },
+        {
+          "id": "RF-05",
+          "d": "QUANDO qualquer passo falhar, A CI DEVE terminar vermelha com a saída integral do passo. Estão proibidos `continue-on-error`, `|| true`, filtro `-k` que exclua teste existente e marcador de pulo novo para ficar verde",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.1.1 — CI no GitHub Actions"
+        },
+        {
+          "id": "RF-06",
+          "d": "A CI DEVE publicar o bloco Markdown do `scripts/evidencia.sh` (denominador e código de saída de cada portão, regra R2) como resumo do job, para ser colado no `qa-report.md` sem transcrição (R1)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.1.1 — CI no GitHub Actions"
+        },
+        {
+          "id": "RF-07",
+          "d": "SE `TOC_AMBIENTE` estiver ausente ou vazio, O SISTEMA NÃO DEVE montar o provedor de identidade falso. O padrão `desenvolvimento` deixa de existir nos dois lugares: no campo da dataclass (`apps/api/src/toc_api/infra/configuracao.py:39`) e na leitura do ambiente (`apps/api/src/toc_api/infra/configuracao.py:58`)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+        },
+        {
+          "id": "RF-08",
+          "d": "QUANDO o serviço subir pela fábrica de produção (`toc_api.http.arranque:aplicacao`), O SISTEMA DEVE recusar-se a subir se o provedor de identidade montado for do tipo `ProvedorDeIdentidadeFalso`, qualquer que seja o valor de `TOC_AMBIENTE`. A detecção é pelo tipo montado, nunca pelo valor da variável. A recusa sai com código categorizado próprio, código de saída diferente de zero e nenhuma porta aberta (mesma forma do RF-04 da spec 003)",
+          "s": "F-04",
+          "seal": "🟡",
+          "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+        },
+        {
+          "id": "RF-09",
+          "d": "QUANDO `TOC_AMBIENTE` tiver valor fora de `desenvolvimento` e `teste`, O SISTEMA DEVE responder 401 ao token `tok-desenvolvimento-facilitadora` em toda rota autenticada registrada (`/toc/` e `/aph/). É a evidência exigida pela condição 1 do ADR 0042",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+        },
+        {
+          "id": "RF-10",
+          "d": "QUANDO `TOC_AMBIENTE=desenvolvimento` for declarado explicitamente e a fábrica não for a de produção, O SISTEMA DEVE continuar montando o provedor falso como hoje. O custo para quem desenvolve é declarar a variável, documentado no exemplo de ambiente do serviço",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+        },
+        {
+          "id": "RF-11",
+          "d": "O REPOSITÓRIO DEVE versionar um Dockerfile do serviço cujo comando de partida é a fábrica de produção `toc_api.http.arranque:aplicacao`. Partir de `criar_app` pularia a recusa de admissão do §B.4.1",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+        },
+        {
+          "id": "RF-12",
+          "d": "O `railway.json` DEVE declarar build pelo Dockerfile, healthcheck em `/saude`, exatamente 1 réplica e um `startCommand` explícito com a fábrica de produção, para que nenhuma configuração do painel do Railway troque o comando em silêncio. O processo DEVE rodar com 1 worker, porque sessão de conversa, limitador e grants vivem em memória do processo (ADR 0011, \"Dívida declarada\"; ADR 0042, condição 6)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+        },
+        {
+          "id": "RF-13",
+          "d": "A CI DEVE construir a imagem do serviço em todo PR, sem publicá-la, e DEVE executá-la sem variáveis de admissão. O contêiner termina com o código 78 (`apps/api/src/toc_api/http/arranque.py:32`) e o código `ADMISSAO_*_AUSENTE` na última linha do log",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+        },
+        {
+          "id": "RF-14",
+          "d": "A imagem NÃO DEVE conter arquivo de ambiente (`.env*`), credencial nem cadeia de conexão. A verificação é uma varredura do sistema de arquivos da imagem construída na CI (P7)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+        },
+        {
+          "id": "RF-15",
+          "d": "O `vercel.json` DEVE declarar, para toda rota servida pela interface, o cabeçalho `Content-Security-Policy` com um único `frame-ancestors`, exatamente `https://app.ghdaru.com.br`. Sem `*`, sem esquema solto e sem segunda origem",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+        },
+        {
+          "id": "RF-16",
+          "d": "Um portão DEVE recusar o build quando a origem em `frame-ancestors` divergir da origem do hospedeiro declarada como parâmetro de produção (`VITE_GHD_HOST_ORIGIN`). As duas fontes não podem discordar em silêncio",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+        },
+        {
+          "id": "RF-17",
+          "d": "A interface NÃO DEVE enviar `X-Frame-Options` com `DENY` ou `SAMEORIGIN` (que recusariam o embarque) nem `ALLOW-FROM` (obsoleto). A coerência é a ausência de XFO, e a CSP é a única política de moldura (L-06)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+        },
+        {
+          "id": "RF-18",
+          "d": "Nenhuma resposta do serviço ou da interface DEVE carregar `Access-Control-Allow-Origin: *` nem refletir a origem pedida. A verificação é um pedido com `Origin` estranho que recebe resposta sem cabeçalho de CORS (condição 5 do ADR 0042)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+        },
+        {
+          "id": "RF-19",
+          "d": "QUANDO o hospedeiro chamar `POST {origin}/aph/actions/{action_id}` na origem admitida (a da interface, que é a do manifesto), a requisição DEVE alcançar a borda do serviço por reescrita na Vercel, com o cabeçalho `Authorization` preservado e sem nenhum 3xx, porque o hospedeiro usa `follow_redirects=False`. O mesmo vale para `/toc/`, `/aph/ e `/saude` chamados pela interface, como o proxy de desenvolvimento já faz (`apps/web/vite.config.ts:43-47`)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+        },
+        {
+          "id": "RF-57",
+          "d": "A reescrita para a API de produção DEVE valer só no ambiente de produção da Vercel. As implantações de pré-visualização (-git- e afins) não alcançam a API de produção",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+        },
+        {
+          "id": "RF-58",
+          "d": "As reescritas de `/aph/:path`, `/toc/:path e `/saude` DEVEM vir antes do fallback da SPA, e nenhuma rota de tela da própria interface DEVE ficar sob `/toc/` ou `/aph/`. Isso inclui a URL de embarque (`url` do manifesto), que hoje é `/toc/embarcado`. As `screens[].route` do manifesto são rotas do shell do hospedeiro e continuam sob `/toc/` (RF-02 da spec 006)",
+          "s": "F-02",
+          "seal": "🟡",
+          "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+        },
+        {
+          "id": "RF-20",
+          "d": "O manifesto de admissão DEVE ser produzido a partir do registro de telas do serviço e do catálogo, mais um parâmetro de build, a origem de produção da interface, que preenche `origin`, `url` e `endpoints.openapi`. O parâmetro não tem valor padrão. QUANDO ele faltar, a produção DEVE falhar nomeando-o, sem cair em `.example`",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.4.1 — Manifesto de admissão parametrizado"
+        },
+        {
+          "id": "RF-21",
+          "d": "QUANDO a origem não for `https`, trouxer caminho ou consulta, ou tiver eTLD+1 igual ao do hospedeiro (pela PSL), a produção DEVE recusar nomeando o motivo. O eTLD+1 do hospedeiro é `ghdaru.com.br`: `toc.ghdaru.com.br` é recusado, e o valor sugerido `ghdaru-toc.vercel.app` é aceito porque `vercel.app` é sufixo público (L-05)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.4.1 — Manifesto de admissão parametrizado"
+        },
+        {
+          "id": "RF-22",
+          "d": "O manifesto de admissão NÃO DEVE conter a palavra \"Rascunho\" nem o domínio `.example` em campo nenhum",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.4.1 — Manifesto de admissão parametrizado"
+        },
+        {
+          "id": "RF-23",
+          "d": "O manifesto DEVE declarar `capabilities_required` exatamente `[\"toc:read\", \"toc:write\"]` (condição 3 do ADR 0042), e todo `screens[].id` e todo `action_id` DEVEM começar por `toc.`. O prefixo é o que vem antes do primeiro ponto, como o hospedeiro confere desde a spec 088 dele (F-12)",
+          "s": "F-12",
+          "seal": "🟡",
+          "group": "F13.4.1 — Manifesto de admissão parametrizado"
+        },
+        {
+          "id": "RF-24",
+          "d": "O manifesto de admissão DEVE passar sem erro em `scripts/check-manifesto.sh` (schema normativo mais as sabotagens) e no validador do hospedeiro (`validate_manifest` mais a checagem de namespace). A evidência do segundo é a saída colada no `qa-report.md`, com o commit do `ghdaru` lido, executada somente para leitura (L-08)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.4.1 — Manifesto de admissão parametrizado"
+        },
+        {
+          "id": "RF-25",
+          "d": "O registro de telas do serviço DEVE ser a fonte única: o manifesto sai dele, e um teste de paridade na CI compara o serviço com a interface, imprime as três contagens e falha em qualquer divergência",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.4.2 — Reconciliação das telas"
+        },
+        {
+          "id": "RF-26",
+          "d": "A tela da Nuvem de Conflito (`toc.nuvem`) DEVE existir no registro do serviço com seus campos `ai_visible`. Assim o snapshot dela deixa de chegar ao modelo com zero campos (achado A-01 do ciclo 012, APH-3.1)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.4.2 — Reconciliação das telas"
+        },
+        {
+          "id": "RF-27",
+          "d": "As quatro telas `toc.snt_` DEVEM entrar no manifesto pela decisão do dono pelo caminho (b) (ADR 0022), condicionadas ao `gate-merge-013`: o ciclo 010 foi aprovado com ressalvas, e a única ressalva com caminho de ataque (a importação) fica fechada (RF-74). Toda outra tela fora do manifesto DEVE estar na lista de exclusão derivada da superfície de produção, com o motivo do módulo dela (RF-67). Ausência sem motivo é a divergência que a matriz achou. (Redação anterior, substituída pela emenda: as `toc.snt_` entravam só com a promoção do ciclo delas, e a lista de exclusão era um arquivo à parte.)",
+          "s": "F-74, F-67",
+          "seal": "🟡",
+          "group": "F13.4.2 — Reconciliação das telas"
+        },
+        {
+          "id": "RF-28",
+          "d": "QUANDO `POST /aph/actions/{action_id}` receber `Authorization: Bearer ghda_…`, O SISTEMA DEVE trocar a credencial em `POST {HOST_BASE_URL}/auth/introspect`, servidor a servidor, autenticando-se com `TOC_APP_CREDENTIAL` e com o token no corpo. A troca vem antes de validar `params`, antes do limite de taxa por inquilino e antes de qualquer efeito",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-29",
+          "d": "O despacho do portador DEVE ser pelo prefixo. `ghda_` segue só pela troca, e nunca pelo resolvedor de sessão do embarque nem pelo provedor de desenvolvimento. Os demais portadores seguem exatamente o caminho de hoje",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-30",
+          "d": "O SISTEMA DEVE aceitar a resposta de sucesso da troca na quarta forma (a do grant com `action_id` a mais) e DEVE responder 401 quando o `action_id` devolvido divergir do `action_id` do caminho, ou vier ausente. É o \"DEVE\" do guia do hospedeiro, §4.1 (F-08)",
+          "s": "F-08",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-31",
+          "d": "No caminho `ghda_`, O SISTEMA DEVE recusar com 401, incondicionalmente, resposta que traga `role`. Hoje a recusa de `role` só vale quando a resposta traz `app_id` (`apps/api/src/toc_api/dominio/federacao/principal.py:171`). Recusa também com 401 `{\"active\": false}` e resposta sem `user.id`, `tenant_id` ou `capabilities`, sem executar e sem distinguir o motivo na resposta (§B.6.5)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-51",
+          "d": "O SISTEMA DEVE responder 401 quando o `app_id` devolvido pela troca diferir do `APP_ID` configurado na admissão, ou vier ausente",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-32",
+          "d": "O SISTEMA DEVE derivar o principal da chamada exclusivamente de `user`, `tenant_id` e `capabilities` da troca. Nunca de `role`, de `params`, do manifesto nem de texto de modelo (P2, item 3)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-33",
+          "d": "QUANDO o hospedeiro recusar a nossa credencial (401) ou estiver indisponível (rede, timeout, 5xx), O SISTEMA DEVE falhar fechado. Não executa, responde ao hospedeiro com status 5xx (que ele traduz como indisponibilidade, e não como \"identidade não aceita\") e, no caso do 401, sinaliza rotação sem retry (RF-11 da spec 003)",
+          "s": "F-11",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-34",
+          "d": "O SISTEMA NÃO DEVE ecoar a credencial `ghda_`, nem trecho dela, no `result`, em cabeçalho de resposta, em log, em span, em linha de traço de auditoria ou em mensagem de erro",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-35",
+          "d": "QUANDO o principal da troca não tiver a capability exigida, O SISTEMA DEVE responder 403 se o `action_id` existir no catálogo base, e 404 só se não existir. Regras da decisão: (1) 403 e 404 só saem depois de uma troca autenticada; (2) a conferência de `action_id` (401, RF-30) vem antes da de capability; (3) o 403 é decidido no caso de uso, sem `Depends` na rota, e por isso `test_a_camada_http_nao_decide_acesso_em_lugar_nenhum` continua verde; (4) `GET /aph/catalog` continua compondo por ausência (§B.7.3), provado por teste",
+          "s": "F-30",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-36",
+          "d": "O traço de auditoria DEVE carregar o `user.id`, o `tenant_id` e o `action_id` da troca em toda chamada com `ghda_`, executada ou recusada depois da troca. É a app atuante no traço com escopo de usuário e inquilino (APH-7.4)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.1 — Troca, conferências e decisão por capability"
+        },
+        {
+          "id": "RF-37",
+          "d": "QUANDO o portador apresentado na borda for um grant de embarque (`ghdg_…`), O SISTEMA DEVE responder 401 sem chamar a introspecção com esse valor. O grant nunca é portador (§B.6.2)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.5.2 — Os outros portadores"
+        },
+        {
+          "id": "RF-38",
+          "d": "Para ação `risk: confirm` chamada com `ghda_` trocada com sucesso, O SISTEMA DEVE criar a proposta e fazê-la atravessar a FSM única até o desfecho na mesma chamada, registrando a confirmação do hospedeiro como a decisão humana. A decisão vai num ADR com \"Princípios tocados: P2\" como interpretação, sem incrementar a versão da constituição",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-39",
+          "d": "O SISTEMA NÃO DEVE executar mutação chamada por portador que não seja uma `ghda_` trocada com sucesso sem passar por `awaiting_approval` e por uma decisão humana na própria TOC. O caminho da sessão do embarque e o de `/toc/propostas` (ADR 0009) não mudam",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-40",
+          "d": "O `result` devolvido ao hospedeiro DEVE dizer o desfecho real, com `status` do vocabulário fechado do §A.3. Em lote, nunca afirma `executed` se algum alvo falhou (APH-5.9)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-52",
+          "d": "A marca \"decidido no hospedeiro\" DEVE vir do tipo do caminho que fez a troca, nunca do texto do token. `TOC_IDENTIDADES_FALSAS` aceita chave com prefixo `ghda_`, e essa chave segue o caminho do provedor falso, sem a marca (condição 5)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-53",
+          "d": "A decisão DEVE ser gravada no agregado `PropostaDeAcao` com decisor = `user.id` da troca e via = `hospedeiro` (condição 6)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-54",
+          "d": "A transição `confirmed → executing` DEVE ser gravada no banco antes do efeito, pela reserva condicionada do ADR 0011 (condição 7)",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-55",
+          "d": "O traço DEVE registrar, junto com o decisor, os parâmetros executados ou o hash deles. A `ghda_` amarra a ação e não os parâmetros. O ADR declara esse risco residual, e a mensagem ao `ghdaru` sugere o hash dos parâmetros na troca como endurecimento futuro (condição 8, RF-59)",
+          "s": "F-59",
+          "seal": "🟡",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-56",
+          "d": "QUANDO o orçamento restante do hospedeiro não cobrir o p95 medido da execução, O SISTEMA DEVE desistir antes de mutar. QUANDO a mutação já tiver começado e terminar depois do timeout do hospedeiro, a repetição DEVE ser deduplicada pela chave do ADR 0011. O traço é a fonte para reconciliar o que o hospedeiro registrou como falha. O ADR trata os dois casos, e um teste cobre cada um (condição 9). 🟡 A ausência de `context_hash` na chamada federada fica declarada no ADR (condição 10): não há snapshot de tela federada, então o APH-5.4 não se aplica a esse caminho. O RF-41 da versão anterior (a lista de pendentes da opção B) saiu, porque a opção B foi descartada",
+          "s": "F-41",
+          "seal": "",
+          "group": "F13.6.1 — Gate duplo, opção A"
+        },
+        {
+          "id": "RF-42",
+          "d": "O ADR 0017 (`docs/adr/0017-<slug>.md`) DEVE ser a primeira tarefa do ciclo e ser registrado com `scripts/record-decision.sh` antes do gate do plan, sem esperar ratificação, porque as palavras do dono bastam como decisão humana (painel, 2x1). O ADR contém: - a citação literal \"Toda dúvida chama 3 especialistas, consolide, registre em adr e prossiga\" e a autorização de escrita (`auth-escrita-toc-federada`, ADRs 0038 e 0042 do `ghdaru`); - o painel de três especialistas, com maioria de 2 em 3; - os Princípios II e III do Maestro como princípios tocados, citando como o texto que ele lê de outro modo `docs/governance/operating-model.md:200-202` e `docs/governance/artifacts.md:71`, e a leitura de `docs/governance/principles.md:29-30` (o dono responde pela política, pelos gates e pelos critérios, não por cada item); - o P1; - o escopo e a expiração; - o que fica fora do painel: o valor da origem, o deploy, a migração de produção, os segredos, as permissões da sessão e o custo",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.7.1 — Delegação registrada"
+        },
+        {
+          "id": "RF-43",
+          "d": "O ADR da delegação DEVE entrar em `docs/adr/README.md` e em `docs/records/decisoes.jsonl`, com `scripts/check-adr.sh` e `scripts/check-adrs-sucessao.sh` verdes. 🟡 Os RF-44 a RF-48 da versão anterior (a Cauda em lote de 003 a 012) saíram deste ciclo para um ciclo próprio (`[DÚVIDA] 3`, decidida)",
+          "s": "F-44, F-48",
+          "seal": "",
+          "group": "F13.7.1 — Delegação registrada"
+        },
+        {
+          "id": "RF-49",
+          "d": "As falhas que só ocorrem em Windows DEVEM estar listadas no `qa-report.md` com a saída colada e a causa. As três conhecidas são o separador `\\` em `apps/api/tests/aplicacao/test_governanca_de_capacidades.py:319`, os scripts bash chamados direto e o código de saída 78. Nenhuma DEVE ser contornada com pulo de teste",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.8.1 — Falhas só de Windows"
+        },
+        {
+          "id": "RF-50",
+          "d": "A CI Linux DEVE ser a prova de verde do ciclo. Uma falha só de Windows PODE ser corrigida aqui apenas se o diff ficar local ao teste ou ao script e a CI Linux continuar verde",
+          "s": "",
+          "seal": "🟡",
+          "group": "F13.8.1 — Falhas só de Windows"
+        },
+        {
+          "id": "RF-59",
+          "d": "O ciclo DEVE produzir três registros: - uma `mensagens/NNN-para-ghdaru-<assunto>.md` com a sugestão de amarrar o hash dos parâmetros na troca (RF-55); - a leitura do §B.7.3 que sustenta o 403 (RF-35), no ADR do ciclo; - uma `mensagens/NNN-para-protocolos-<assunto>.md` com a mesma leitura do §B.7.3, como nota ao protocolo. Os três seguem P1: relatar, nunca escrever lá",
+          "s": "F-55, F-35",
+          "seal": "🟡",
+          "group": "Registros fora do código"
+        },
+        {
+          "id": "RF-60",
+          "d": "O ciclo DEVE registrar o round 013 em `docs/produto/rounds.md`, com os seis campos da seção \"Round 013\" acima, e a linha do 013 em `docs/roadmap.md`, os dois antes do gate do plan",
+          "s": "",
+          "seal": "🟡",
+          "group": "Registros fora do código"
+        },
+        {
+          "id": "RF-61",
+          "d": "O `checklist.md` DEVE registrar que `FEDERATION_REMOTE_ACTIONS_ENABLED` não liga para a TOC no hospedeiro antes do aceite em produção do ciclo infra posterior. Registra também a migração manual pelo dono, com backup antes (`[DÚVIDA] 4`)",
+          "s": "",
+          "seal": "🟡",
+          "group": "Registros fora do código"
+        },
+        {
+          "id": "RF-62",
+          "d": "A superfície de produção DEVE ser declarada numa fonte única versionada: uma lista de módulos, cada um com ciclo de origem, estado (`embarcado` ou `excluido`), motivo, as ações do catálogo e as telas do registro que pertencem a ele, mais uma tabela na camada HTTP com os roteadores de cada módulo. Toda ação do catálogo, toda tela do registro e toda rota da aplicação completa DEVEM pertencer a exatamente um módulo, conferido por teste. Hoje a composição monta todos os roteadores sem condição (`apps/api/src/toc_api/http/app.py:136-164`)",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-63",
+          "d": "SE `TOC_AMBIENTE` estiver ausente, vazio ou com valor fora de `desenvolvimento` e `teste`, O SISTEMA DEVE montar só os roteadores dos módulos embarcados (a superfície restrita). A superfície completa existe só com `TOC_AMBIENTE` igual a `desenvolvimento` ou `teste`, e nenhuma variável a liga em produção. A fábrica de produção monta a restrita, e um teste o prova",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-64",
+          "d": "QUANDO a superfície restrita estiver montada, uma rota de módulo excluído DEVE responder 404 sem invocar caso de uso nenhum. Quando o caminho for compartilhado com uma rota de leitura que ficou (`POST /toc/projetos` ao lado de `GET /toc/projetos`), a resposta é 405, também sem caso de uso. O teste percorre toda rota da aplicação completa ausente da restrita e imprime quantas conferiu, quantas deram 404 e quantas deram 405 (R2)",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-65",
+          "d": "O catálogo composto, o catálogo servido e o despacho do executor DEVEM conter só as ações dos módulos embarcados: 5 em produção, 2 de leitura (`toc.listar_projetos` e `toc.exportar_projeto`) e 3 mutadoras (as da Nuvem de Conflito). Ação de módulo excluído é inexistente no catálogo base de produção: `POST /aph/actions/<ação excluída>` responde 404 `ACTION_NOT_FOUND` depois da troca (RF-35), e uma proposta já gravada de ação excluída não executa",
+          "s": "F-35",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-66",
+          "d": "A rota `POST /toc/nc/derivacoes` e a escrita genérica do núcleo DEVEM ficar fora da superfície de produção, cada uma num roteador próprio. A derivação lê a ARA (`apps/api/src/toc_api/aplicacao/nuvem.py:206`) e é o achado do 008 (pula a validação do Efeito Indesejável e a referência cruzada). A escrita genérica do núcleo (criar projeto genérico, nós, arestas, lixeira, excluir e restaurar) é a superfície do 004 reprovado (`apps/api/src/toc_api/http/roteadores/projetos.py:1`). Em produção, de projetos fica só listar e abrir",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-67",
+          "d": "O manifesto de admissão DEVE declarar só as telas e as ações dos módulos embarcados (7 telas e 5 ações neste ciclo), e a lista de exclusão DEVE ser derivada da mesma superfície, uma entrada por tela de módulo excluído com o motivo do módulo (10 neste ciclo). Tela ou ação sem módulo é recusa do gerador, nomeando o `id`. Não existe segundo arquivo de exclusão mantido à mão (emenda da decisão 3 do ADR 0021)",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-68",
+          "d": "`GET /aph/traco` DEVE decidir o acesso num caso de uso, e não na rota, que hoje lê o repositório direto e não confere capability (`apps/api/src/toc_api/http/aph.py:396-404`, achado B1 do 006). Sem identidade → 401; sem `toc:read` → 403; com `toc:read` e sem `toc:write` → só as linhas do próprio usuário; com `toc:write` → as linhas do inquilino. Nenhuma linha de outro inquilino, em caso nenhum",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-69",
+          "d": "QUANDO uma proposta já terminal for confirmada de novo, O SISTEMA NÃO DEVE gravar nova linha de traço. Hoje o ramo de transição inválida grava o traço sempre que a proposta está terminal (`apps/api/src/toc_api/aplicacao/federacao/acoes.py:450-464`), e a auditoria conta decisões que não houve. A resposta continua `409 INVALID_TRANSITION`",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-70",
+          "d": "QUANDO o executor levantar exceção que não é de domínio depois da reserva, O SISTEMA DEVE concluir a proposta como `failed`, gravá-la, registrar o traço e logar a exceção com o `trace_id`, sem detalhe interno no desfecho (RI-03). Hoje o executor captura só erro de domínio e três tipos (`apps/api/src/toc_api/infra/federacao/executor.py:215-225`), e o resto deixa a proposta presa em `executing` (`apps/api/src/toc_api/aplicacao/federacao/acoes.py:198-241`). A queda do processo entre a reserva e o desfecho fica fora deste requisito, declarada como risco residual no `checklist.md`",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-71",
+          "d": "QUANDO uma proposta tiver `context_hash` e a decisão chegar sem ele, O SISTEMA DEVE dar o mesmo desfecho do hash divergente. Hoje o hash omitido passa (`apps/api/src/toc_api/dominio/federacao/proposta.py:364-368`). Proposta sem hash, como a da borda federada (condição 10 da opção A), não muda. A interface DEVE enviar na decisão o hash que tiver para a proposta, porque hoje envia só `aprovado` (`apps/web/src/api/cliente.ts:389-392`)",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-72",
+          "d": "QUANDO o grant de embarque for trocado, O SISTEMA DEVE responder 401 sem abrir sessão se o `app_id` devolvido diferir do `APP_ID` configurado na admissão, ou vier ausente. É a mesma conferência do RF-51, estendida ao grant: hoje `principal_de_introspeccao` não compara o `app_id` com nada (`apps/api/src/toc_api/dominio/federacao/principal.py:137-175`)",
+          "s": "F-51",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-73",
+          "d": "QUANDO uma geração aceita for aplicada à nuvem, O SISTEMA DEVE preencher só as entidades e o racional que estiverem vazios, preservar byte a byte o texto que o grupo já escreveu e devolver no resultado quantos textos foram preservados. Hoje a aplicação sobrescreve as cinco entidades e o racional de uma vez (`apps/api/src/toc_api/dominio/nuvem.py:951-958`). Premissas e injeções continuam acumulando",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-74",
+          "d": "A importação da S&T DEVE ficar fechada em produção, sem correção neste ciclo. A única entrada é a importação consolidada do 011 (`POST /toc/portabilidade/importacoes`), do módulo `portabilidade`, excluído; o roteador da S&T só exporta (`apps/api/src/toc_api/http/roteadores/snt.py:319-322`). O 404 dessa rota é caso nomeado do teste do RF-64, e a validação de `pai` fora de faixa e de ciclo (`apps/api/src/toc_api/dominio/snt.py:1101-1102`) vai para o ciclo de correção",
+          "s": "F-64",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-75",
+          "d": "O ciclo DEVE medir, contra o caminho da NC e da S&T, os achados que a revisão atribuiu ao 004 e ao 005 e que podem atravessar para o subconjunto, porque a NC e a S&T usam o núcleo do 004 como biblioteca (`apps/api/src/toc_api/dominio/snt.py:1107`, `apps/api/src/toc_api/dominio/nuvem.py:946`): o 403 sem traço nem log, o isolamento só por inquilino e os eventos de domínio não persistidos. Cada um ganha uma linha no `qa-report.md` com `arquivo:linha` e o veredito \"atravessa\" ou \"não atravessa\"; o que atravessar vai ao `gate-merge-013` como correção ou risco aceito com nome",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        },
+        {
+          "id": "RF-76",
+          "d": "O ciclo DEVE produzir uma `mensagens/NNN-para-ghdaru-<assunto>.md` dizendo que a TOC embarca pelo subconjunto, com a tabela de módulos do ADR 0022, a divergência com a decisão 6 do ADR 0042 de lá (\"o mínimo para embarcar é 003, 004, 005 e 006\") e o catálogo de produção com 5 ações, 2 de leitura, contra as 20 (4 de leitura) que a política por papel considerou. Segue P1: relatar, nunca escrever lá",
+          "s": "",
+          "seal": "🟡",
+          "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+        }
+      ],
+      "ris": [
+        {
+          "id": "RI-01",
+          "d": "Este ciclo não desenha tela nova. A opção A do gate duplo dispensa a lista de pendentes, e `ART:ux-design` fica `no`",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RI-02",
+          "d": "Fora do iframe e com `TOC_AMBIENTE=desenvolvimento`, a casca local DEVE continuar mostrando o aviso de modo de desenvolvimento sem identidade da fundação (RI-08 da spec 003). A mudança da frente 2 não pode apagá-lo",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RI-03",
+          "d": "As frases que a borda devolve no `result` ao hospedeiro DEVEM ser em português, caber em 2 000 caracteres (o teto do hospedeiro) e não expor detalhe interno (URL da introspecção, pilha de erro, token, nome de tabela)",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RI-04",
+          "d": "Embarcada sob a CSP do RF-15, a jornada de embarque existente DEVE continuar renderizando sem erro de moldura, já com a URL de embarque fora de `/toc/` (RF-58). A prova é a jornada viva regenerada sobre um build servido com os cabeçalhos do `vercel.json`. É o item (1) do \"Sai primeiro\"; o item (0) é a navegação do RI-05",
+          "s": "F-15, F-58",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RI-05",
+          "d": "No build de produção, a interface NÃO DEVE oferecer navegação para os módulos excluídos da superfície (ARA, ARF, APR, AT, cadeia, focalização, lixeira) nem o botão de derivar a nuvem a partir da ARA. A lista vem do arquivo gerado da mesma superfície do RF-62, nunca de uma segunda lista escrita na interface. Em desenvolvimento, tudo continua visível. É o item (0) do \"Sai primeiro\": se sair, o 404 das rotas continua",
+          "s": "F-62",
+          "seal": "🟡",
+          "group": ""
+        }
+      ],
+      "rnfs": [
+        {
+          "id": "RNF-01",
+          "d": "A CI DEVE terminar em menos de 10 minutos (RNF-10 da spec 003). Acima disso o portão deixa de ser rodado antes do push",
+          "s": "F-10",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RNF-02",
+          "d": "A borda com `ghda_` DEVE responder dentro do orçamento de 5 s do hospedeiro, com prazo total próprio de cerca de 4 s. O tempo-limite da troca DEVE ser configurável, com padrão ≤ 1,5 s. Hoje são 5 s em `apps/api/src/toc_api/infra/federacao/introspeccao.py:32`, e `apps/api/src/toc_api/infra/federacao/composicao.py:102-105` nem repassa o valor. Timeout da troca antes do efeito vira 5xx, e nada executa. O span OTel mede troca e execução separadas, e é dele que sai o p95 do RF-56 (P5)",
+          "s": "F-56",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RNF-03",
+          "d": "Chamadas com `ghda_` inválida NÃO DEVEM amplificar carga contra a introspecção do hospedeiro sem limite (RNF-08 da spec 006). Regras: - a chave do limite nunca confia em `X-Forwarded-For` vindo do cliente; - atrás da reescrita da Vercel, a chave vem do cabeçalho confiável dela (`x-vercel-forwarded-for` ou `x-real-ip`), aceito só quando a requisição chega pela reescrita; - há um teto global de trocas por janela de tempo; - o limite por inquilino continua depois da troca; - a recusa por limite é 429, sem chamar o hospedeiro",
+          "s": "F-08",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RNF-04",
+          "d": "A troca, as conferências de `action_id` e `app_id` e a recusa DEVEM ter span OTel e log estruturado correlacionados pelo `trace_id`, sem o token (P5; RNF-01 da spec 003)",
+          "s": "F-01",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RNF-05",
+          "d": "`TOC_APP_CREDENTIAL` DEVE viver só no servidor. Nenhuma variável `VITE_`, nenhum arquivo versionado e nenhum bundle a contém (P7; condição 2 do ADR 0042). A verificação varre o bundle de produção e a árvore com um padrão delimitado (prefixo seguido de corpo de credencial), que não acusa o literal do prefixo usado no próprio código",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RNF-06",
+          "d": "A cobertura dos caminhos de recusa da borda DEVE incluir, cada um com teste: sem portador, portador de formato errado, `ghda_` inativa, `action_id` divergente, `app_id` divergente, resposta com `role`, sem capability com ação existente (403), ação inexistente (404), hospedeiro 401, hospedeiro 5xx, timeout da troca e orçamento insuficiente antes de mutar. Na fronteira, o caminho de recusa é o que importa (RNF-05 da spec 003)",
+          "s": "F-05",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RNF-07",
+          "d": "Base 100% sintética em toda fixture, teste e captura do ciclo (ADR 0006). O portão é `scripts/check-vazamento.sh`, reexecutado",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RNF-08",
+          "d": "As decisões deste ciclo NÃO DEVEM introduzir dependência nova sem justificativa escrita no plan. Em particular, o cálculo de eTLD+1 pela PSL (RF-21) declara de onde vem a lista e como ela é atualizada",
+          "s": "F-21",
+          "seal": "🟡",
+          "group": ""
+        }
+      ],
+      "rns": [
+        {
+          "id": "RN-01",
+          "d": "A TOC não amplia a autoridade que chega do hospedeiro. O `user` do inquilino recebe só `toc:read` e vê as ações de leitura (4 de 20, pelo ADR 0042). As 16 mutadoras existem só para o `admin`. É decisão de produto do hospedeiro, tomada com esse número à vista, e a TOC a respeita pela ausência no catálogo composto (§B.7.3). Com a superfície de produção da emenda, o número em produção é 2 de 5, e a TOC o informa ao hospedeiro (RF-76) sem mudar a política dele",
+          "s": "F-76",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RN-02",
+          "d": "Uma credencial de ação vale para uma chamada. A TOC não a guarda, não a reapresenta e não abre sessão com ela",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RN-03",
+          "d": "Verbo mutador nasce `action_proposal` em todos os caminhos (P2, item 4). A opção A muda quem registra a decisão humana (o hospedeiro, provado pela troca), e nunca se ela existe",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RN-04",
+          "d": "Promoção encadeada: nenhum ciclo é promovido antes dos que ele pressupõe (`docs/roadmap.md`, seções \"não pode começar sem\"). O ADR 0042 do hospedeiro (decisão 6) leu o mínimo para embarcar como 003, 004, 005 e 006. Emenda (ADR 0022): o dono escolheu embarcar o subconjunto sólido (003, 006, 007 e 010) antes da promoção do 004 e do 005, que foram reprovados. O subconjunto usa o núcleo do 004 como biblioteca e não expõe a superfície dele em produção; os achados do 004 e do 005 que podem atravessar são medidos (RF-75), e a divergência com a decisão 6 do ADR 0042 é relatada ao hospedeiro (RF-76). As telas `toc.snt_*` entram no manifesto pela decisão do dono, condicionadas ao `gate-merge-013` (RF-27)",
+          "s": "F-75, F-76, F-27",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RN-05",
+          "d": "Nenhum dado de produção entra neste repositório: nem captura do embarque real, nem resposta real da introspecção, nem nome de usuário real. A evidência contra o hospedeiro real, quando houver, usa usuário e inquilino de teste fictícios (ADR 0006)",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        },
+        {
+          "id": "RN-06",
+          "d": "Um módulo excluído só volta a `embarcado` por um ciclo de correção que o reveja, com ADR que suceda o 0022 na parte daquele módulo. A volta muda o manifesto, logo o `manifest_sha256`, e exige readmissão pelo dono",
+          "s": "",
+          "seal": "🟡",
+          "group": ""
+        }
+      ],
+      "ints": [
+        {
+          "id": "INT-01",
+          "d": "`POST {HOST_BASE_URL}/auth/introspect`, a troca da credencial de ação. Requisição com `Authorization: Bearer ghd_<TOC_APP_CREDENTIAL>` e corpo `{\"token\": \"ghda_…\"}`. Resposta de sucesso na quarta forma, com `action_id`, sem `role`. Inativa: `{\"active\": false}`, igual byte a byte. Nossa credencial recusada: 401 uniforme. Contrato: `ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/troca-da-credencial-de-acao.md` (F-07). Consumo: RF-28..RF-33, RF-51, RF-72 (a mesma conferência de `app_id` no grant)",
+          "s": "F-07, F-28, F-33, F-51, F-72",
+          "seal": "",
+          "group": ""
+        },
+        {
+          "id": "INT-02",
+          "d": "`POST {origin}/aph/actions/{action_id}`, a chamada do hospedeiro. `Authorization` é o único cabeçalho com dado, o corpo é exatamente `{\"params\": …}`, o timeout é de 5 s e não há redirecionamento. Tabela de leitura do hospedeiro: 2xx `{\"result\": <string>}`, 401 (identidade não aceita), 403 (recusado para você), qualquer outro (indisponível). Contrato: `ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/chamada-de-acao-federada.md` (F-06). Consumo: RF-19, RF-28..RF-40, RF-52..RF-58, RF-65",
+          "s": "F-06, F-19, F-28, F-40, F-52, F-58, F-65",
+          "seal": "",
+          "group": ""
+        },
+        {
+          "id": "INT-03",
+          "d": "GitHub Actions, com PostgreSQL como serviço do job, Node para `vitest` e o canal, Python e `uv` para o serviço, Docker para a imagem, e o checkout somente-leitura do `GHDaru/protocolos` fixado em `04eca6d4`. Consumo: RF-01..RF-06, RF-13, RF-14, RF-25",
+          "s": "F-01, F-06, F-13, F-14, F-25",
+          "seal": "",
+          "group": ""
+        },
+        {
+          "id": "INT-04",
+          "d": "Railway (Dockerfile, `railway.json` com `startCommand`) e Vercel (`vercel.json` com CSP e reescritas só em produção), como descritores versionados. Nenhuma credencial de provedor entra no repositório nem na CI. O domínio direto do Railway é público, e o que o protege é só a autenticação da borda (L-14). Consumo: RF-11..RF-19, RF-57, RF-58",
+          "s": "F-11, F-19, F-57, F-58",
+          "seal": "",
+          "group": ""
+        },
+        {
+          "id": "INT-05",
+          "d": "Admissão no hospedeiro pelo runbook dele: registrar, revisar, anexar o manifesto e aprovar com `manifest_sha256`. É operação do dono, no ciclo infra posterior. Este ciclo entrega o que ela consome (manifesto, parâmetros, `checklist.md`) e não a executa. Consumo: RF-20..RF-24, RF-61, RF-67",
+          "s": "F-20, F-24, F-61, F-67",
+          "seal": "",
+          "group": ""
+        },
+        {
+          "id": "INT-06",
+          "d": "O que este ciclo NÃO integra: o leitor de `ai_actions` e o snapshot federado do hospedeiro (A3, condição 7 do ADR 0042, lado de lá), a suíte `suite-federacao.mjs` contra o hospedeiro publicado, e a levada da quarta forma ao Anexo B (dívida `debt-090-credencial-de-acao-no-anexo-b`, do hospedeiro)",
+          "s": "",
+          "seal": "",
+          "group": ""
+        }
+      ],
+      "rf": 70,
+      "ri": 5,
+      "rnf": 8,
+      "features": [
+        {
+          "n": "F13.1.1 — CI no GitHub Actions",
+          "d": "6 requisitos (RF-01–RF-06)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.2.1 — Sem ambiente explícito, sem provedor falso",
+          "d": "4 requisitos (RF-07–RF-10)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.3.1 — Serviço: Dockerfile e `railway.json`",
+          "d": "4 requisitos (RF-11–RF-14)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.3.2 — Interface: `vercel.json` e a origem admitida",
+          "d": "7 requisitos (RF-15–RF-58)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.4.1 — Manifesto de admissão parametrizado",
+          "d": "5 requisitos (RF-20–RF-24)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.4.2 — Reconciliação das telas",
+          "d": "3 requisitos (RF-25–RF-27)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.5.1 — Troca, conferências e decisão por capability",
+          "d": "10 requisitos (RF-28–RF-36)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.5.2 — Os outros portadores",
+          "d": "1 requisito (RF-37)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.6.1 — Gate duplo, opção A",
+          "d": "8 requisitos (RF-38–RF-56)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.7.1 — Delegação registrada",
+          "d": "2 requisitos (RF-42–RF-43)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "F13.8.1 — Falhas só de Windows",
+          "d": "2 requisitos (RF-49–RF-50)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "Registros fora do código",
+          "d": "3 requisitos (RF-59–RF-61)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "Embarque pelo subconjunto sólido (emenda do ADR 0022)",
+          "d": "15 requisitos (RF-62–RF-76)",
+          "ep": 0,
+          "t": 0
+        }
+      ],
+      "uiFeatures": [
+        {
+          "n": "Introspecção e Nós",
+          "d": "3 requisitos (RI-01–RI-03)",
+          "ep": 0,
+          "t": 0
+        },
+        {
+          "n": "Focalização e Nuvem de Conflito",
+          "d": "2 requisitos (RI-04–RI-05)",
+          "ep": 0,
+          "t": 0
+        }
+      ],
+      "specDir": "013-embarque-no-ghdaru",
+      "specNum": "013",
+      "specPath": "specs/013-embarque-no-ghdaru/spec.md",
+      "vision": "Os ciclos 003 a 012 construíram a TOC federada inteira: serviço, banco, borda `/aph/actions`, introspecção, admissão, manifesto, FSM de proposta. Nenhum foi promovido, e nenhum ponto da junta foi exercitado contra o hospedeiro real. O hospedeiro fechou do lado dele o que bloqueava o embarque.",
+      "lacunas": [
+        {
+          "id": "L-01",
+          "d": "O número de testes pulados sem banco (\"176\") veio do pedido de abertura do ciclo, não de execução nossa. Assunção: o T0 do `tasks.md` o mede no Windows e na CI Linux e cola as duas saídas (R1). Risco baixo: o RF-02 vale qualquer que seja o número."
+        },
+        {
+          "id": "L-02",
+          "d": "A credencial de ação está em `dev` no hospedeiro, não em `main`. O ADR 0043 está \"Proposto (ciclo 090)\", e o merge do 090 foi para `dev`. Assunção: a TOC implementa contra o contrato do 090, e a operação pelo chat em produção espera a promoção do 090 lá. Risco alto para o objetivo \"operável pelo chat\", que não depende só de nós."
+        },
+        {
+          "id": "L-03",
+          "d": "Telas divergentes (F-16: 17 × 16 × 12). Decidido pelo painel: o serviço é a fonte única, `toc.nuvem` entra nele, e as `toc.snt_*` só entram no manifesto com a promoção dos ciclos delas. Emendado pelo ADR 0022: as `toc.snt_*` entram pela decisão do dono, condicionadas ao `gate-merge-013`, e a lista de exclusão passa a ser derivada da superfície. Se a interface tiver tela que o serviço não declara, o plan decide se ela entra no serviço ou sai da interface. Risco médio: mudar o manifesto é mudar o que o admin aprova."
+        },
+        {
+          "id": "L-04",
+          "d": "O hospedeiro está fora do ar desde 2026-12-02 (ADR 0042, Consequências). Nada deste ciclo depende do hospedeiro publicado; o aceite em produção, no ciclo infra posterior, depende. Risco médio."
+        },
+        {
+          "id": "L-05",
+          "d": "`vercel.app` é sufixo público na PSL, então `ghdaru-toc.vercel.app` tem eTLD+1 próprio e distinto de `ghdaru.com.br`. A Prioridades foi admitida assim (`ghdaru-prioridades.vercel.app`, runbook do hospedeiro). Assunção a verificar no plan contra a lista em uso. Risco baixo."
+        },
+        {
+          "id": "L-06",
+          "d": "XFO: `ALLOW-FROM` é obsoleto, e `DENY`/`SAMEORIGIN` recusariam o embarque. Decisão desta spec pela R3, mantida no gate: omitir XFO e deixar a CSP como a única política de moldura. Risco baixo: navegador sem suporte a `frame-ancestors` fica sem proteção de moldura, e é o mesmo cenário em que ele não tem `postMessage` com origem verificada."
+        },
+        {
+          "id": "L-07",
+          "d": "A URL de embarque mora hoje sob `/toc/` (`/toc/embarcado`, F-15), e a reescrita do RF-58 reserva `/toc/` para a API. Assunção: a URL de embarque muda de caminho junto com o manifesto parametrizado. A mudança é da interface e do manifesto, não do hospedeiro. O plan confere que nenhuma rota da SPA dependa de `/toc/`. Risco médio: é a peça da qual depende a tela embarcada."
+        },
+        {
+          "id": "L-08",
+          "d": "O validador do hospedeiro (`validate_manifest`) não roda na CI. Assunção: a CI roda o schema normativo e a nossa checagem de namespace, e a execução contra o validador do hospedeiro é evidência local colada no `qa-report.md` com o commit do `ghdaru` lido, como a mensagem 003 fez. Pôr o `ghdaru` na CI exigiria segredo de leitura do dono. Risco baixo."
+        },
+        {
+          "id": "L-09",
+          "d": "Produção receberá texto real de usuários (ADR 0042, Consequências), e o ADR 0006 deixa essa política de fora (F-22). Assunção: este ciclo não a decide nem a implementa. O `checklist.md` registra como condição do aceite em produção o backup do Neon antes da migração e o ensaio de restauração existente (`scripts/ensaio-de-restauracao.sh`). Risco médio."
+        },
+        {
+          "id": "L-10",
+          "d": "Uma réplica e um worker dos dois lados. A dupla execução no hospedeiro e a sessão de conversa aqui dependem disso (F-09, F-18). Assunção: o RF-12 fixa a réplica, e qualquer escala é ciclo novo. Risco baixo enquanto o RF-12 valer."
+        },
+        {
+          "id": "L-11",
+          "d": "`GHDaru/protocolos` pode exigir credencial para checkout na CI. Assunção: o repositório é legível pela CI. Se não for, o segredo de leitura é do dono e a CI fica vermelha até ele existir: nunca pulada (RF-04). Risco médio."
+        },
+        {
+          "id": "L-12",
+          "d": "A sessão do embarque continua aceita como portador na borda (o caminho de hoje). Assunção: mudar o mínimo. A borda passa a reconhecer `ghda_` pelo prefixo e não deixa de reconhecer o que já reconhecia, sempre com `awaiting_approval` (RF-39). Restringir a borda só à `ghda_` seria outra decisão, com ADR. Risco baixo: quem tem a sessão já alcança `/toc/propostas`."
+        },
+        {
+          "id": "L-13",
+          "d": "A `ghda_` não amarra os parâmetros. Um hospedeiro comprometido poderia mandar parâmetros diferentes dos que a pessoa confirmou, sob uma credencial válida para aquela ação. Mitigação neste ciclo: o traço registra os parâmetros executados ou o hash deles (RF-55), e a mensagem ao `ghdaru` sugere o hash na troca. Risco médio, declarado como residual no ADR do gate duplo."
+        },
+        {
+          "id": "L-14",
+          "d": "O domínio direto do Railway é público. Quem o descobre chama a borda sem passar pela Vercel. Assunção: a borda não confia em nada que só a reescrita daria, salvo o cabeçalho de IP confiável, aceito só pela reescrita (RNF-03). O que protege o domínio direto é a autenticação da borda (troca da `ghda_`, sessão do embarque). Risco médio, declarado no contrato de deploy."
+        },
+        {
+          "id": "L-15",
+          "d": "O subconjunto usa o núcleo do ciclo 004, reprovado, como biblioteca (F-33). Excluir o roteador do 004 não exclui o código dele, e a revisão não disse se o 403 sem traço, o isolamento só por inquilino e os eventos não persistidos ficam restritos aos módulos reprovados. Assunção: o RF-75 mede cada um contra o caminho da NC e da S&T antes do `gate-merge-013`. Risco médio: um achado que atravesse vira correção ou risco aceito, e pode pesar no apetite."
+        },
+        {
+          "id": "L-16",
+          "d": "A interface pode criar proposta com `context_hash` e decidir sem ele (F-34). Se criar, a correção do RF-71 invalida toda decisão feita pela interface até ela mandar o hash. Assunção: a tarefa da correção mede primeiro, e a interface passa a mandar o hash no mesmo PR. Risco médio: sem a parte da interface, o RF-71 quebra o caminho do ADR 0009."
+        }
+      ],
+      "clarify": [
+        "[DÚVIDA] 1 — Origem de produção da interface. Decidida. É parâmetro de build sem valor padrão. O valor sugerido é `https://ghdaru-toc.vercel.app`. Domínio sob `ghdaru.com.br` é proibido (RF-21). O dono reserva o nome do projeto antes de o manifesto circular, e o valor concreto é gate do dono, fora do painel. Há um único `frame-ancestors`, exatamente `https://app.ghdaru.com.br`. A API fica atrás da mesma origem, por reescrita na Vercel. A alternativa de a origem apontar para a API foi descartada, porque o `origin` do manifesto é a origem do iframe (Anexo B, `protocolos/padrao/anexo-b-federacao.md:60` e `:87`).",
+        "[DÚVIDA] 2 — Gate duplo. Decidida: opção A, unânime. A confirmação do hospedeiro, provada pela troca, é a decisão humana da proposta. O ADR declara \"Princípios tocados: P2\" como interpretação, sem incrementar a versão da constituição. Condições: (1) vale só para `ghda_` trocada com `action_id` igual; (2) a FSM continua uma só, com traço da decisão e de quem decidiu; (3) a sessão do embarque e `/toc/propostas` seguem exigindo a decisão na TOC; (4) a origem é provada pela troca autenticada, não alegada pelo cliente (P2, item 8); (5) a marca vem do tipo do caminho, nunca do texto do token (RF-52); (6) decisor e via ficam no agregado, e o `data-model.md` é obrigatório (RF-53); (7) `confirmed → executing` vai ao banco antes do efeito (RF-54); (8) o traço registra os parâmetros executados ou o hash deles, o ADR declara o risco residual, e uma mensagem ao `ghdaru` sugere o hash na troca (RF-55, L-13); (9) a mutação tardia é tratada com desistência ou deduplicação, com teste (RF-56); (10) a ausência de `context_hash` fica declarada, porque o APH-5.4 não se aplica ao caminho federado.",
+        "[DÚVIDA] 3 — Cauda em lote e quem decide os gates. Decidida. A Cauda de 003 a 012 saiu do 013 e virou ciclo próprio, em paralelo, sobre a base `ece976d`, com veredito e `TAIL:security` em contexto fresco por ciclo, na promoção encadeada. O 002 fica `n/a` (`docs/roadmap.md:133-141`). Delegação, por 2x1: as palavras do dono bastam como decisão humana, e o ADR 0017 é a primeira tarefa, registrado antes do gate do plan sem esperar ratificação (RF-42). Ficam fora do painel: o valor da origem, o deploy, a migração de produção, os segredos, as permissões e o custo.",
+        "[DÚVIDA] 4 — Onde o 013 fecha. Decidida: aceita a recomendação. O 013 fecha em \"pronta para admissão\". O aceite em produção vai para um ciclo infra posterior. A migração é manual, feita pelo dono, com backup antes. O `checklist.md` registra que `FEDERATION_REMOTE_ACTIONS_ENABLED` não liga para a TOC antes desse aceite (RF-61).",
+        "[DÚVIDA] 5 — 403 × 404 na borda. Decidida: aceita a recomendação. 403 quando o `action_id` existe no catálogo base e falta a capability, e 404 só quando ele não existe. Os dois só depois de troca autenticada. O 403 é decidido no caso de uso, sem `Depends` na rota. A conferência de `action_id` (401) vem antes da de capability. `GET /aph/catalog` continua compondo por ausência, com teste. A leitura do §B.7.3 fica registrada no ADR do ciclo e numa nota ao protocolo (RF-35, RF-59)."
+      ],
+      "sources": [
+        {
+          "tag": "F-01",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/infra/configuracao.py:39` e `:58` — o padrão `\"desenvolvimento\"` no campo da dataclass e na leitura de `TOC_AMBIENTE` — uso: RF-07",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-02",
+          "path": "apps/api/src/toc_api/infra/identidade/falso.py",
+          "rel": "apps/api/src/toc_api/infra/identidade/falso.py",
+          "lines": "35-46,127-136",
+          "desc": "os ambientes de mentira, o token fixo `tok-desenvolvimento-facilitadora` com `toc:read` e `toc:write`, e a fábrica que monta `ProvedorDeIdentidadeFalso` quando o ambiente é `desenvolvimento` ou `teste` — uso: RF-07..RF-10, RF-52, RF-63",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-03",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/http/dependencias.py:74-75` e `apps/api/src/toc_api/http/arranque.py:77-80` — o provedor é consultado em toda rota, e a fábrica de produção admite e depois chama `criar_app`, sem impedir o falso — uso: RF-08",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-04",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/http/aph.py:115-143` e `:344-391` — `principal_de` resolve só a sessão do embarque e o provedor de desenvolvimento; a borda recusa anônimo com 401, devolve 404 `ACTION_NOT_FOUND` a ação fora do catálogo composto e cria proposta `awaiting_approval` para ação mutadora — uso: RF-28..RF-40",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-05",
+          "path": "apps/api/src/toc_api/dominio/federacao/portas.py",
+          "rel": "apps/api/src/toc_api/dominio/federacao/portas.py",
+          "lines": "74",
+          "desc": "`listar_pendentes` declarado na porta, sem chamador na camada HTTP (busca por `listar_pendentes` em `apps/api/src/toc_api/http/`: zero ocorrências) — uso: frente 6",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-06",
+          "path": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/chamada-de-acao-federada.md",
+          "rel": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/chamada-de-acao-federada.md",
+          "lines": "8-57",
+          "desc": "a requisição do hospedeiro (`Authorization` único, `{\"params\": …}`, 5 s, sem redirecionamento) e as sete obrigações da app (troca antes de agir, 401 inativa, 401 `action_id` divergente, 403 sem permissão, `result` até 2 000 caracteres, sem eco, aceitar a quarta forma) — uso: INT-02, RF-28..RF-35",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-07",
+          "path": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/troca-da-credencial-de-acao.md",
+          "rel": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/troca-da-credencial-de-acao.md",
+          "lines": "8-88",
+          "desc": "a troca em `POST /auth/introspect` com a `ghd_` da app, a tabela completa do ramo `ghda_` e a resposta de sucesso na quarta forma, sem `role` — uso: INT-01, RF-30, RF-31, RF-51",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-08",
+          "path": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+          "rel": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+          "lines": "200-267",
+          "desc": "§4.1 do guia: \"**Recusar com 401** se o `action_id` devolvido pela troca **diferir** do `action_id` do caminho chamado. Esta conferência é **DEVE**\" — e a tabela do que o usuário lê por status — uso: RF-30, RF-33, RF-35, RI-03",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-09",
+          "path": "ghdaru/docs/adr/0043-credencial-de-acao-ghda.md",
+          "rel": "ghdaru/docs/adr/0043-credencial-de-acao-ghda.md",
+          "lines": "32-62",
+          "desc": "credencial `ghda_` de 192 bits, 30 s, amarrada ao `action_id`, quarta forma como desvio declarado (2x1), em memória com réplica única — uso: frente 5, L-10",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-10",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`ghdaru/docs/integration/guia-desenvolvedor-app-federada.md:135-154` e `ghdaru/docs/adr/0042-embarque-da-toc-base-escolhida-e-divisao-hospedeiro-aplicacao.md:91` — a política por papel (`user` só com `<app_id>:read`) e \"4 das 20 ações são de leitura\" — uso: RN-01, RF-76",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-11",
+          "path": "ghdaru/docs/integration/runbook-admissao-federada.md",
+          "rel": "ghdaru/docs/integration/runbook-admissao-federada.md",
+          "lines": "42-47",
+          "desc": "antes de ligar as ações remotas, o operador confere troca, `action_id` e 403 — uso: `checklist.md`, RF-61",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-12",
+          "path": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+          "rel": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+          "lines": "120-133",
+          "desc": "o namespace cobrado pela admissão: capabilities `<app_id>:`, ids com prefixo antes do primeiro ponto — uso: RF-23",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-13",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`ghdaru/docs/adr/0042-embarque-da-toc-base-escolhida-e-divisao-hospedeiro-aplicacao.md:5-9` e `:43-84` — a delegação ao painel (\"Toda dúvida chama 3 especialistas, consolide, registre em adr e prossiga\"), as decisões 1 a 6 e as sete condições de segurança para a admissão da TOC em produção — uso: toda a spec, RF-42, RN-04",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-14",
+          "path": "ghdaru/docs/adr/0038-painel-de-tres-especialistas-como-delegado-do-dono.md",
+          "rel": "ghdaru/docs/adr/0038-painel-de-tres-especialistas-como-delegado-do-dono.md",
+          "lines": "16-41",
+          "desc": "o painel de três especialistas, maioria de 2 em 3, o que fica fora da delegação e a expiração — uso: RF-42",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-15",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`specs/006-acoes-governadas-e-snapshot/contracts/manifesto.json:4` e `:9-10` — \"Rascunho do ciclo 001\" e as origens `.example` no manifesto que circula, com a URL de embarque em `/toc/embarcado` — uso: RF-20..RF-22, RF-58",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-16",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "contagem das telas declaradas, feita em 2026-12-04 por busca do padrão de `id` nos três arquivos: `apps/web/src/telas/registro.ts` com **17**, `apps/api/src/toc_api/dominio/federacao/telas.py` com **16** (sem `toc.nuvem`) e `specs/006-acoes-governadas-e-snapshot/contracts/manifesto.json` com **12** (sem `toc.nuvem` nem as quatro `toc.snt_*`). Confirma a medição de 2026-09-06 em `docs/integracao/ad",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-17",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/infra/federacao/introspeccao.py:32` e `apps/api/src/toc_api/infra/federacao/composicao.py:102-105` — `TEMPO_LIMITE_PADRAO = 5.0`, igual ao orçamento inteiro do hospedeiro, e a composição que constrói `IntrospeccaoHttp` sem repassar tempo-limite — uso: RNF-02",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-18",
+          "path": "docs/adr/0011-trava-da-proposta-e-dedup-real-da-chave.md",
+          "rel": "docs/adr/0011-trava-da-proposta-e-dedup-real-da-chave.md",
+          "lines": "173-177",
+          "desc": "sessão de conversa em memória e por processo, uma réplica, \"no dia de duas réplicas … entra nesta mesma classe\" — uso: RF-12; as decisões 2 a 4 do mesmo ADR sustentam RF-54 e RF-56",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-19",
+          "path": "apps/api/tests/aplicacao/test_governanca_de_capacidades.py",
+          "rel": "apps/api/tests/aplicacao/test_governanca_de_capacidades.py",
+          "lines": "319",
+          "desc": "`str(arquivo.relative_to(RAIZ))`, que no Windows produz `\\` — uso: RF-49",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-20",
+          "path": "apps/api/src/toc_api/http/arranque.py",
+          "rel": "apps/api/src/toc_api/http/arranque.py",
+          "lines": "32",
+          "desc": "`CODIGO_DE_SAIDA_DA_RECUSA = 78` (EX_CONFIG) — uso: RF-13, RF-49",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-21",
+          "path": "scripts/check-manifesto.sh",
+          "rel": "scripts/check-manifesto.sh",
+          "lines": "24",
+          "desc": "o schema normativo é lido do clone irmão `protocolos/`, e o portão sai 2 sem ele — uso: RF-04",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-22",
+          "path": "docs/adr/0006-base-sintetica-desde-o-dia-1.md",
+          "rel": "docs/adr/0006-base-sintetica-desde-o-dia-1.md",
+          "lines": "100-101",
+          "desc": "a política de dado real em produção é \"matéria das specs de M8 e M7\", fora do ADR — uso: L-09",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-23",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`protocolos/padrao/schemas/federacao-introspeccao.schema.json` em `04eca6d4` — o `oneOf` de três formas fechadas do qual a quarta forma é desvio — uso: RF-30, itens APH",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-24",
+          "path": "apps/api/src/toc_api/dominio/federacao/principal.py",
+          "rel": "apps/api/src/toc_api/dominio/federacao/principal.py",
+          "lines": "171",
+          "desc": "a recusa de `role` só quando a resposta traz `app_id` — uso: RF-31",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-25",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`docs/governance/operating-model.md:177-183` e `:200-202`, `docs/governance/artifacts.md:71` e `docs/governance/principles.md:29-30` — o bloco de reversibilidade da raia infra, os gates indelegáveis, o `TAIL:gate` humano e o Accountable humano \"pela política, pelos gates e pelos critérios — não por cada item\" — uso: Raia, RF-42",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-26",
+          "path": "docs/roadmap.md",
+          "rel": "docs/roadmap.md",
+          "lines": "133-141",
+          "desc": "o ciclo 002 não executado, \"decisão, não atraso\" — uso: o `n/a` do 002 no ciclo da Cauda",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-27",
+          "path": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md",
+          "rel": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md",
+          "lines": "",
+          "desc": "os vereditos por ciclo, as ressalvas dos aprovados, a escolha do dono pelo caminho (b) e a lista \"O que (b) exige para não ser só cosmético\" — uso: frente 9, RF-62..RF-76",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-28",
+          "path": "apps/api/src/toc_api/http/app.py",
+          "rel": "apps/api/src/toc_api/http/app.py",
+          "lines": "136-164",
+          "desc": "os onze roteadores montados sem condição nenhuma; e `apps/api/src/toc_api/http/roteadores/projetos.py:1` — \"Projetos, nós e arestas — a superfície HTTP do M1 (spec 004)\" — uso: RF-62, RF-63, RF-66",
+          "seal": "🟢",
+          "internal": true
+        },
+        {
+          "tag": "F-29",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/dominio/federacao/catalogo.py:310-888` (as 20 ações), `apps/api/src/toc_api/infra/federacao/executor.py:104-204` (os casos de uso da ARA, do M4 e do M6 instanciados sempre que há adaptador, e o despacho das 20) e `apps/api/src/toc_api/infra/federacao/composicao.py:125-152` (o mesmo adaptador servindo as portas de todas as ferramentas, e `CATALOGO_TOC` usado direto) — uso: RF-",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-30",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/aplicacao/nuvem.py:206` e `apps/web/src/api/cliente.ts:404` — a derivação da nuvem lê a ARA, e a interface a chama — uso: RF-66, RI-05",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-31",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/http/roteadores/portabilidade.py:52-79`, `apps/api/src/toc_api/aplicacao/portabilidade.py:241`, `apps/api/src/toc_api/dominio/exportacao.py:937` e `apps/api/src/toc_api/dominio/snt.py:1070-1124` — o único caminho da importação da S&T, com `pai` convertido por `int()` e indexado sem conferir faixa nem ciclo; o roteador da S&T só exporta (`apps/api/src/toc_api/http/roteadores/s",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-32",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/http/aph.py:396-404`, `apps/api/src/toc_api/aplicacao/federacao/acoes.py:450-464` e `:198-241`, `apps/api/src/toc_api/infra/federacao/executor.py:215-225`, `apps/api/src/toc_api/dominio/federacao/proposta.py:364-368`, `apps/api/src/toc_api/dominio/federacao/principal.py:137-175` e `apps/api/src/toc_api/dominio/nuvem.py:951-958` — as seis ressalvas corrigidas, cada uma no pont",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-33",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/api/src/toc_api/dominio/snt.py:1107` e `apps/api/src/toc_api/dominio/nuvem.py:946` — a S&T importada é um `Projeto` do núcleo, e a aplicação da geração exige o projeto ativo pelo núcleo: o subconjunto usa o 004 como biblioteca — uso: RF-75, RN-04",
+          "seal": "🟢",
+          "internal": false
+        },
+        {
+          "tag": "F-34",
+          "path": "",
+          "rel": "",
+          "lines": "",
+          "desc": "`apps/web/src/api/cliente.ts:386` e `:389-392` — a interface manda `contexto_hash` na criação, quando o tem, e só `aprovado` na decisão — uso: RF-71, L-16",
+          "seal": "🟢",
+          "internal": false
+        }
+      ],
+      "chain": [
+        {
+          "label": "spec.md",
+          "href": "specs/013-embarque-no-ghdaru/spec.md",
+          "state": "ok"
+        },
+        {
+          "label": "plan.md",
+          "href": "specs/013-embarque-no-ghdaru/plan.md",
+          "state": "ok"
+        },
+        {
+          "label": "tasks.md",
+          "href": "specs/013-embarque-no-ghdaru/tasks.md",
+          "state": "ok"
+        },
+        {
+          "label": "data-model.md",
+          "href": "specs/013-embarque-no-ghdaru/data-model.md",
+          "state": "ok"
+        },
+        {
+          "label": "checklist.md",
+          "href": "specs/013-embarque-no-ghdaru/checklist.md",
+          "state": "ok"
+        },
+        {
+          "label": "contracts/borda-de-acao-federada.md",
+          "href": "specs/013-embarque-no-ghdaru/contracts/borda-de-acao-federada.md",
+          "state": "ok"
+        },
+        {
+          "label": "contracts/descritores-de-deploy.md",
+          "href": "specs/013-embarque-no-ghdaru/contracts/descritores-de-deploy.md",
+          "state": "ok"
+        },
+        {
+          "label": "contracts/manifesto-de-admissao.md",
+          "href": "specs/013-embarque-no-ghdaru/contracts/manifesto-de-admissao.md",
+          "state": "ok"
+        },
+        {
+          "label": "contracts/troca-da-credencial-de-acao.md",
+          "href": "specs/013-embarque-no-ghdaru/contracts/troca-da-credencial-de-acao.md",
+          "state": "ok"
+        },
+        {
+          "label": "revisao-dos-ciclos-003-012.md",
+          "href": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md",
+          "state": "ok"
+        },
+        {
+          "label": "qa-report.md",
+          "href": "specs/013-embarque-no-ghdaru/qa-report.md",
+          "state": "pending"
+        },
+        {
+          "label": "código do ciclo 013",
           "href": "",
           "state": "todo"
         }
@@ -11464,7 +12792,7 @@
             "state": "pending"
           },
           {
-            "label": "código: M7 (38 arq.), M8 (41 arq.)",
+            "label": "código: M7 (45 arq.), M8 (42 arq.)",
             "href": "",
             "state": "ok"
           }
@@ -13813,7 +15141,7 @@
             "state": "pending"
           },
           {
-            "label": "código: M7 (38 arq.)",
+            "label": "código: M7 (45 arq.)",
             "href": "",
             "state": "ok"
           }
@@ -17075,7 +18403,7 @@
             "state": "pending"
           },
           {
-            "label": "código: M8 (41 arq.)",
+            "label": "código: M8 (42 arq.)",
             "href": "",
             "state": "ok"
           }
@@ -17641,6 +18969,1124 @@
             "d": "A regeneração determinística de capturas depende de ambiente controlado (resolução, tema, fontes, base sintética) que ainda não existe versionado — assunção: o ciclo 003 deixa a base do script de captura e os ciclos seguintes a mantêm; se a determinismo não se sustentar, o portão da DoD 2 vira comparação tolerante declarada, nunca silenciosa — risco médio."
           }
         ]
+      },
+      {
+        "id": "013",
+        "name": "Embarque no GHDARU App: pronta para admissão em produção e operável pelo chat",
+        "specNum": "013",
+        "specPath": "specs/013-embarque-no-ghdaru/spec.md",
+        "modules": [],
+        "rfs": [
+          {
+            "id": "RF-01",
+            "d": "O REPOSITÓRIO DEVE ter um workflow de CI no GitHub Actions disparado em todo push e em todo PR, rodando em Linux",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.1.1 — CI no GitHub Actions"
+          },
+          {
+            "id": "RF-02",
+            "d": "A CI DEVE executar a suíte do serviço (`pytest`) contra um PostgreSQL real provisionado como serviço do job, e DEVE falhar quando algum teste for pulado por ausência de banco. Teste pulado por falta de banco é vermelho, não amarelo",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.1.1 — CI no GitHub Actions"
+          },
+          {
+            "id": "RF-03",
+            "d": "A CI DEVE executar `vitest` da interface, `scripts/check-canal.sh` (o `node --test` do canal), `lint-imports` (por `scripts/check-arquitetura.sh`), o agregador `scripts/evidencia.sh` e `scripts/tests/run-sabotagem.sh`",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.1.1 — CI no GitHub Actions"
+          },
+          {
+            "id": "RF-04",
+            "d": "QUANDO um portão depender do schema normativo, A CI DEVE obter `GHDaru/protocolos` somente para leitura, fixado no commit `04eca6d4`. Na ausência do schema, o portão sai 2 e a CI fica vermelha; ele nunca é pulado (P1, R2)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.1.1 — CI no GitHub Actions"
+          },
+          {
+            "id": "RF-05",
+            "d": "QUANDO qualquer passo falhar, A CI DEVE terminar vermelha com a saída integral do passo. Estão proibidos `continue-on-error`, `|| true`, filtro `-k` que exclua teste existente e marcador de pulo novo para ficar verde",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.1.1 — CI no GitHub Actions"
+          },
+          {
+            "id": "RF-06",
+            "d": "A CI DEVE publicar o bloco Markdown do `scripts/evidencia.sh` (denominador e código de saída de cada portão, regra R2) como resumo do job, para ser colado no `qa-report.md` sem transcrição (R1)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.1.1 — CI no GitHub Actions"
+          },
+          {
+            "id": "RF-07",
+            "d": "SE `TOC_AMBIENTE` estiver ausente ou vazio, O SISTEMA NÃO DEVE montar o provedor de identidade falso. O padrão `desenvolvimento` deixa de existir nos dois lugares: no campo da dataclass (`apps/api/src/toc_api/infra/configuracao.py:39`) e na leitura do ambiente (`apps/api/src/toc_api/infra/configuracao.py:58`)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+          },
+          {
+            "id": "RF-08",
+            "d": "QUANDO o serviço subir pela fábrica de produção (`toc_api.http.arranque:aplicacao`), O SISTEMA DEVE recusar-se a subir se o provedor de identidade montado for do tipo `ProvedorDeIdentidadeFalso`, qualquer que seja o valor de `TOC_AMBIENTE`. A detecção é pelo tipo montado, nunca pelo valor da variável. A recusa sai com código categorizado próprio, código de saída diferente de zero e nenhuma porta aberta (mesma forma do RF-04 da spec 003)",
+            "s": "F-04",
+            "seal": "🟡",
+            "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+          },
+          {
+            "id": "RF-09",
+            "d": "QUANDO `TOC_AMBIENTE` tiver valor fora de `desenvolvimento` e `teste`, O SISTEMA DEVE responder 401 ao token `tok-desenvolvimento-facilitadora` em toda rota autenticada registrada (`/toc/` e `/aph/). É a evidência exigida pela condição 1 do ADR 0042",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+          },
+          {
+            "id": "RF-10",
+            "d": "QUANDO `TOC_AMBIENTE=desenvolvimento` for declarado explicitamente e a fábrica não for a de produção, O SISTEMA DEVE continuar montando o provedor falso como hoje. O custo para quem desenvolve é declarar a variável, documentado no exemplo de ambiente do serviço",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.2.1 — Sem ambiente explícito, sem provedor falso"
+          },
+          {
+            "id": "RF-11",
+            "d": "O REPOSITÓRIO DEVE versionar um Dockerfile do serviço cujo comando de partida é a fábrica de produção `toc_api.http.arranque:aplicacao`. Partir de `criar_app` pularia a recusa de admissão do §B.4.1",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+          },
+          {
+            "id": "RF-12",
+            "d": "O `railway.json` DEVE declarar build pelo Dockerfile, healthcheck em `/saude`, exatamente 1 réplica e um `startCommand` explícito com a fábrica de produção, para que nenhuma configuração do painel do Railway troque o comando em silêncio. O processo DEVE rodar com 1 worker, porque sessão de conversa, limitador e grants vivem em memória do processo (ADR 0011, \"Dívida declarada\"; ADR 0042, condição 6)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+          },
+          {
+            "id": "RF-13",
+            "d": "A CI DEVE construir a imagem do serviço em todo PR, sem publicá-la, e DEVE executá-la sem variáveis de admissão. O contêiner termina com o código 78 (`apps/api/src/toc_api/http/arranque.py:32`) e o código `ADMISSAO_*_AUSENTE` na última linha do log",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+          },
+          {
+            "id": "RF-14",
+            "d": "A imagem NÃO DEVE conter arquivo de ambiente (`.env*`), credencial nem cadeia de conexão. A verificação é uma varredura do sistema de arquivos da imagem construída na CI (P7)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.1 — Serviço: Dockerfile e `railway.json`"
+          },
+          {
+            "id": "RF-15",
+            "d": "O `vercel.json` DEVE declarar, para toda rota servida pela interface, o cabeçalho `Content-Security-Policy` com um único `frame-ancestors`, exatamente `https://app.ghdaru.com.br`. Sem `*`, sem esquema solto e sem segunda origem",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+          },
+          {
+            "id": "RF-16",
+            "d": "Um portão DEVE recusar o build quando a origem em `frame-ancestors` divergir da origem do hospedeiro declarada como parâmetro de produção (`VITE_GHD_HOST_ORIGIN`). As duas fontes não podem discordar em silêncio",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+          },
+          {
+            "id": "RF-17",
+            "d": "A interface NÃO DEVE enviar `X-Frame-Options` com `DENY` ou `SAMEORIGIN` (que recusariam o embarque) nem `ALLOW-FROM` (obsoleto). A coerência é a ausência de XFO, e a CSP é a única política de moldura (L-06)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+          },
+          {
+            "id": "RF-18",
+            "d": "Nenhuma resposta do serviço ou da interface DEVE carregar `Access-Control-Allow-Origin: *` nem refletir a origem pedida. A verificação é um pedido com `Origin` estranho que recebe resposta sem cabeçalho de CORS (condição 5 do ADR 0042)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+          },
+          {
+            "id": "RF-19",
+            "d": "QUANDO o hospedeiro chamar `POST {origin}/aph/actions/{action_id}` na origem admitida (a da interface, que é a do manifesto), a requisição DEVE alcançar a borda do serviço por reescrita na Vercel, com o cabeçalho `Authorization` preservado e sem nenhum 3xx, porque o hospedeiro usa `follow_redirects=False`. O mesmo vale para `/toc/`, `/aph/ e `/saude` chamados pela interface, como o proxy de desenvolvimento já faz (`apps/web/vite.config.ts:43-47`)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+          },
+          {
+            "id": "RF-57",
+            "d": "A reescrita para a API de produção DEVE valer só no ambiente de produção da Vercel. As implantações de pré-visualização (-git- e afins) não alcançam a API de produção",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+          },
+          {
+            "id": "RF-58",
+            "d": "As reescritas de `/aph/:path`, `/toc/:path e `/saude` DEVEM vir antes do fallback da SPA, e nenhuma rota de tela da própria interface DEVE ficar sob `/toc/` ou `/aph/`. Isso inclui a URL de embarque (`url` do manifesto), que hoje é `/toc/embarcado`. As `screens[].route` do manifesto são rotas do shell do hospedeiro e continuam sob `/toc/` (RF-02 da spec 006)",
+            "s": "F-02",
+            "seal": "🟡",
+            "group": "F13.3.2 — Interface: `vercel.json` e a origem admitida"
+          },
+          {
+            "id": "RF-20",
+            "d": "O manifesto de admissão DEVE ser produzido a partir do registro de telas do serviço e do catálogo, mais um parâmetro de build, a origem de produção da interface, que preenche `origin`, `url` e `endpoints.openapi`. O parâmetro não tem valor padrão. QUANDO ele faltar, a produção DEVE falhar nomeando-o, sem cair em `.example`",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.4.1 — Manifesto de admissão parametrizado"
+          },
+          {
+            "id": "RF-21",
+            "d": "QUANDO a origem não for `https`, trouxer caminho ou consulta, ou tiver eTLD+1 igual ao do hospedeiro (pela PSL), a produção DEVE recusar nomeando o motivo. O eTLD+1 do hospedeiro é `ghdaru.com.br`: `toc.ghdaru.com.br` é recusado, e o valor sugerido `ghdaru-toc.vercel.app` é aceito porque `vercel.app` é sufixo público (L-05)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.4.1 — Manifesto de admissão parametrizado"
+          },
+          {
+            "id": "RF-22",
+            "d": "O manifesto de admissão NÃO DEVE conter a palavra \"Rascunho\" nem o domínio `.example` em campo nenhum",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.4.1 — Manifesto de admissão parametrizado"
+          },
+          {
+            "id": "RF-23",
+            "d": "O manifesto DEVE declarar `capabilities_required` exatamente `[\"toc:read\", \"toc:write\"]` (condição 3 do ADR 0042), e todo `screens[].id` e todo `action_id` DEVEM começar por `toc.`. O prefixo é o que vem antes do primeiro ponto, como o hospedeiro confere desde a spec 088 dele (F-12)",
+            "s": "F-12",
+            "seal": "🟡",
+            "group": "F13.4.1 — Manifesto de admissão parametrizado"
+          },
+          {
+            "id": "RF-24",
+            "d": "O manifesto de admissão DEVE passar sem erro em `scripts/check-manifesto.sh` (schema normativo mais as sabotagens) e no validador do hospedeiro (`validate_manifest` mais a checagem de namespace). A evidência do segundo é a saída colada no `qa-report.md`, com o commit do `ghdaru` lido, executada somente para leitura (L-08)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.4.1 — Manifesto de admissão parametrizado"
+          },
+          {
+            "id": "RF-25",
+            "d": "O registro de telas do serviço DEVE ser a fonte única: o manifesto sai dele, e um teste de paridade na CI compara o serviço com a interface, imprime as três contagens e falha em qualquer divergência",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.4.2 — Reconciliação das telas"
+          },
+          {
+            "id": "RF-26",
+            "d": "A tela da Nuvem de Conflito (`toc.nuvem`) DEVE existir no registro do serviço com seus campos `ai_visible`. Assim o snapshot dela deixa de chegar ao modelo com zero campos (achado A-01 do ciclo 012, APH-3.1)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.4.2 — Reconciliação das telas"
+          },
+          {
+            "id": "RF-27",
+            "d": "As quatro telas `toc.snt_` DEVEM entrar no manifesto pela decisão do dono pelo caminho (b) (ADR 0022), condicionadas ao `gate-merge-013`: o ciclo 010 foi aprovado com ressalvas, e a única ressalva com caminho de ataque (a importação) fica fechada (RF-74). Toda outra tela fora do manifesto DEVE estar na lista de exclusão derivada da superfície de produção, com o motivo do módulo dela (RF-67). Ausência sem motivo é a divergência que a matriz achou. (Redação anterior, substituída pela emenda: as `toc.snt_` entravam só com a promoção do ciclo delas, e a lista de exclusão era um arquivo à parte.)",
+            "s": "F-74, F-67",
+            "seal": "🟡",
+            "group": "F13.4.2 — Reconciliação das telas"
+          },
+          {
+            "id": "RF-28",
+            "d": "QUANDO `POST /aph/actions/{action_id}` receber `Authorization: Bearer ghda_…`, O SISTEMA DEVE trocar a credencial em `POST {HOST_BASE_URL}/auth/introspect`, servidor a servidor, autenticando-se com `TOC_APP_CREDENTIAL` e com o token no corpo. A troca vem antes de validar `params`, antes do limite de taxa por inquilino e antes de qualquer efeito",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-29",
+            "d": "O despacho do portador DEVE ser pelo prefixo. `ghda_` segue só pela troca, e nunca pelo resolvedor de sessão do embarque nem pelo provedor de desenvolvimento. Os demais portadores seguem exatamente o caminho de hoje",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-30",
+            "d": "O SISTEMA DEVE aceitar a resposta de sucesso da troca na quarta forma (a do grant com `action_id` a mais) e DEVE responder 401 quando o `action_id` devolvido divergir do `action_id` do caminho, ou vier ausente. É o \"DEVE\" do guia do hospedeiro, §4.1 (F-08)",
+            "s": "F-08",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-31",
+            "d": "No caminho `ghda_`, O SISTEMA DEVE recusar com 401, incondicionalmente, resposta que traga `role`. Hoje a recusa de `role` só vale quando a resposta traz `app_id` (`apps/api/src/toc_api/dominio/federacao/principal.py:171`). Recusa também com 401 `{\"active\": false}` e resposta sem `user.id`, `tenant_id` ou `capabilities`, sem executar e sem distinguir o motivo na resposta (§B.6.5)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-51",
+            "d": "O SISTEMA DEVE responder 401 quando o `app_id` devolvido pela troca diferir do `APP_ID` configurado na admissão, ou vier ausente",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-32",
+            "d": "O SISTEMA DEVE derivar o principal da chamada exclusivamente de `user`, `tenant_id` e `capabilities` da troca. Nunca de `role`, de `params`, do manifesto nem de texto de modelo (P2, item 3)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-33",
+            "d": "QUANDO o hospedeiro recusar a nossa credencial (401) ou estiver indisponível (rede, timeout, 5xx), O SISTEMA DEVE falhar fechado. Não executa, responde ao hospedeiro com status 5xx (que ele traduz como indisponibilidade, e não como \"identidade não aceita\") e, no caso do 401, sinaliza rotação sem retry (RF-11 da spec 003)",
+            "s": "F-11",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-34",
+            "d": "O SISTEMA NÃO DEVE ecoar a credencial `ghda_`, nem trecho dela, no `result`, em cabeçalho de resposta, em log, em span, em linha de traço de auditoria ou em mensagem de erro",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-35",
+            "d": "QUANDO o principal da troca não tiver a capability exigida, O SISTEMA DEVE responder 403 se o `action_id` existir no catálogo base, e 404 só se não existir. Regras da decisão: (1) 403 e 404 só saem depois de uma troca autenticada; (2) a conferência de `action_id` (401, RF-30) vem antes da de capability; (3) o 403 é decidido no caso de uso, sem `Depends` na rota, e por isso `test_a_camada_http_nao_decide_acesso_em_lugar_nenhum` continua verde; (4) `GET /aph/catalog` continua compondo por ausência (§B.7.3), provado por teste",
+            "s": "F-30",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-36",
+            "d": "O traço de auditoria DEVE carregar o `user.id`, o `tenant_id` e o `action_id` da troca em toda chamada com `ghda_`, executada ou recusada depois da troca. É a app atuante no traço com escopo de usuário e inquilino (APH-7.4)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.1 — Troca, conferências e decisão por capability"
+          },
+          {
+            "id": "RF-37",
+            "d": "QUANDO o portador apresentado na borda for um grant de embarque (`ghdg_…`), O SISTEMA DEVE responder 401 sem chamar a introspecção com esse valor. O grant nunca é portador (§B.6.2)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.5.2 — Os outros portadores"
+          },
+          {
+            "id": "RF-38",
+            "d": "Para ação `risk: confirm` chamada com `ghda_` trocada com sucesso, O SISTEMA DEVE criar a proposta e fazê-la atravessar a FSM única até o desfecho na mesma chamada, registrando a confirmação do hospedeiro como a decisão humana. A decisão vai num ADR com \"Princípios tocados: P2\" como interpretação, sem incrementar a versão da constituição",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-39",
+            "d": "O SISTEMA NÃO DEVE executar mutação chamada por portador que não seja uma `ghda_` trocada com sucesso sem passar por `awaiting_approval` e por uma decisão humana na própria TOC. O caminho da sessão do embarque e o de `/toc/propostas` (ADR 0009) não mudam",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-40",
+            "d": "O `result` devolvido ao hospedeiro DEVE dizer o desfecho real, com `status` do vocabulário fechado do §A.3. Em lote, nunca afirma `executed` se algum alvo falhou (APH-5.9)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-52",
+            "d": "A marca \"decidido no hospedeiro\" DEVE vir do tipo do caminho que fez a troca, nunca do texto do token. `TOC_IDENTIDADES_FALSAS` aceita chave com prefixo `ghda_`, e essa chave segue o caminho do provedor falso, sem a marca (condição 5)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-53",
+            "d": "A decisão DEVE ser gravada no agregado `PropostaDeAcao` com decisor = `user.id` da troca e via = `hospedeiro` (condição 6)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-54",
+            "d": "A transição `confirmed → executing` DEVE ser gravada no banco antes do efeito, pela reserva condicionada do ADR 0011 (condição 7)",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-55",
+            "d": "O traço DEVE registrar, junto com o decisor, os parâmetros executados ou o hash deles. A `ghda_` amarra a ação e não os parâmetros. O ADR declara esse risco residual, e a mensagem ao `ghdaru` sugere o hash dos parâmetros na troca como endurecimento futuro (condição 8, RF-59)",
+            "s": "F-59",
+            "seal": "🟡",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-56",
+            "d": "QUANDO o orçamento restante do hospedeiro não cobrir o p95 medido da execução, O SISTEMA DEVE desistir antes de mutar. QUANDO a mutação já tiver começado e terminar depois do timeout do hospedeiro, a repetição DEVE ser deduplicada pela chave do ADR 0011. O traço é a fonte para reconciliar o que o hospedeiro registrou como falha. O ADR trata os dois casos, e um teste cobre cada um (condição 9). 🟡 A ausência de `context_hash` na chamada federada fica declarada no ADR (condição 10): não há snapshot de tela federada, então o APH-5.4 não se aplica a esse caminho. O RF-41 da versão anterior (a lista de pendentes da opção B) saiu, porque a opção B foi descartada",
+            "s": "F-41",
+            "seal": "",
+            "group": "F13.6.1 — Gate duplo, opção A"
+          },
+          {
+            "id": "RF-42",
+            "d": "O ADR 0017 (`docs/adr/0017-<slug>.md`) DEVE ser a primeira tarefa do ciclo e ser registrado com `scripts/record-decision.sh` antes do gate do plan, sem esperar ratificação, porque as palavras do dono bastam como decisão humana (painel, 2x1). O ADR contém: - a citação literal \"Toda dúvida chama 3 especialistas, consolide, registre em adr e prossiga\" e a autorização de escrita (`auth-escrita-toc-federada`, ADRs 0038 e 0042 do `ghdaru`); - o painel de três especialistas, com maioria de 2 em 3; - os Princípios II e III do Maestro como princípios tocados, citando como o texto que ele lê de outro modo `docs/governance/operating-model.md:200-202` e `docs/governance/artifacts.md:71`, e a leitura de `docs/governance/principles.md:29-30` (o dono responde pela política, pelos gates e pelos critérios, não por cada item); - o P1; - o escopo e a expiração; - o que fica fora do painel: o valor da origem, o deploy, a migração de produção, os segredos, as permissões da sessão e o custo",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.7.1 — Delegação registrada"
+          },
+          {
+            "id": "RF-43",
+            "d": "O ADR da delegação DEVE entrar em `docs/adr/README.md` e em `docs/records/decisoes.jsonl`, com `scripts/check-adr.sh` e `scripts/check-adrs-sucessao.sh` verdes. 🟡 Os RF-44 a RF-48 da versão anterior (a Cauda em lote de 003 a 012) saíram deste ciclo para um ciclo próprio (`[DÚVIDA] 3`, decidida)",
+            "s": "F-44, F-48",
+            "seal": "",
+            "group": "F13.7.1 — Delegação registrada"
+          },
+          {
+            "id": "RF-49",
+            "d": "As falhas que só ocorrem em Windows DEVEM estar listadas no `qa-report.md` com a saída colada e a causa. As três conhecidas são o separador `\\` em `apps/api/tests/aplicacao/test_governanca_de_capacidades.py:319`, os scripts bash chamados direto e o código de saída 78. Nenhuma DEVE ser contornada com pulo de teste",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.8.1 — Falhas só de Windows"
+          },
+          {
+            "id": "RF-50",
+            "d": "A CI Linux DEVE ser a prova de verde do ciclo. Uma falha só de Windows PODE ser corrigida aqui apenas se o diff ficar local ao teste ou ao script e a CI Linux continuar verde",
+            "s": "",
+            "seal": "🟡",
+            "group": "F13.8.1 — Falhas só de Windows"
+          },
+          {
+            "id": "RF-59",
+            "d": "O ciclo DEVE produzir três registros: - uma `mensagens/NNN-para-ghdaru-<assunto>.md` com a sugestão de amarrar o hash dos parâmetros na troca (RF-55); - a leitura do §B.7.3 que sustenta o 403 (RF-35), no ADR do ciclo; - uma `mensagens/NNN-para-protocolos-<assunto>.md` com a mesma leitura do §B.7.3, como nota ao protocolo. Os três seguem P1: relatar, nunca escrever lá",
+            "s": "F-55, F-35",
+            "seal": "🟡",
+            "group": "Registros fora do código"
+          },
+          {
+            "id": "RF-60",
+            "d": "O ciclo DEVE registrar o round 013 em `docs/produto/rounds.md`, com os seis campos da seção \"Round 013\" acima, e a linha do 013 em `docs/roadmap.md`, os dois antes do gate do plan",
+            "s": "",
+            "seal": "🟡",
+            "group": "Registros fora do código"
+          },
+          {
+            "id": "RF-61",
+            "d": "O `checklist.md` DEVE registrar que `FEDERATION_REMOTE_ACTIONS_ENABLED` não liga para a TOC no hospedeiro antes do aceite em produção do ciclo infra posterior. Registra também a migração manual pelo dono, com backup antes (`[DÚVIDA] 4`)",
+            "s": "",
+            "seal": "🟡",
+            "group": "Registros fora do código"
+          },
+          {
+            "id": "RF-62",
+            "d": "A superfície de produção DEVE ser declarada numa fonte única versionada: uma lista de módulos, cada um com ciclo de origem, estado (`embarcado` ou `excluido`), motivo, as ações do catálogo e as telas do registro que pertencem a ele, mais uma tabela na camada HTTP com os roteadores de cada módulo. Toda ação do catálogo, toda tela do registro e toda rota da aplicação completa DEVEM pertencer a exatamente um módulo, conferido por teste. Hoje a composição monta todos os roteadores sem condição (`apps/api/src/toc_api/http/app.py:136-164`)",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-63",
+            "d": "SE `TOC_AMBIENTE` estiver ausente, vazio ou com valor fora de `desenvolvimento` e `teste`, O SISTEMA DEVE montar só os roteadores dos módulos embarcados (a superfície restrita). A superfície completa existe só com `TOC_AMBIENTE` igual a `desenvolvimento` ou `teste`, e nenhuma variável a liga em produção. A fábrica de produção monta a restrita, e um teste o prova",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-64",
+            "d": "QUANDO a superfície restrita estiver montada, uma rota de módulo excluído DEVE responder 404 sem invocar caso de uso nenhum. Quando o caminho for compartilhado com uma rota de leitura que ficou (`POST /toc/projetos` ao lado de `GET /toc/projetos`), a resposta é 405, também sem caso de uso. O teste percorre toda rota da aplicação completa ausente da restrita e imprime quantas conferiu, quantas deram 404 e quantas deram 405 (R2)",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-65",
+            "d": "O catálogo composto, o catálogo servido e o despacho do executor DEVEM conter só as ações dos módulos embarcados: 5 em produção, 2 de leitura (`toc.listar_projetos` e `toc.exportar_projeto`) e 3 mutadoras (as da Nuvem de Conflito). Ação de módulo excluído é inexistente no catálogo base de produção: `POST /aph/actions/<ação excluída>` responde 404 `ACTION_NOT_FOUND` depois da troca (RF-35), e uma proposta já gravada de ação excluída não executa",
+            "s": "F-35",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-66",
+            "d": "A rota `POST /toc/nc/derivacoes` e a escrita genérica do núcleo DEVEM ficar fora da superfície de produção, cada uma num roteador próprio. A derivação lê a ARA (`apps/api/src/toc_api/aplicacao/nuvem.py:206`) e é o achado do 008 (pula a validação do Efeito Indesejável e a referência cruzada). A escrita genérica do núcleo (criar projeto genérico, nós, arestas, lixeira, excluir e restaurar) é a superfície do 004 reprovado (`apps/api/src/toc_api/http/roteadores/projetos.py:1`). Em produção, de projetos fica só listar e abrir",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-67",
+            "d": "O manifesto de admissão DEVE declarar só as telas e as ações dos módulos embarcados (7 telas e 5 ações neste ciclo), e a lista de exclusão DEVE ser derivada da mesma superfície, uma entrada por tela de módulo excluído com o motivo do módulo (10 neste ciclo). Tela ou ação sem módulo é recusa do gerador, nomeando o `id`. Não existe segundo arquivo de exclusão mantido à mão (emenda da decisão 3 do ADR 0021)",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-68",
+            "d": "`GET /aph/traco` DEVE decidir o acesso num caso de uso, e não na rota, que hoje lê o repositório direto e não confere capability (`apps/api/src/toc_api/http/aph.py:396-404`, achado B1 do 006). Sem identidade → 401; sem `toc:read` → 403; com `toc:read` e sem `toc:write` → só as linhas do próprio usuário; com `toc:write` → as linhas do inquilino. Nenhuma linha de outro inquilino, em caso nenhum",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-69",
+            "d": "QUANDO uma proposta já terminal for confirmada de novo, O SISTEMA NÃO DEVE gravar nova linha de traço. Hoje o ramo de transição inválida grava o traço sempre que a proposta está terminal (`apps/api/src/toc_api/aplicacao/federacao/acoes.py:450-464`), e a auditoria conta decisões que não houve. A resposta continua `409 INVALID_TRANSITION`",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-70",
+            "d": "QUANDO o executor levantar exceção que não é de domínio depois da reserva, O SISTEMA DEVE concluir a proposta como `failed`, gravá-la, registrar o traço e logar a exceção com o `trace_id`, sem detalhe interno no desfecho (RI-03). Hoje o executor captura só erro de domínio e três tipos (`apps/api/src/toc_api/infra/federacao/executor.py:215-225`), e o resto deixa a proposta presa em `executing` (`apps/api/src/toc_api/aplicacao/federacao/acoes.py:198-241`). A queda do processo entre a reserva e o desfecho fica fora deste requisito, declarada como risco residual no `checklist.md`",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-71",
+            "d": "QUANDO uma proposta tiver `context_hash` e a decisão chegar sem ele, O SISTEMA DEVE dar o mesmo desfecho do hash divergente. Hoje o hash omitido passa (`apps/api/src/toc_api/dominio/federacao/proposta.py:364-368`). Proposta sem hash, como a da borda federada (condição 10 da opção A), não muda. A interface DEVE enviar na decisão o hash que tiver para a proposta, porque hoje envia só `aprovado` (`apps/web/src/api/cliente.ts:389-392`)",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-72",
+            "d": "QUANDO o grant de embarque for trocado, O SISTEMA DEVE responder 401 sem abrir sessão se o `app_id` devolvido diferir do `APP_ID` configurado na admissão, ou vier ausente. É a mesma conferência do RF-51, estendida ao grant: hoje `principal_de_introspeccao` não compara o `app_id` com nada (`apps/api/src/toc_api/dominio/federacao/principal.py:137-175`)",
+            "s": "F-51",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-73",
+            "d": "QUANDO uma geração aceita for aplicada à nuvem, O SISTEMA DEVE preencher só as entidades e o racional que estiverem vazios, preservar byte a byte o texto que o grupo já escreveu e devolver no resultado quantos textos foram preservados. Hoje a aplicação sobrescreve as cinco entidades e o racional de uma vez (`apps/api/src/toc_api/dominio/nuvem.py:951-958`). Premissas e injeções continuam acumulando",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-74",
+            "d": "A importação da S&T DEVE ficar fechada em produção, sem correção neste ciclo. A única entrada é a importação consolidada do 011 (`POST /toc/portabilidade/importacoes`), do módulo `portabilidade`, excluído; o roteador da S&T só exporta (`apps/api/src/toc_api/http/roteadores/snt.py:319-322`). O 404 dessa rota é caso nomeado do teste do RF-64, e a validação de `pai` fora de faixa e de ciclo (`apps/api/src/toc_api/dominio/snt.py:1101-1102`) vai para o ciclo de correção",
+            "s": "F-64",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-75",
+            "d": "O ciclo DEVE medir, contra o caminho da NC e da S&T, os achados que a revisão atribuiu ao 004 e ao 005 e que podem atravessar para o subconjunto, porque a NC e a S&T usam o núcleo do 004 como biblioteca (`apps/api/src/toc_api/dominio/snt.py:1107`, `apps/api/src/toc_api/dominio/nuvem.py:946`): o 403 sem traço nem log, o isolamento só por inquilino e os eventos de domínio não persistidos. Cada um ganha uma linha no `qa-report.md` com `arquivo:linha` e o veredito \"atravessa\" ou \"não atravessa\"; o que atravessar vai ao `gate-merge-013` como correção ou risco aceito com nome",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          },
+          {
+            "id": "RF-76",
+            "d": "O ciclo DEVE produzir uma `mensagens/NNN-para-ghdaru-<assunto>.md` dizendo que a TOC embarca pelo subconjunto, com a tabela de módulos do ADR 0022, a divergência com a decisão 6 do ADR 0042 de lá (\"o mínimo para embarcar é 003, 004, 005 e 006\") e o catálogo de produção com 5 ações, 2 de leitura, contra as 20 (4 de leitura) que a política por papel considerou. Segue P1: relatar, nunca escrever lá",
+            "s": "",
+            "seal": "🟡",
+            "group": "Embarque pelo subconjunto sólido (emenda do ADR 0022)"
+          }
+        ],
+        "ris": [
+          {
+            "id": "RI-01",
+            "d": "Este ciclo não desenha tela nova. A opção A do gate duplo dispensa a lista de pendentes, e `ART:ux-design` fica `no`",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RI-02",
+            "d": "Fora do iframe e com `TOC_AMBIENTE=desenvolvimento`, a casca local DEVE continuar mostrando o aviso de modo de desenvolvimento sem identidade da fundação (RI-08 da spec 003). A mudança da frente 2 não pode apagá-lo",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RI-03",
+            "d": "As frases que a borda devolve no `result` ao hospedeiro DEVEM ser em português, caber em 2 000 caracteres (o teto do hospedeiro) e não expor detalhe interno (URL da introspecção, pilha de erro, token, nome de tabela)",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RI-04",
+            "d": "Embarcada sob a CSP do RF-15, a jornada de embarque existente DEVE continuar renderizando sem erro de moldura, já com a URL de embarque fora de `/toc/` (RF-58). A prova é a jornada viva regenerada sobre um build servido com os cabeçalhos do `vercel.json`. É o item (1) do \"Sai primeiro\"; o item (0) é a navegação do RI-05",
+            "s": "F-15, F-58",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RI-05",
+            "d": "No build de produção, a interface NÃO DEVE oferecer navegação para os módulos excluídos da superfície (ARA, ARF, APR, AT, cadeia, focalização, lixeira) nem o botão de derivar a nuvem a partir da ARA. A lista vem do arquivo gerado da mesma superfície do RF-62, nunca de uma segunda lista escrita na interface. Em desenvolvimento, tudo continua visível. É o item (0) do \"Sai primeiro\": se sair, o 404 das rotas continua",
+            "s": "F-62",
+            "seal": "🟡",
+            "group": ""
+          }
+        ],
+        "rnfs": [
+          {
+            "id": "RNF-01",
+            "d": "A CI DEVE terminar em menos de 10 minutos (RNF-10 da spec 003). Acima disso o portão deixa de ser rodado antes do push",
+            "s": "F-10",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RNF-02",
+            "d": "A borda com `ghda_` DEVE responder dentro do orçamento de 5 s do hospedeiro, com prazo total próprio de cerca de 4 s. O tempo-limite da troca DEVE ser configurável, com padrão ≤ 1,5 s. Hoje são 5 s em `apps/api/src/toc_api/infra/federacao/introspeccao.py:32`, e `apps/api/src/toc_api/infra/federacao/composicao.py:102-105` nem repassa o valor. Timeout da troca antes do efeito vira 5xx, e nada executa. O span OTel mede troca e execução separadas, e é dele que sai o p95 do RF-56 (P5)",
+            "s": "F-56",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RNF-03",
+            "d": "Chamadas com `ghda_` inválida NÃO DEVEM amplificar carga contra a introspecção do hospedeiro sem limite (RNF-08 da spec 006). Regras: - a chave do limite nunca confia em `X-Forwarded-For` vindo do cliente; - atrás da reescrita da Vercel, a chave vem do cabeçalho confiável dela (`x-vercel-forwarded-for` ou `x-real-ip`), aceito só quando a requisição chega pela reescrita; - há um teto global de trocas por janela de tempo; - o limite por inquilino continua depois da troca; - a recusa por limite é 429, sem chamar o hospedeiro",
+            "s": "F-08",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RNF-04",
+            "d": "A troca, as conferências de `action_id` e `app_id` e a recusa DEVEM ter span OTel e log estruturado correlacionados pelo `trace_id`, sem o token (P5; RNF-01 da spec 003)",
+            "s": "F-01",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RNF-05",
+            "d": "`TOC_APP_CREDENTIAL` DEVE viver só no servidor. Nenhuma variável `VITE_`, nenhum arquivo versionado e nenhum bundle a contém (P7; condição 2 do ADR 0042). A verificação varre o bundle de produção e a árvore com um padrão delimitado (prefixo seguido de corpo de credencial), que não acusa o literal do prefixo usado no próprio código",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RNF-06",
+            "d": "A cobertura dos caminhos de recusa da borda DEVE incluir, cada um com teste: sem portador, portador de formato errado, `ghda_` inativa, `action_id` divergente, `app_id` divergente, resposta com `role`, sem capability com ação existente (403), ação inexistente (404), hospedeiro 401, hospedeiro 5xx, timeout da troca e orçamento insuficiente antes de mutar. Na fronteira, o caminho de recusa é o que importa (RNF-05 da spec 003)",
+            "s": "F-05",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RNF-07",
+            "d": "Base 100% sintética em toda fixture, teste e captura do ciclo (ADR 0006). O portão é `scripts/check-vazamento.sh`, reexecutado",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RNF-08",
+            "d": "As decisões deste ciclo NÃO DEVEM introduzir dependência nova sem justificativa escrita no plan. Em particular, o cálculo de eTLD+1 pela PSL (RF-21) declara de onde vem a lista e como ela é atualizada",
+            "s": "F-21",
+            "seal": "🟡",
+            "group": ""
+          }
+        ],
+        "rns": [
+          {
+            "id": "RN-01",
+            "d": "A TOC não amplia a autoridade que chega do hospedeiro. O `user` do inquilino recebe só `toc:read` e vê as ações de leitura (4 de 20, pelo ADR 0042). As 16 mutadoras existem só para o `admin`. É decisão de produto do hospedeiro, tomada com esse número à vista, e a TOC a respeita pela ausência no catálogo composto (§B.7.3). Com a superfície de produção da emenda, o número em produção é 2 de 5, e a TOC o informa ao hospedeiro (RF-76) sem mudar a política dele",
+            "s": "F-76",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RN-02",
+            "d": "Uma credencial de ação vale para uma chamada. A TOC não a guarda, não a reapresenta e não abre sessão com ela",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RN-03",
+            "d": "Verbo mutador nasce `action_proposal` em todos os caminhos (P2, item 4). A opção A muda quem registra a decisão humana (o hospedeiro, provado pela troca), e nunca se ela existe",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RN-04",
+            "d": "Promoção encadeada: nenhum ciclo é promovido antes dos que ele pressupõe (`docs/roadmap.md`, seções \"não pode começar sem\"). O ADR 0042 do hospedeiro (decisão 6) leu o mínimo para embarcar como 003, 004, 005 e 006. Emenda (ADR 0022): o dono escolheu embarcar o subconjunto sólido (003, 006, 007 e 010) antes da promoção do 004 e do 005, que foram reprovados. O subconjunto usa o núcleo do 004 como biblioteca e não expõe a superfície dele em produção; os achados do 004 e do 005 que podem atravessar são medidos (RF-75), e a divergência com a decisão 6 do ADR 0042 é relatada ao hospedeiro (RF-76). As telas `toc.snt_*` entram no manifesto pela decisão do dono, condicionadas ao `gate-merge-013` (RF-27)",
+            "s": "F-75, F-76, F-27",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RN-05",
+            "d": "Nenhum dado de produção entra neste repositório: nem captura do embarque real, nem resposta real da introspecção, nem nome de usuário real. A evidência contra o hospedeiro real, quando houver, usa usuário e inquilino de teste fictícios (ADR 0006)",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          },
+          {
+            "id": "RN-06",
+            "d": "Um módulo excluído só volta a `embarcado` por um ciclo de correção que o reveja, com ADR que suceda o 0022 na parte daquele módulo. A volta muda o manifesto, logo o `manifest_sha256`, e exige readmissão pelo dono",
+            "s": "",
+            "seal": "🟡",
+            "group": ""
+          }
+        ],
+        "ints": [
+          {
+            "id": "INT-01",
+            "d": "`POST {HOST_BASE_URL}/auth/introspect`, a troca da credencial de ação. Requisição com `Authorization: Bearer ghd_<TOC_APP_CREDENTIAL>` e corpo `{\"token\": \"ghda_…\"}`. Resposta de sucesso na quarta forma, com `action_id`, sem `role`. Inativa: `{\"active\": false}`, igual byte a byte. Nossa credencial recusada: 401 uniforme. Contrato: `ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/troca-da-credencial-de-acao.md` (F-07). Consumo: RF-28..RF-33, RF-51, RF-72 (a mesma conferência de `app_id` no grant)",
+            "s": "F-07, F-28, F-33, F-51, F-72",
+            "seal": "",
+            "group": ""
+          },
+          {
+            "id": "INT-02",
+            "d": "`POST {origin}/aph/actions/{action_id}`, a chamada do hospedeiro. `Authorization` é o único cabeçalho com dado, o corpo é exatamente `{\"params\": …}`, o timeout é de 5 s e não há redirecionamento. Tabela de leitura do hospedeiro: 2xx `{\"result\": <string>}`, 401 (identidade não aceita), 403 (recusado para você), qualquer outro (indisponível). Contrato: `ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/chamada-de-acao-federada.md` (F-06). Consumo: RF-19, RF-28..RF-40, RF-52..RF-58, RF-65",
+            "s": "F-06, F-19, F-28, F-40, F-52, F-58, F-65",
+            "seal": "",
+            "group": ""
+          },
+          {
+            "id": "INT-03",
+            "d": "GitHub Actions, com PostgreSQL como serviço do job, Node para `vitest` e o canal, Python e `uv` para o serviço, Docker para a imagem, e o checkout somente-leitura do `GHDaru/protocolos` fixado em `04eca6d4`. Consumo: RF-01..RF-06, RF-13, RF-14, RF-25",
+            "s": "F-01, F-06, F-13, F-14, F-25",
+            "seal": "",
+            "group": ""
+          },
+          {
+            "id": "INT-04",
+            "d": "Railway (Dockerfile, `railway.json` com `startCommand`) e Vercel (`vercel.json` com CSP e reescritas só em produção), como descritores versionados. Nenhuma credencial de provedor entra no repositório nem na CI. O domínio direto do Railway é público, e o que o protege é só a autenticação da borda (L-14). Consumo: RF-11..RF-19, RF-57, RF-58",
+            "s": "F-11, F-19, F-57, F-58",
+            "seal": "",
+            "group": ""
+          },
+          {
+            "id": "INT-05",
+            "d": "Admissão no hospedeiro pelo runbook dele: registrar, revisar, anexar o manifesto e aprovar com `manifest_sha256`. É operação do dono, no ciclo infra posterior. Este ciclo entrega o que ela consome (manifesto, parâmetros, `checklist.md`) e não a executa. Consumo: RF-20..RF-24, RF-61, RF-67",
+            "s": "F-20, F-24, F-61, F-67",
+            "seal": "",
+            "group": ""
+          },
+          {
+            "id": "INT-06",
+            "d": "O que este ciclo NÃO integra: o leitor de `ai_actions` e o snapshot federado do hospedeiro (A3, condição 7 do ADR 0042, lado de lá), a suíte `suite-federacao.mjs` contra o hospedeiro publicado, e a levada da quarta forma ao Anexo B (dívida `debt-090-credencial-de-acao-no-anexo-b`, do hospedeiro)",
+            "s": "",
+            "seal": "",
+            "group": ""
+          }
+        ],
+        "sources": [
+          {
+            "tag": "F-01",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/infra/configuracao.py:39` e `:58` — o padrão `\"desenvolvimento\"` no campo da dataclass e na leitura de `TOC_AMBIENTE` — uso: RF-07",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-02",
+            "path": "apps/api/src/toc_api/infra/identidade/falso.py",
+            "rel": "apps/api/src/toc_api/infra/identidade/falso.py",
+            "lines": "35-46,127-136",
+            "desc": "os ambientes de mentira, o token fixo `tok-desenvolvimento-facilitadora` com `toc:read` e `toc:write`, e a fábrica que monta `ProvedorDeIdentidadeFalso` quando o ambiente é `desenvolvimento` ou `teste` — uso: RF-07..RF-10, RF-52, RF-63",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-03",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/http/dependencias.py:74-75` e `apps/api/src/toc_api/http/arranque.py:77-80` — o provedor é consultado em toda rota, e a fábrica de produção admite e depois chama `criar_app`, sem impedir o falso — uso: RF-08",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-04",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/http/aph.py:115-143` e `:344-391` — `principal_de` resolve só a sessão do embarque e o provedor de desenvolvimento; a borda recusa anônimo com 401, devolve 404 `ACTION_NOT_FOUND` a ação fora do catálogo composto e cria proposta `awaiting_approval` para ação mutadora — uso: RF-28..RF-40",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-05",
+            "path": "apps/api/src/toc_api/dominio/federacao/portas.py",
+            "rel": "apps/api/src/toc_api/dominio/federacao/portas.py",
+            "lines": "74",
+            "desc": "`listar_pendentes` declarado na porta, sem chamador na camada HTTP (busca por `listar_pendentes` em `apps/api/src/toc_api/http/`: zero ocorrências) — uso: frente 6",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-06",
+            "path": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/chamada-de-acao-federada.md",
+            "rel": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/chamada-de-acao-federada.md",
+            "lines": "8-57",
+            "desc": "a requisição do hospedeiro (`Authorization` único, `{\"params\": …}`, 5 s, sem redirecionamento) e as sete obrigações da app (troca antes de agir, 401 inativa, 401 `action_id` divergente, 403 sem permissão, `result` até 2 000 caracteres, sem eco, aceitar a quarta forma) — uso: INT-02, RF-28..RF-35",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-07",
+            "path": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/troca-da-credencial-de-acao.md",
+            "rel": "ghdaru/specs/090-identidade-na-chamada-da-acao/contracts/troca-da-credencial-de-acao.md",
+            "lines": "8-88",
+            "desc": "a troca em `POST /auth/introspect` com a `ghd_` da app, a tabela completa do ramo `ghda_` e a resposta de sucesso na quarta forma, sem `role` — uso: INT-01, RF-30, RF-31, RF-51",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-08",
+            "path": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+            "rel": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+            "lines": "200-267",
+            "desc": "§4.1 do guia: \"**Recusar com 401** se o `action_id` devolvido pela troca **diferir** do `action_id` do caminho chamado. Esta conferência é **DEVE**\" — e a tabela do que o usuário lê por status — uso: RF-30, RF-33, RF-35, RI-03",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-09",
+            "path": "ghdaru/docs/adr/0043-credencial-de-acao-ghda.md",
+            "rel": "ghdaru/docs/adr/0043-credencial-de-acao-ghda.md",
+            "lines": "32-62",
+            "desc": "credencial `ghda_` de 192 bits, 30 s, amarrada ao `action_id`, quarta forma como desvio declarado (2x1), em memória com réplica única — uso: frente 5, L-10",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-10",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`ghdaru/docs/integration/guia-desenvolvedor-app-federada.md:135-154` e `ghdaru/docs/adr/0042-embarque-da-toc-base-escolhida-e-divisao-hospedeiro-aplicacao.md:91` — a política por papel (`user` só com `<app_id>:read`) e \"4 das 20 ações são de leitura\" — uso: RN-01, RF-76",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-11",
+            "path": "ghdaru/docs/integration/runbook-admissao-federada.md",
+            "rel": "ghdaru/docs/integration/runbook-admissao-federada.md",
+            "lines": "42-47",
+            "desc": "antes de ligar as ações remotas, o operador confere troca, `action_id` e 403 — uso: `checklist.md`, RF-61",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-12",
+            "path": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+            "rel": "ghdaru/docs/integration/guia-desenvolvedor-app-federada.md",
+            "lines": "120-133",
+            "desc": "o namespace cobrado pela admissão: capabilities `<app_id>:`, ids com prefixo antes do primeiro ponto — uso: RF-23",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-13",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`ghdaru/docs/adr/0042-embarque-da-toc-base-escolhida-e-divisao-hospedeiro-aplicacao.md:5-9` e `:43-84` — a delegação ao painel (\"Toda dúvida chama 3 especialistas, consolide, registre em adr e prossiga\"), as decisões 1 a 6 e as sete condições de segurança para a admissão da TOC em produção — uso: toda a spec, RF-42, RN-04",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-14",
+            "path": "ghdaru/docs/adr/0038-painel-de-tres-especialistas-como-delegado-do-dono.md",
+            "rel": "ghdaru/docs/adr/0038-painel-de-tres-especialistas-como-delegado-do-dono.md",
+            "lines": "16-41",
+            "desc": "o painel de três especialistas, maioria de 2 em 3, o que fica fora da delegação e a expiração — uso: RF-42",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-15",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`specs/006-acoes-governadas-e-snapshot/contracts/manifesto.json:4` e `:9-10` — \"Rascunho do ciclo 001\" e as origens `.example` no manifesto que circula, com a URL de embarque em `/toc/embarcado` — uso: RF-20..RF-22, RF-58",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-16",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "contagem das telas declaradas, feita em 2026-12-04 por busca do padrão de `id` nos três arquivos: `apps/web/src/telas/registro.ts` com **17**, `apps/api/src/toc_api/dominio/federacao/telas.py` com **16** (sem `toc.nuvem`) e `specs/006-acoes-governadas-e-snapshot/contracts/manifesto.json` com **12** (sem `toc.nuvem` nem as quatro `toc.snt_*`). Confirma a medição de 2026-09-06 em `docs/integracao/ad",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-17",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/infra/federacao/introspeccao.py:32` e `apps/api/src/toc_api/infra/federacao/composicao.py:102-105` — `TEMPO_LIMITE_PADRAO = 5.0`, igual ao orçamento inteiro do hospedeiro, e a composição que constrói `IntrospeccaoHttp` sem repassar tempo-limite — uso: RNF-02",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-18",
+            "path": "docs/adr/0011-trava-da-proposta-e-dedup-real-da-chave.md",
+            "rel": "docs/adr/0011-trava-da-proposta-e-dedup-real-da-chave.md",
+            "lines": "173-177",
+            "desc": "sessão de conversa em memória e por processo, uma réplica, \"no dia de duas réplicas … entra nesta mesma classe\" — uso: RF-12; as decisões 2 a 4 do mesmo ADR sustentam RF-54 e RF-56",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-19",
+            "path": "apps/api/tests/aplicacao/test_governanca_de_capacidades.py",
+            "rel": "apps/api/tests/aplicacao/test_governanca_de_capacidades.py",
+            "lines": "319",
+            "desc": "`str(arquivo.relative_to(RAIZ))`, que no Windows produz `\\` — uso: RF-49",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-20",
+            "path": "apps/api/src/toc_api/http/arranque.py",
+            "rel": "apps/api/src/toc_api/http/arranque.py",
+            "lines": "32",
+            "desc": "`CODIGO_DE_SAIDA_DA_RECUSA = 78` (EX_CONFIG) — uso: RF-13, RF-49",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-21",
+            "path": "scripts/check-manifesto.sh",
+            "rel": "scripts/check-manifesto.sh",
+            "lines": "24",
+            "desc": "o schema normativo é lido do clone irmão `protocolos/`, e o portão sai 2 sem ele — uso: RF-04",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-22",
+            "path": "docs/adr/0006-base-sintetica-desde-o-dia-1.md",
+            "rel": "docs/adr/0006-base-sintetica-desde-o-dia-1.md",
+            "lines": "100-101",
+            "desc": "a política de dado real em produção é \"matéria das specs de M8 e M7\", fora do ADR — uso: L-09",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-23",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`protocolos/padrao/schemas/federacao-introspeccao.schema.json` em `04eca6d4` — o `oneOf` de três formas fechadas do qual a quarta forma é desvio — uso: RF-30, itens APH",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-24",
+            "path": "apps/api/src/toc_api/dominio/federacao/principal.py",
+            "rel": "apps/api/src/toc_api/dominio/federacao/principal.py",
+            "lines": "171",
+            "desc": "a recusa de `role` só quando a resposta traz `app_id` — uso: RF-31",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-25",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`docs/governance/operating-model.md:177-183` e `:200-202`, `docs/governance/artifacts.md:71` e `docs/governance/principles.md:29-30` — o bloco de reversibilidade da raia infra, os gates indelegáveis, o `TAIL:gate` humano e o Accountable humano \"pela política, pelos gates e pelos critérios — não por cada item\" — uso: Raia, RF-42",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-26",
+            "path": "docs/roadmap.md",
+            "rel": "docs/roadmap.md",
+            "lines": "133-141",
+            "desc": "o ciclo 002 não executado, \"decisão, não atraso\" — uso: o `n/a` do 002 no ciclo da Cauda",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-27",
+            "path": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md",
+            "rel": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md",
+            "lines": "",
+            "desc": "os vereditos por ciclo, as ressalvas dos aprovados, a escolha do dono pelo caminho (b) e a lista \"O que (b) exige para não ser só cosmético\" — uso: frente 9, RF-62..RF-76",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-28",
+            "path": "apps/api/src/toc_api/http/app.py",
+            "rel": "apps/api/src/toc_api/http/app.py",
+            "lines": "136-164",
+            "desc": "os onze roteadores montados sem condição nenhuma; e `apps/api/src/toc_api/http/roteadores/projetos.py:1` — \"Projetos, nós e arestas — a superfície HTTP do M1 (spec 004)\" — uso: RF-62, RF-63, RF-66",
+            "seal": "🟢",
+            "internal": true
+          },
+          {
+            "tag": "F-29",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/dominio/federacao/catalogo.py:310-888` (as 20 ações), `apps/api/src/toc_api/infra/federacao/executor.py:104-204` (os casos de uso da ARA, do M4 e do M6 instanciados sempre que há adaptador, e o despacho das 20) e `apps/api/src/toc_api/infra/federacao/composicao.py:125-152` (o mesmo adaptador servindo as portas de todas as ferramentas, e `CATALOGO_TOC` usado direto) — uso: RF-",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-30",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/aplicacao/nuvem.py:206` e `apps/web/src/api/cliente.ts:404` — a derivação da nuvem lê a ARA, e a interface a chama — uso: RF-66, RI-05",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-31",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/http/roteadores/portabilidade.py:52-79`, `apps/api/src/toc_api/aplicacao/portabilidade.py:241`, `apps/api/src/toc_api/dominio/exportacao.py:937` e `apps/api/src/toc_api/dominio/snt.py:1070-1124` — o único caminho da importação da S&T, com `pai` convertido por `int()` e indexado sem conferir faixa nem ciclo; o roteador da S&T só exporta (`apps/api/src/toc_api/http/roteadores/s",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-32",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/http/aph.py:396-404`, `apps/api/src/toc_api/aplicacao/federacao/acoes.py:450-464` e `:198-241`, `apps/api/src/toc_api/infra/federacao/executor.py:215-225`, `apps/api/src/toc_api/dominio/federacao/proposta.py:364-368`, `apps/api/src/toc_api/dominio/federacao/principal.py:137-175` e `apps/api/src/toc_api/dominio/nuvem.py:951-958` — as seis ressalvas corrigidas, cada uma no pont",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-33",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/api/src/toc_api/dominio/snt.py:1107` e `apps/api/src/toc_api/dominio/nuvem.py:946` — a S&T importada é um `Projeto` do núcleo, e a aplicação da geração exige o projeto ativo pelo núcleo: o subconjunto usa o 004 como biblioteca — uso: RF-75, RN-04",
+            "seal": "🟢",
+            "internal": false
+          },
+          {
+            "tag": "F-34",
+            "path": "",
+            "rel": "",
+            "lines": "",
+            "desc": "`apps/web/src/api/cliente.ts:386` e `:389-392` — a interface manda `contexto_hash` na criação, quando o tem, e só `aprovado` na decisão — uso: RF-71, L-16",
+            "seal": "🟢",
+            "internal": false
+          }
+        ],
+        "chain": [
+          {
+            "label": "spec.md",
+            "href": "specs/013-embarque-no-ghdaru/spec.md",
+            "state": "ok"
+          },
+          {
+            "label": "plan.md",
+            "href": "specs/013-embarque-no-ghdaru/plan.md",
+            "state": "ok"
+          },
+          {
+            "label": "tasks.md",
+            "href": "specs/013-embarque-no-ghdaru/tasks.md",
+            "state": "ok"
+          },
+          {
+            "label": "data-model.md",
+            "href": "specs/013-embarque-no-ghdaru/data-model.md",
+            "state": "ok"
+          },
+          {
+            "label": "checklist.md",
+            "href": "specs/013-embarque-no-ghdaru/checklist.md",
+            "state": "ok"
+          },
+          {
+            "label": "contracts/borda-de-acao-federada.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/borda-de-acao-federada.md",
+            "state": "ok"
+          },
+          {
+            "label": "contracts/descritores-de-deploy.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/descritores-de-deploy.md",
+            "state": "ok"
+          },
+          {
+            "label": "contracts/manifesto-de-admissao.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/manifesto-de-admissao.md",
+            "state": "ok"
+          },
+          {
+            "label": "contracts/troca-da-credencial-de-acao.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/troca-da-credencial-de-acao.md",
+            "state": "ok"
+          },
+          {
+            "label": "revisao-dos-ciclos-003-012.md",
+            "href": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md",
+            "state": "ok"
+          },
+          {
+            "label": "qa-report.md",
+            "href": "specs/013-embarque-no-ghdaru/qa-report.md",
+            "state": "pending"
+          },
+          {
+            "label": "código do ciclo 013",
+            "href": "",
+            "state": "todo"
+          }
+        ],
+        "lacunas": [
+          {
+            "id": "L-01",
+            "d": "O número de testes pulados sem banco (\"176\") veio do pedido de abertura do ciclo, não de execução nossa. Assunção: o T0 do `tasks.md` o mede no Windows e na CI Linux e cola as duas saídas (R1). Risco baixo: o RF-02 vale qualquer que seja o número."
+          },
+          {
+            "id": "L-02",
+            "d": "A credencial de ação está em `dev` no hospedeiro, não em `main`. O ADR 0043 está \"Proposto (ciclo 090)\", e o merge do 090 foi para `dev`. Assunção: a TOC implementa contra o contrato do 090, e a operação pelo chat em produção espera a promoção do 090 lá. Risco alto para o objetivo \"operável pelo chat\", que não depende só de nós."
+          },
+          {
+            "id": "L-03",
+            "d": "Telas divergentes (F-16: 17 × 16 × 12). Decidido pelo painel: o serviço é a fonte única, `toc.nuvem` entra nele, e as `toc.snt_*` só entram no manifesto com a promoção dos ciclos delas. Emendado pelo ADR 0022: as `toc.snt_*` entram pela decisão do dono, condicionadas ao `gate-merge-013`, e a lista de exclusão passa a ser derivada da superfície. Se a interface tiver tela que o serviço não declara, o plan decide se ela entra no serviço ou sai da interface. Risco médio: mudar o manifesto é mudar o que o admin aprova."
+          },
+          {
+            "id": "L-04",
+            "d": "O hospedeiro está fora do ar desde 2026-12-02 (ADR 0042, Consequências). Nada deste ciclo depende do hospedeiro publicado; o aceite em produção, no ciclo infra posterior, depende. Risco médio."
+          },
+          {
+            "id": "L-05",
+            "d": "`vercel.app` é sufixo público na PSL, então `ghdaru-toc.vercel.app` tem eTLD+1 próprio e distinto de `ghdaru.com.br`. A Prioridades foi admitida assim (`ghdaru-prioridades.vercel.app`, runbook do hospedeiro). Assunção a verificar no plan contra a lista em uso. Risco baixo."
+          },
+          {
+            "id": "L-06",
+            "d": "XFO: `ALLOW-FROM` é obsoleto, e `DENY`/`SAMEORIGIN` recusariam o embarque. Decisão desta spec pela R3, mantida no gate: omitir XFO e deixar a CSP como a única política de moldura. Risco baixo: navegador sem suporte a `frame-ancestors` fica sem proteção de moldura, e é o mesmo cenário em que ele não tem `postMessage` com origem verificada."
+          },
+          {
+            "id": "L-07",
+            "d": "A URL de embarque mora hoje sob `/toc/` (`/toc/embarcado`, F-15), e a reescrita do RF-58 reserva `/toc/` para a API. Assunção: a URL de embarque muda de caminho junto com o manifesto parametrizado. A mudança é da interface e do manifesto, não do hospedeiro. O plan confere que nenhuma rota da SPA dependa de `/toc/`. Risco médio: é a peça da qual depende a tela embarcada."
+          },
+          {
+            "id": "L-08",
+            "d": "O validador do hospedeiro (`validate_manifest`) não roda na CI. Assunção: a CI roda o schema normativo e a nossa checagem de namespace, e a execução contra o validador do hospedeiro é evidência local colada no `qa-report.md` com o commit do `ghdaru` lido, como a mensagem 003 fez. Pôr o `ghdaru` na CI exigiria segredo de leitura do dono. Risco baixo."
+          },
+          {
+            "id": "L-09",
+            "d": "Produção receberá texto real de usuários (ADR 0042, Consequências), e o ADR 0006 deixa essa política de fora (F-22). Assunção: este ciclo não a decide nem a implementa. O `checklist.md` registra como condição do aceite em produção o backup do Neon antes da migração e o ensaio de restauração existente (`scripts/ensaio-de-restauracao.sh`). Risco médio."
+          },
+          {
+            "id": "L-10",
+            "d": "Uma réplica e um worker dos dois lados. A dupla execução no hospedeiro e a sessão de conversa aqui dependem disso (F-09, F-18). Assunção: o RF-12 fixa a réplica, e qualquer escala é ciclo novo. Risco baixo enquanto o RF-12 valer."
+          },
+          {
+            "id": "L-11",
+            "d": "`GHDaru/protocolos` pode exigir credencial para checkout na CI. Assunção: o repositório é legível pela CI. Se não for, o segredo de leitura é do dono e a CI fica vermelha até ele existir: nunca pulada (RF-04). Risco médio."
+          },
+          {
+            "id": "L-12",
+            "d": "A sessão do embarque continua aceita como portador na borda (o caminho de hoje). Assunção: mudar o mínimo. A borda passa a reconhecer `ghda_` pelo prefixo e não deixa de reconhecer o que já reconhecia, sempre com `awaiting_approval` (RF-39). Restringir a borda só à `ghda_` seria outra decisão, com ADR. Risco baixo: quem tem a sessão já alcança `/toc/propostas`."
+          },
+          {
+            "id": "L-13",
+            "d": "A `ghda_` não amarra os parâmetros. Um hospedeiro comprometido poderia mandar parâmetros diferentes dos que a pessoa confirmou, sob uma credencial válida para aquela ação. Mitigação neste ciclo: o traço registra os parâmetros executados ou o hash deles (RF-55), e a mensagem ao `ghdaru` sugere o hash na troca. Risco médio, declarado como residual no ADR do gate duplo."
+          },
+          {
+            "id": "L-14",
+            "d": "O domínio direto do Railway é público. Quem o descobre chama a borda sem passar pela Vercel. Assunção: a borda não confia em nada que só a reescrita daria, salvo o cabeçalho de IP confiável, aceito só pela reescrita (RNF-03). O que protege o domínio direto é a autenticação da borda (troca da `ghda_`, sessão do embarque). Risco médio, declarado no contrato de deploy."
+          },
+          {
+            "id": "L-15",
+            "d": "O subconjunto usa o núcleo do ciclo 004, reprovado, como biblioteca (F-33). Excluir o roteador do 004 não exclui o código dele, e a revisão não disse se o 403 sem traço, o isolamento só por inquilino e os eventos não persistidos ficam restritos aos módulos reprovados. Assunção: o RF-75 mede cada um contra o caminho da NC e da S&T antes do `gate-merge-013`. Risco médio: um achado que atravesse vira correção ou risco aceito, e pode pesar no apetite."
+          },
+          {
+            "id": "L-16",
+            "d": "A interface pode criar proposta com `context_hash` e decidir sem ele (F-34). Se criar, a correção do RF-71 invalida toda decisão feita pela interface até ela mandar o hash. Assunção: a tarefa da correção mede primeiro, e a interface passa a mandar o hash no mesmo PR. Risco médio: sem a parte da interface, o RF-71 quebra o caminho do ADR 0009."
+          }
+        ]
       }
     ],
     "callout": "<b>Barra:</b> rastreabilidade medida contra a matriz do site de produto do <b>PROJETO_ECS</b> — cada requisito com identificador, texto, selo, fonte <i>backward</i> (F-NN com <code>arquivo:linha</code>) e cadeia <i>forward</i> navegável até o artefato que existe hoje."
@@ -18204,6 +20650,68 @@
         ],
         "modules": [],
         "cls": ""
+      },
+      {
+        "num": "013",
+        "title": "Embarque no GHDARU App",
+        "desc": "CI Linux, identidade que falha fechada, descritores de deploy, manifesto real, troca da credencial de ação, gate duplo pela opção A, ADR 0017",
+        "raia": "infra",
+        "portoes": [],
+        "entrada": [],
+        "state": "planejado",
+        "specDir": "013-embarque-no-ghdaru",
+        "specPath": "specs/013-embarque-no-ghdaru/spec.md",
+        "rf": 70,
+        "ri": 5,
+        "rnf": 8,
+        "artifacts": [
+          {
+            "text": "spec.md",
+            "href": "specs/013-embarque-no-ghdaru/spec.md"
+          },
+          {
+            "text": "checklist.md",
+            "href": "specs/013-embarque-no-ghdaru/checklist.md"
+          },
+          {
+            "text": "data-model.md",
+            "href": "specs/013-embarque-no-ghdaru/data-model.md"
+          },
+          {
+            "text": "plan.md",
+            "href": "specs/013-embarque-no-ghdaru/plan.md"
+          },
+          {
+            "text": "qa-report.md",
+            "href": "specs/013-embarque-no-ghdaru/qa-report.md"
+          },
+          {
+            "text": "revisao-dos-ciclos-003-012.md",
+            "href": "specs/013-embarque-no-ghdaru/revisao-dos-ciclos-003-012.md"
+          },
+          {
+            "text": "tasks.md",
+            "href": "specs/013-embarque-no-ghdaru/tasks.md"
+          },
+          {
+            "text": "contracts/borda-de-acao-federada.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/borda-de-acao-federada.md"
+          },
+          {
+            "text": "contracts/descritores-de-deploy.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/descritores-de-deploy.md"
+          },
+          {
+            "text": "contracts/manifesto-de-admissao.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/manifesto-de-admissao.md"
+          },
+          {
+            "text": "contracts/troca-da-credencial-de-acao.md",
+            "href": "specs/013-embarque-no-ghdaru/contracts/troca-da-credencial-de-acao.md"
+          }
+        ],
+        "modules": [],
+        "cls": "infra"
       }
     ],
     "dependencies": [
@@ -18310,54 +20818,54 @@
   },
   "codebase": {
     "producao": {
-      "arquivos": 181,
-      "linhas": 49548,
-      "api_arquivos": 106,
-      "api_linhas": 34811,
-      "web_arquivos": 75,
-      "web_linhas": 14737
+      "arquivos": 193,
+      "linhas": 51760,
+      "api_arquivos": 115,
+      "api_linhas": 36756,
+      "web_arquivos": 78,
+      "web_linhas": 15004
     },
     "testes": {
-      "arquivos": 133,
-      "apoio": 21,
-      "linhas": 38231,
-      "casos": 1571
+      "arquivos": 172,
+      "apoio": 24,
+      "linhas": 43339,
+      "casos": 1773
     },
     "camadas_api": [
       {
         "nome": "domínio",
         "papel": "puro: entidades, regras e portas",
         "prefixo": "apps/api/src/toc_api/dominio/",
-        "arquivos": 38,
-        "linhas": 16409
+        "arquivos": 42,
+        "linhas": 17138
       },
       {
         "nome": "aplicação",
         "papel": "puro: casos de uso e política",
         "prefixo": "apps/api/src/toc_api/aplicacao/",
-        "arquivos": 17,
-        "linhas": 4792
+        "arquivos": 19,
+        "linhas": 5170
       },
       {
         "nome": "infraestrutura",
         "papel": "adaptadores: SQLAlchemy, OTel, identidade",
         "prefixo": "apps/api/src/toc_api/infra/",
-        "arquivos": 23,
-        "linhas": 5550
+        "arquivos": 24,
+        "linhas": 5862
       },
       {
         "nome": "HTTP",
         "papel": "roteadores FastAPI, wire APH, composição",
         "prefixo": "apps/api/src/toc_api/http/",
         "arquivos": 17,
-        "linhas": 6440
+        "linhas": 6741
       },
       {
         "nome": "migrações",
         "papel": "Alembic — nunca `create_all`",
         "prefixo": "apps/api/src/toc_api/alembic/",
-        "arquivos": 10,
-        "linhas": 1612
+        "arquivos": 11,
+        "linhas": 1696
       }
     ],
     "camadas_web": [
@@ -18365,8 +20873,8 @@
         "nome": "telas",
         "papel": "uma tela por ferramenta + registro compartilhado",
         "prefixo": "apps/web/src/telas/",
-        "arquivos": 12,
-        "linhas": 3705
+        "arquivos": 13,
+        "linhas": 3805
       },
       {
         "nome": "componentes",
@@ -18401,7 +20909,7 @@
         "papel": "cliente do serviço e envelope de erro",
         "prefixo": "apps/web/src/api/",
         "arquivos": 2,
-        "linhas": 1092
+        "linhas": 1104
       }
     ],
     "suites": [
@@ -18409,10 +20917,10 @@
         "nome": "domínio",
         "papel": "sem banco e sem rede",
         "prefixo": "apps/api/tests/dominio/",
-        "arquivos": 34,
+        "arquivos": 35,
         "apoio": 6,
-        "casos": 499,
-        "linhas": 9883
+        "casos": 503,
+        "linhas": 9977
       },
       {
         "nome": "aplicação",
@@ -18421,43 +20929,43 @@
         "arquivos": 12,
         "apoio": 6,
         "casos": 133,
-        "linhas": 3733
+        "linhas": 3736
       },
       {
         "nome": "federação",
         "papel": "fronteira APH: catálogo, FSM, wire, snapshot",
         "prefixo": "apps/api/tests/federacao/",
-        "arquivos": 19,
-        "apoio": 2,
-        "casos": 257,
-        "linhas": 5839
+        "arquivos": 45,
+        "apoio": 5,
+        "casos": 408,
+        "linhas": 9651
       },
       {
         "nome": "contrato",
         "papel": "portas, schemas e cadeia de migrações",
         "prefixo": "apps/api/tests/contrato/",
-        "arquivos": 18,
+        "arquivos": 21,
         "apoio": 2,
-        "casos": 219,
-        "linhas": 5256
+        "casos": 237,
+        "linhas": 5667
       },
       {
         "nome": "integração",
         "papel": "contra o PostgreSQL real",
         "prefixo": "apps/api/tests/integracao/",
-        "arquivos": 22,
+        "arquivos": 27,
         "apoio": 2,
-        "casos": 138,
-        "linhas": 7314
+        "casos": 147,
+        "linhas": 7740
       },
       {
         "nome": "interface (vitest)",
         "papel": "React Testing Library, jsdom",
         "prefixo": "apps/web/src/",
-        "arquivos": 27,
+        "arquivos": 30,
         "apoio": 1,
-        "casos": 304,
-        "linhas": 5882
+        "casos": 320,
+        "linhas": 6197
       },
       {
         "nome": "canal (node:test)",
@@ -18471,9 +20979,9 @@
     ],
     "modulos": {
       "M8": {
-        "arquivos": 41,
-        "linhas": 12151,
-        "api": 25,
+        "arquivos": 42,
+        "linhas": 12491,
+        "api": 26,
         "web": 16,
         "caminhos": [
           "apps/api/src/toc_api/alembic/env.py",
@@ -18486,6 +20994,7 @@
           "apps/api/src/toc_api/alembic/versions/0007_dedup_real_da_chave_de_idempotencia.py",
           "apps/api/src/toc_api/alembic/versions/0008_m6_focalizacao.py",
           "apps/api/src/toc_api/alembic/versions/0009_m5_estrategia_e_taticas.py",
+          "apps/api/src/toc_api/alembic/versions/0010_decisao_humana_e_hash_no_traco.py",
           "apps/api/src/toc_api/http/app.py",
           "apps/api/src/toc_api/http/arranque.py",
           "apps/api/src/toc_api/http/dependencias.py",
@@ -18572,7 +21081,7 @@
       },
       "M1": {
         "arquivos": 29,
-        "linhas": 7034,
+        "linhas": 7075,
         "api": 16,
         "web": 13,
         "caminhos": [
@@ -18608,25 +21117,31 @@
         ]
       },
       "M7": {
-        "arquivos": 38,
-        "linhas": 8676,
-        "api": 29,
+        "arquivos": 45,
+        "linhas": 10099,
+        "api": 36,
         "web": 9,
         "caminhos": [
           "apps/api/src/toc_api/aplicacao/federacao/__init__.py",
           "apps/api/src/toc_api/aplicacao/federacao/acoes.py",
           "apps/api/src/toc_api/aplicacao/federacao/catalogo.py",
+          "apps/api/src/toc_api/aplicacao/federacao/consultar_traco.py",
           "apps/api/src/toc_api/aplicacao/federacao/identidade.py",
+          "apps/api/src/toc_api/aplicacao/federacao/troca.py",
           "apps/api/src/toc_api/aplicacao/governanca.py",
           "apps/api/src/toc_api/aplicacao/politica.py",
           "apps/api/src/toc_api/dominio/federacao/__init__.py",
           "apps/api/src/toc_api/dominio/federacao/admissao.py",
+          "apps/api/src/toc_api/dominio/federacao/ambiente.py",
           "apps/api/src/toc_api/dominio/federacao/catalogo.py",
+          "apps/api/src/toc_api/dominio/federacao/decisao.py",
           "apps/api/src/toc_api/dominio/federacao/esquema.py",
+          "apps/api/src/toc_api/dominio/federacao/manifesto.py",
           "apps/api/src/toc_api/dominio/federacao/portas.py",
           "apps/api/src/toc_api/dominio/federacao/principal.py",
           "apps/api/src/toc_api/dominio/federacao/proposta.py",
           "apps/api/src/toc_api/dominio/federacao/snapshot.py",
+          "apps/api/src/toc_api/dominio/federacao/superficie.py",
           "apps/api/src/toc_api/dominio/federacao/telas.py",
           "apps/api/src/toc_api/dominio/federacao/traco.py",
           "apps/api/src/toc_api/dominio/federacao/wire.py",
@@ -18634,6 +21149,7 @@
           "apps/api/src/toc_api/http/roteadores/propostas.py",
           "apps/api/src/toc_api/infra/federacao/__init__.py",
           "apps/api/src/toc_api/infra/federacao/composicao.py",
+          "apps/api/src/toc_api/infra/federacao/estimador.py",
           "apps/api/src/toc_api/infra/federacao/executor.py",
           "apps/api/src/toc_api/infra/federacao/introspeccao.py",
           "apps/api/src/toc_api/infra/federacao/limitador.py",
@@ -18672,7 +21188,7 @@
       },
       "M3": {
         "arquivos": 12,
-        "linhas": 4002,
+        "linhas": 4059,
         "api": 6,
         "web": 6,
         "caminhos": [
@@ -18708,12 +21224,16 @@
       }
     },
     "nao_atribuidos": [
+      "apps/api/ferramentas/produzir_manifesto.py",
       "apps/api/src/toc_api/__init__.py",
       "apps/api/src/toc_api/aplicacao/__init__.py",
       "apps/api/src/toc_api/dominio/__init__.py",
       "apps/api/src/toc_api/http/__init__.py",
       "apps/api/src/toc_api/http/roteadores/__init__.py",
       "apps/api/src/toc_api/infra/__init__.py",
+      "apps/web/scripts/conferir-moldura.mjs",
+      "apps/web/scripts/gerar-vercel-json.mjs",
+      "apps/web/src/telas/superficie.ts",
       "apps/web/src/vite-env.d.ts",
       "apps/web/vite.config.ts",
       "apps/web/vitest.setup.ts"
@@ -19310,12 +21830,12 @@
         "arquivo": "apps/api/src/toc_api/http/roteadores/projetos.py"
       },
       {
-        "metodo": "DELETE",
-        "caminho": "/toc/projetos/{projeto_id}",
+        "metodo": "GET",
+        "caminho": "/toc/projetos/{projeto_id:uuid}",
         "arquivo": "apps/api/src/toc_api/http/roteadores/projetos.py"
       },
       {
-        "metodo": "GET",
+        "metodo": "DELETE",
         "caminho": "/toc/projetos/{projeto_id}",
         "arquivo": "apps/api/src/toc_api/http/roteadores/projetos.py"
       },
@@ -19501,6 +22021,12 @@
         "nome": "0009_m5_estrategia_e_taticas",
         "anterior": "0008",
         "path": "apps/api/src/toc_api/alembic/versions/0009_m5_estrategia_e_taticas.py"
+      },
+      {
+        "id": "0010",
+        "nome": "0010_decisao_humana_e_hash_no_traco",
+        "anterior": "0009",
+        "path": "apps/api/src/toc_api/alembic/versions/0010_decisao_humana_e_hash_no_traco.py"
       }
     ],
     "tabelas": 36,

@@ -5,6 +5,51 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
 
+### Adição — o embarque no GHDARU App pelo subconjunto sólido (spec 013, ciclo 013, 2026-12-05)
+
+Raia infra no ciclo inteiro. A evidência, comando a comando, está em
+[`specs/013-embarque-no-ghdaru/qa-report.md`](specs/013-embarque-no-ghdaru/qa-report.md);
+nada aqui foi para produção — deploy, migração e admissão são do dono.
+
+- **Superfície de produção** (ADR 0022): uma lista declarada de módulos — embarcados
+  `federacao`, `projetos_leitura`, `nuvem` e `snt`; excluídos os dos ciclos reprovados — de
+  onde saem as rotas montadas, o catálogo (5 ações, 2 de leitura), o despacho, o manifesto
+  (7 telas) e o que a interface oferece. Rota de módulo excluído responde 404; a interface de
+  produção não navega para eles nem oferece criar ARA/genérico ou excluir (RI-05).
+- **Credencial de ação do hospedeiro** (`ghda_`, ADRs 0018 e 0019): trocada pela
+  introspecção antes de agir, com `action_id` e `app_id` conferidos; a confirmação no
+  hospedeiro vira a decisão humana da proposta, com decisor e via no agregado e no traço
+  (com o SHA-256 dos parâmetros); 403 na borda para ação existente sem capability.
+- **Descritores de deploy** (ADR 0020): `apps/api/Dockerfile`, `railway.json` e o
+  `vercel.json` gerado de `deploy/producao.json`; manifesto gerado do registro do serviço
+  (ADR 0021). **CI** nova (`.github/workflows/ci.yml`): serviço no PostgreSQL real, interface,
+  imagem e portões.
+- **Correções de ressalvas** dos ciclos 003, 006 e 007: traço por capability, hash de
+  contexto omitido falha fechado, `app_id` do grant conferido, proposta não fica presa em
+  `executing`, reconfirmar não duplica o traço, gerar a nuvem preserva texto humano.
+
+### Corrigido — o que o primeiro push da CI do 013 expôs (2026-12-05)
+
+- A imagem caía com `ModuleNotFoundError: No module named 'httpx'` em vez de recusar com 78:
+  `httpx`, importado em `apps/api/src/toc_api/infra/federacao/introspeccao.py`, estava só no
+  grupo `dev`. Guarda nova: todo import de terceiro do serviço tem de estar no fecho de
+  produção do `uv.lock`.
+- Dois passos da CI (segredo no bundle; varredura da imagem) caíam justo no caso limpo: o
+  `grep` sem achado sai 1, e com `pipefail` e `-e` o passo morria. Aceita-se só o status 1;
+  as sabotagens continuam mordendo.
+- A varredura da imagem, destravada, achou uma docstring com forma de cadeia de conexão com
+  senha; o exemplo foi reescrito, e uma guarda local roda as mesmas expressões.
+- O gerador do site (`tools/product-site/generate.py`, adaptação 19) gravava caminhos com `\`
+  e ordenava arquivos sem caixa no Windows.
+
+### Documentação — registros do 013
+
+Mensagens 008 a 010 (P1): ao `ghdaru`, o hash dos parâmetros na troca e o embarque pelo
+subconjunto (divergência com a decisão 6 do ADR 0042 de lá, pede resposta antes da
+admissão); ao `protocolos`, a leitura do §B.7.3. A tabela "Termos da fronteira" em
+`docs/produto/visao.md` §5; a matriz APH re-verificada (APH-3.1 atendido; 47 atendidos);
+o site de produto regerado (13 specs, 22 ADRs).
+
 ### Corrigido — a Árvore da Realidade Atual era o único agregado de ferramenta fora da trava otimista (2026-09-07)
 
 Achado por crítico hostil, com medida que não deixa dúvida:
