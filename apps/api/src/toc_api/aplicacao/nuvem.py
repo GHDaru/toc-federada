@@ -467,6 +467,9 @@ class AplicarGeracaoDeNuvem(_SobreNuvem):
         span.atributo("toc.proposta_id", self._proposta_id)
         span.atributo("toc.premissas_aplicadas", resultado.premissas)
         span.atributo("toc.injecoes_aplicadas", resultado.injecoes)
+        # D-24: quanto do texto humano a geração preservou (contagem, nunca o texto).
+        span.atributo("toc.entidades_preservadas", resultado.entidades_preservadas)
+        span.atributo("toc.racional_preservado", resultado.racional_preservado)
 
 
 # -- apoio ------------------------------------------------------------------------------

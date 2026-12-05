@@ -932,7 +932,7 @@ class NuvemDeConflito:
 
     def aplicar_geracao(
         self, resultado: "ResultadoDeGeracao", *, em: datetime, proposta_id: str
-    ) -> GeracaoAplicada:
+    ) -> "AplicacaoDaGeracao":
         """Aplica um resultado JÁ validado, de uma vez, marcando a origem (RF-25).
 
         O agregado **não** valida o esquema: quem valida é `ResultadoDeGeracao`, antes de
@@ -948,11 +948,21 @@ class NuvemDeConflito:
             raise MutacaoRecusada(
                 "aplicar_geracao: sem proposta_id não há origem para declarar (RF-25)"
             )
+        # D-24 (spec 013, RF-73): a geração preenche só o que ainda está vazio — a entidade
+        # com o texto de exemplo neutro e o racional em branco. O que uma pessoa escreveu
+        # fica byte a byte: aceitar uma sugestão de nuvem não pode apagar o dilema do grupo.
+        aplicadas = preservadas = 0
         for papel, texto in resultado.entidades.items():
+            papel = PapelDaEntidade(papel)
+            if self.texto(papel) != TEXTO_DE_EXEMPLO[papel]:
+                preservadas += 1
+                continue
             self.editar_entidade(
                 papel, texto, em=em, origem=ORIGEM_DE_GERACAO, proposta_id=proposta_id
             )
-        if resultado.racional:
+            aplicadas += 1
+        racional_preservado = bool(resultado.racional) and bool(self.racional.strip())
+        if resultado.racional and not racional_preservado:
             self.editar_racional(
                 resultado.racional, em=em, origem=ORIGEM_DE_GERACAO, proposta_id=proposta_id
             )
@@ -982,12 +992,16 @@ class NuvemDeConflito:
             dono=self.projeto.dono,
             instante=em,
             proposta_id=proposta_id,
-            entidades=len(resultado.entidades),
+            entidades=aplicadas,
             premissas=premissas,
             injecoes=injecoes,
         )
         self.projeto.eventos = self.projeto.eventos + (evento,)
-        return evento
+        return AplicacaoDaGeracao(
+            evento=evento,
+            entidades_preservadas=preservadas,
+            racional_preservado=racional_preservado,
+        )
 
     # -- internos ------------------------------------------------------------------
 
@@ -1000,6 +1014,42 @@ class NuvemDeConflito:
                 **carga,
             ),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class AplicacaoDaGeracao:
+    """O que a aplicação da geração fez: o evento (o que escreveu) e o que preservou (D-24).
+
+    `entidades`, `premissas` e `injecoes` são as do evento — o que foi ESCRITO —, para quem
+    já lia o evento continuar lendo o mesmo; os preservados são o acréscimo do ciclo 013.
+    """
+
+    evento: GeracaoAplicada
+    entidades_preservadas: int
+    racional_preservado: bool
+
+    @property
+    def entidades(self) -> int:
+        return self.evento.entidades
+
+    @property
+    def premissas(self) -> int:
+        return self.evento.premissas
+
+    @property
+    def injecoes(self) -> int:
+        return self.evento.injecoes
+
+    @property
+    def preservados(self) -> str:
+        """A frase do desfecho: "1 entidade e o racional preservados", ou "nada preservado"."""
+        partes = []
+        if self.entidades_preservadas:
+            n = self.entidades_preservadas
+            partes.append(f"{n} entidade{'s' if n > 1 else ''}")
+        if self.racional_preservado:
+            partes.append("o racional")
+        return f"{' e '.join(partes)} preservados" if partes else "nada preservado"
 
 
 # --------------------------------------------------------------------------------------
