@@ -14,6 +14,8 @@ Duas coisas aqui, e as duas são "o portão olha para o que promete olhar" (regr
 """
 from __future__ import annotations
 
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -58,6 +60,16 @@ from .fakes import (
 )
 
 RAIZ_DO_REPO = Path(__file__).resolve().parents[4]
+
+
+def _portao(nome: str) -> list[str]:
+    """O portão chamado pelo `bash`, e não como executável (T-30, spec 013).
+
+    No Linux é o mesmo que o shebang (`#!/usr/bin/env bash`); no Windows um `.sh` não é
+    executável (`OSError: [WinError 193]`). `shutil.which` segue o `PATH` (o `bash` do Git
+    Bash), e não a ordem de busca do Windows, que acharia antes o `bash.exe` do WSL.
+    """
+    return [shutil.which("bash") or "bash", (RAIZ_DO_REPO / "scripts" / nome).as_posix()]
 
 CONFORMIDADES = [
     (PortaDeIntrospeccao, IntrospeccaoFalsa()),
@@ -183,7 +195,7 @@ def test_toda_porta_da_federacao_tem_ao_menos_dois_conformantes() -> None:
 def test_o_portao_do_manifesto_roda_e_repele_as_sabotagens() -> None:
     """DoD 11 da spec 006, dentro da suíte — e com a saída do portão colada na falha."""
     executado = subprocess.run(
-        [str(RAIZ_DO_REPO / "scripts/check-manifesto.sh")],
+        _portao("check-manifesto.sh"),
         capture_output=True,
         text=True,
         timeout=120,
@@ -197,7 +209,7 @@ def test_o_portao_do_manifesto_roda_e_repele_as_sabotagens() -> None:
 
 def test_o_portao_da_politica_recusa_a_sabotagem_no_codigo_de_producao() -> None:
     executado = subprocess.run(
-        [str(RAIZ_DO_REPO / "scripts/check-politica.sh")],
+        _portao("check-politica.sh"),
         capture_output=True,
         text=True,
         timeout=120,
@@ -209,11 +221,13 @@ def test_o_portao_da_politica_recusa_a_sabotagem_no_codigo_de_producao() -> None
 def test_o_portao_do_canal_roda_os_testes_do_ghd() -> None:
     """O canal é JavaScript e não entra no pytest — mas o portão dele, sim."""
     executado = subprocess.run(
-        [str(RAIZ_DO_REPO / "scripts/check-canal.sh")],
+        _portao("check-canal.sh"),
         capture_output=True,
         text=True,
         timeout=180,
     )
 
     assert executado.returncode == 0, executado.stdout + executado.stderr
-    assert "# fail 0" in executado.stdout
+    # `# fail 0` no relator TAP (padrão do Node 22, o da CI, com a saída capturada) e
+    # `ℹ fail 0` no relator spec (padrão do Node 23 em diante) — T-30, spec 013.
+    assert re.search(r"^(#|ℹ) fail 0$", executado.stdout, re.MULTILINE), executado.stdout

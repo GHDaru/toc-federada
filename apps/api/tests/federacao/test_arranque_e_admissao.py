@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,23 @@ RAIZ_DO_SERVICO = Path(__file__).resolve().parents[2]
 #: (condição A6 do `gate-plan-013`); os de subprocesso, não, porque medem o processo de
 #: produção, que não lê o ambiente para admitir.
 TESTE = {"TOC_AMBIENTE": "teste"}
+
+
+def _ambiente_do_filho(**ambiente: str) -> dict[str, str]:
+    """O ambiente mínimo do processo filho, o mesmo no Linux e no Windows (T-30, spec 013).
+
+    No Windows o interpretador não inicia sem `SYSTEMROOT` (no Linux a variável não existe),
+    e o log de recusa tem acento: sem `PYTHONIOENCODING=utf-8` o filho escreve na página de
+    código do console e a leitura em UTF-8 do pai perde o `stderr` inteiro (medido: `None`).
+    """
+    env = {
+        "PATH": "/usr/bin:/bin",
+        "PYTHONPATH": str(RAIZ_DO_SERVICO / "src"),
+        "PYTHONIOENCODING": "utf-8",
+    }
+    if "SYSTEMROOT" in os.environ:
+        env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+    return {**env, **ambiente}
 
 
 def test_ambiente_completo_deixa_subir_e_registra_o_que_admitiu() -> None:
@@ -77,11 +95,7 @@ def test_o_processo_de_verdade_morre_sem_abrir_porta() -> None:
     executado = subprocess.run(
         [sys.executable, "-m", "toc_api.http.arranque"],
         cwd=RAIZ_DO_SERVICO,
-        env={
-            "PATH": "/usr/bin:/bin",
-            "PYTHONPATH": str(RAIZ_DO_SERVICO / "src"),
-            **{k: v for k, v in AMBIENTE_COMPLETO.items() if k != "HOST_ORIGIN"},
-        },
+        env=_ambiente_do_filho(**{k: v for k, v in AMBIENTE_COMPLETO.items() if k != "HOST_ORIGIN"}),
         capture_output=True,
         text=True,
         timeout=60,
@@ -97,7 +111,7 @@ def test_o_processo_de_verdade_aceita_o_ambiente_completo() -> None:
     executado = subprocess.run(
         [sys.executable, "-m", "toc_api.http.arranque"],
         cwd=RAIZ_DO_SERVICO,
-        env={"PATH": "/usr/bin:/bin", "PYTHONPATH": str(RAIZ_DO_SERVICO / "src"), **AMBIENTE_COMPLETO},
+        env=_ambiente_do_filho(**AMBIENTE_COMPLETO),
         capture_output=True,
         text=True,
         timeout=60,

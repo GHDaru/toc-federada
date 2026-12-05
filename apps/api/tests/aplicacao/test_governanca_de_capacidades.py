@@ -316,7 +316,10 @@ def chamadas_que_decidem(pasta: Path) -> dict[str, dict[str, int]]:
             if nome in NOMES_QUE_DECIDEM:
                 por_nome[nome] = por_nome.get(nome, 0) + 1
         if por_nome:
-            contagem[str(arquivo.relative_to(RAIZ))] = por_nome
+            # `as_posix()`: no Windows o separador é a barra invertida, e a chave
+            # "aplicacao/governanca.py" não casaria — a falha só de Windows da T-30 (spec 013), que também deixava
+            # vazia a conferência de MODULOS_QUE_NAO_DECIDEM.
+            contagem[arquivo.relative_to(RAIZ).as_posix()] = por_nome
     return contagem
 
 
