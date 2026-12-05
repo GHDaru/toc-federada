@@ -23,6 +23,7 @@ from uuid import uuid4
 from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 
+from ...dominio.federacao.decisao import DecisaoHumana
 from ...dominio.federacao.proposta import (
     ChaveDeIdempotenciaReutilizada,
     CorridaDeDecisao,
@@ -113,6 +114,8 @@ class RepositorioDePropostasSQL:
             "desfecho_status": desfecho.status if desfecho else None,
             "desfecho_mensagem": desfecho.mensagem if desfecho else "",
             "outcomes": _outcomes_para_json(desfecho.outcomes) if desfecho else [],
+            "decisor_id": proposta.decisao.decisor_id if proposta.decisao else None,
+            "via_da_decisao": proposta.decisao.via.value if proposta.decisao else None,
         }
         atualizaveis = {
             k: valores[k]
@@ -124,6 +127,8 @@ class RepositorioDePropostasSQL:
                 "desfecho_status",
                 "desfecho_mensagem",
                 "outcomes",
+                "decisor_id",
+                "via_da_decisao",
             )
         }
         with self._sessao() as sessao:
@@ -263,6 +268,8 @@ class RepositorioDePropostasSQL:
             idempotency_key=linha["idempotency_key"],
             execucoes=linha["execucoes"],
         )
+        if linha["decisor_id"]:
+            proposta.decisao = DecisaoHumana.reidratada(linha["decisor_id"], linha["via_da_decisao"])
         if linha["desfecho_status"]:
             proposta.desfecho = Desfecho(
                 status=linha["desfecho_status"],
@@ -296,6 +303,9 @@ class RepositorioDeTracoSQL:
                     trace_id=traco.trace_id,
                     motivo=traco.motivo,
                     outcomes=_outcomes_para_json(traco.outcomes),
+                    decisor_id=traco.decisor_id,
+                    via_da_decisao=traco.via_da_decisao,
+                    params_sha256=traco.params_sha256,
                 )
             )
             sessao.commit()
@@ -318,6 +328,9 @@ class RepositorioDeTracoSQL:
                 trace_id=linha["trace_id"] or "",
                 motivo=linha["motivo"] or "",
                 outcomes=_outcomes_do_json(linha["outcomes"]),
+                decisor_id=linha["decisor_id"] or "",
+                via_da_decisao=linha["via_da_decisao"] or "",
+                params_sha256=linha["params_sha256"] or "",
             )
             for linha in linhas
         ]

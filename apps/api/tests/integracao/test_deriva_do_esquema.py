@@ -42,6 +42,11 @@ RESTRICOES_ESPERADAS = {
     "fk_aresta_causal_destino_id_no",
     "ck_aresta_causal_sem_auto_laco",
     "uq_aresta_par",
+    # migração 0010 (spec 013, `data-model.md` §3.1)
+    "ck_proposta_de_acao_via_do_vocabulario",
+    "ck_proposta_de_acao_decisao_completa",
+    "ck_traco_de_execucao_via_do_vocabulario",
+    "ck_traco_de_execucao_hash_hexadecimal",
 }
 
 

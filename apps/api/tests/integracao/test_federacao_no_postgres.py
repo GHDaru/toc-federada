@@ -265,3 +265,42 @@ def test_salvar_duas_vezes_atualiza_e_nao_duplica(repos) -> None:
         ).all()
 
     assert linhas == [("prop-001", "awaiting_approval")]
+
+
+def test_a_decisao_e_o_hash_do_traco_voltam_do_banco(repos) -> None:
+    """T-17 (spec 013, `data-model.md` §3.3): decisor, via e hash atravessam o processo."""
+    propostas, tracos, _ = repos
+    proposta = _proposta(pid="prop-decidida-013")
+    proposta.apresentar(em=AGORA)
+    propostas.salvar(HORIZONTE, "usr-facilitadora", proposta)
+    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.transicionar("executar", em=AGORA)
+    proposta.concluir(desfecho=Desfecho(status="executed", mensagem="ok"), em=AGORA)
+    propostas.salvar(HORIZONTE, "usr-facilitadora", proposta)
+    tracos.registrar(
+        TracoDeExecucao.da_proposta(
+            proposta, inquilino_id=HORIZONTE, usuario_id="usr-facilitadora", instante=AGORA
+        )
+    )
+
+    de_volta = propostas.obter(HORIZONTE, "prop-decidida-013")
+    (traco,) = tracos.listar(HORIZONTE)
+
+    assert de_volta.decisao == DECISAO
+    assert traco.decisor_id == "facilitadora-toc"
+    assert traco.via_da_decisao == "interface"
+    assert len(traco.params_sha256) == 64
+
+
+def test_o_banco_recusa_via_fora_do_vocabulario_e_decisao_pela_metade(repos) -> None:
+    """As restrições da 0010: a auditoria não aceita via inventada nem decisor sem via."""
+    propostas, _, motor = repos
+    propostas.salvar(HORIZONTE, "usr-facilitadora", _proposta(pid="prop-restricao"))
+    for valores in ({"decisor_id": "x", "via_da_decisao": "telefone"}, {"decisor_id": "x"}):
+        with pytest.raises(IntegrityError):
+            with motor.begin() as conexao:
+                conexao.execute(
+                    proposta_de_acao.update()
+                    .where(proposta_de_acao.c.proposal_id == "prop-restricao")
+                    .values(**valores)
+                )

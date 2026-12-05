@@ -280,9 +280,21 @@ proposta_de_acao = Table(
     Column("desfecho_status", Text, nullable=True),
     Column("desfecho_mensagem", Text, nullable=False, server_default=""),
     Column("outcomes", JSONB, nullable=False, server_default="[]"),
+    # Migração 0010 (spec 013, ADR 0018): quem decidiu e por onde. Anuláveis — a proposta
+    # não decidida e a de leitura executada direto não têm decisão.
+    Column("decisor_id", Text, nullable=True),
+    Column("via_da_decisao", Text, nullable=True),
     CheckConstraint(
         "origem in ('humano','ia')",
         name="origem_do_vocabulario",
+    ),
+    CheckConstraint(
+        "via_da_decisao is null or via_da_decisao in ('hospedeiro','interface')",
+        name="via_do_vocabulario",
+    ),
+    CheckConstraint(
+        "(decisor_id is null) = (via_da_decisao is null)",
+        name="decisao_completa",
     ),
     CheckConstraint(
         "estado in ('proposed','awaiting_approval','confirmed','executing',"
@@ -318,9 +330,22 @@ traco_de_execucao = Table(
     Column("trace_id", Text, nullable=False, server_default=""),
     Column("motivo", Text, nullable=False, server_default=""),
     Column("outcomes", JSONB, nullable=False, server_default="[]"),
+    # Migração 0010 (spec 013): decisor, via e o SHA-256 dos parâmetros executados; `''` é
+    # ausência, como `motivo` e `trace_id`. Os parâmetros em claro NÃO entram no traço.
+    Column("decisor_id", Text, nullable=False, server_default=""),
+    Column("via_da_decisao", Text, nullable=False, server_default=""),
+    Column("params_sha256", Text, nullable=False, server_default=""),
     CheckConstraint(
         "desfecho in ('executed','failed','denied','cancelled','expired')",
         name="desfecho_do_vocabulario_a3",
+    ),
+    CheckConstraint(
+        "via_da_decisao in ('','hospedeiro','interface')",
+        name="via_do_vocabulario",
+    ),
+    CheckConstraint(
+        "params_sha256 = '' or params_sha256 ~ '^[0-9a-f]{64}$'",
+        name="hash_hexadecimal",
     ),
     Index("ix_traco_de_execucao_tenant_id_instante", "tenant_id", "instante"),
     comment="Traço somente-acréscimo; existe para 100% das ações, inclusive recusadas.",
