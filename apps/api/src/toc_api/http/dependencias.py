@@ -73,6 +73,11 @@ def resolver_principal(composicao, token: str) -> Principal | None:
     Identidade **vencida não autentica**, e a sessão é encerrada aqui: deixar a verificação
     de validade só num dos consumidores é a mesma divergência com outro nome.
     """
+    if token.startswith(PREFIXO_DA_CREDENCIAL_DE_ACAO):
+        # D-29 (spec 013): a credencial de ação vale para UMA ação e SÓ na borda
+        # `POST /aph/actions/{action_id}`, que a troca antes de chegar aqui. Em qualquer outra
+        # rota, 401 sem perguntar a ninguém — nem ao hospedeiro, nem ao provedor falso.
+        return None
     federacao = getattr(composicao, "federacao", None)
     sessoes = getattr(federacao, "sessoes_de_aplicacao", None) if federacao else None
     principal = sessoes.principal(token) if sessoes is not None else None
