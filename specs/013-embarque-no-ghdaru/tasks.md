@@ -660,8 +660,9 @@ de T-14, T-18, T-35 e T-47 compostas.
 - [x] TAIL:mutation — as sabotagens S-01 a S-51, cada uma aplicada, com o comando e a recusa
   impressa colados no `qa-report.md`; as que viram mutação permanente entram em
   `scripts/tests/run-sabotagem.sh`, com a contagem do README da sabotagem atualizada.
-- [ ] TAIL:gate — DoD verde → veredito do guardião do processo → `gate-merge-013` do painel
+- [x] TAIL:gate — DoD verde → veredito do guardião do processo → `gate-merge-013` do painel
   delegado (ADR 0017), registrado por `scripts/record-decision.sh`; o deploy, a migração de
   produção e a troca de deploy/producao.json para `decidido-pelo-dono` ficam com o dono e
   não fazem parte deste gate. As quatro telas da S&T só circulam no manifesto depois deste
   gate (RF-27).
+  *Fechada (2026-12-05): `gate-merge-013` 3x0, aprova com condições, em `docs/records/decisoes.jsonl`; a DoD não está toda verde e os desvios foram aceitos por nome no [veredito](gate-merge-013.md).*

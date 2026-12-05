@@ -71,12 +71,12 @@ Não houve voto vencido.
 ### Antes do deploy ou de ligar a admissão (não bloqueiam o merge)
 
 - **S-C1**: o `/toc/embarque` (anônimo) e a borda `ghda_` gastam o mesmo contador
-  `"global"` (`http/aph.py:211,446`, teto 120/min). Uma rajada anônima de ~2 pedidos/s
+  `"global"` (`apps/api/src/toc_api/http/aph.py:211,446`, teto 120/min). Uma rajada anônima de ~2 pedidos/s
   bloqueia todas as ações federadas com 429. Separar os contadores, com teste, **ou** o dono
   aceitar por nome "rota anônima esgota o teto global e bloqueia a borda `ghda_` de todos".
   A dívida "limite por origem global" do checklist §6 descreve isso por baixo.
 - **S-C2**: `/docs`, `/docs/oauth2-redirect` e `/redoc` sobem em produção
-  (`http/app.py:232-240`). Desligar fora de dev/teste e atualizar
+  (`apps/api/src/toc_api/http/app.py:232-240`). Desligar fora de dev/teste e atualizar
   `rotas_da_superficie_restrita.txt`, ou o dono aceitar por nome.
 - **S-C3**: corrigir o `ORIGEM.md`: o fim de linha foi gravado como CRLF e o `SHA256SUMS` é
   dessa forma; a conferência é de integridade, não de procedência.
