@@ -1,0 +1,659 @@
+{
+  "app_id": "toc",
+  "name": "TOC Federada",
+  "description": "Processos de Pensamento da Teoria das Restrições como aplicação federada da plataforma GHDaru. Em produção, o subconjunto embarcado: projetos (leitura), Nuvem de Conflito e Estratégia e Táticas, com o catálogo toc.* governado (ADR 0022).",
+  "owner": "GHDaru",
+  "repository": "https://github.com/GHDaru/toc-federada",
+  "mode": "embedded",
+  "mount": "iframe",
+  "url": "https://ghdaru-toc.vercel.app/embarcado?embarcado=1",
+  "origin": "https://ghdaru-toc.vercel.app",
+  "endpoints": {
+    "introspect": "/auth/introspect",
+    "openapi": "https://ghdaru-toc.vercel.app/aph/openapi.json"
+  },
+  "theme": {
+    "consumes_tenant_tokens": true,
+    "tokens_used": [
+      "color-primary",
+      "color-surface",
+      "color-text",
+      "color-danger"
+    ],
+    "fallback": true
+  },
+  "screens": [
+    {
+      "id": "toc.projetos",
+      "route": "/toc/projetos",
+      "title": "Projetos",
+      "ai_actions": [
+        "READ",
+        "NAVIGATE"
+      ]
+    },
+    {
+      "id": "toc.snt_arvore",
+      "route": "/toc/snt",
+      "title": "Arvore de Estrategia e Taticas",
+      "ai_actions": [
+        "READ",
+        "NAVIGATE"
+      ]
+    },
+    {
+      "id": "toc.snt_passo",
+      "route": "/toc/snt/passo",
+      "title": "Ficha do passo",
+      "ai_actions": [
+        "READ",
+        "NAVIGATE"
+      ]
+    },
+    {
+      "id": "toc.snt_tabela",
+      "route": "/toc/snt/tabela",
+      "title": "Vista tabular da S&T",
+      "ai_actions": [
+        "READ",
+        "NAVIGATE"
+      ]
+    },
+    {
+      "id": "toc.snt_acompanhamento",
+      "route": "/toc/snt/acompanhamento",
+      "title": "Painel de acompanhamento da S&T",
+      "ai_actions": [
+        "READ"
+      ]
+    },
+    {
+      "id": "toc.nuvem",
+      "route": "/toc/nuvem",
+      "title": "Nuvem de Conflito",
+      "ai_actions": [
+        "READ",
+        "NAVIGATE"
+      ]
+    },
+    {
+      "id": "toc.configuracao",
+      "route": "/toc/configuracao",
+      "title": "Configuracao do embarque",
+      "ai_actions": []
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "toc.listar_projetos",
+      "title": "Listar projetos",
+      "description": "Lista os projetos TOC do tenant do principal, com ferramenta e ultima atualizacao.",
+      "risk": "read",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ferramenta": {
+            "type": "string",
+            "description": "Filtro opcional por ferramenta (ex.: ara)"
+          }
+        }
+      },
+      "ui_route": "/toc/projetos",
+      "intent_keywords": [
+        "projetos",
+        "listar",
+        "arvores"
+      ]
+    },
+    {
+      "action_id": "toc.exportar_projeto",
+      "title": "Exportar projeto",
+      "description": "Gera a exportacao canonica (JSON versionado e deterministico) do projeto. Somente leitura.",
+      "risk": "read",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "projeto_id"
+        ],
+        "properties": {
+          "projeto_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ui_route": "/toc/projetos",
+      "intent_keywords": [
+        "exportar",
+        "backup",
+        "json"
+      ]
+    },
+    {
+      "action_id": "toc.generate_conflict_cloud",
+      "title": "Preencher a nuvem a partir de uma narrativa",
+      "description": "Aplica na Nuvem de Conflito um resultado de geracao estruturado e validado por esquema versionado: 5 entidades, racional, premissas por aresta e injecoes por premissa. Mutadora: nasce proposta e espera o gate humano; recusar deixa o projeto intacto.",
+      "risk": "confirm",
+      "reversible": true,
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "projeto_id",
+          "resultado"
+        ],
+        "properties": {
+          "projeto_id": {
+            "type": "string"
+          },
+          "narrativa": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "resultado": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "versao",
+              "entidades",
+              "arestas"
+            ],
+            "properties": {
+              "versao": {
+                "type": "string",
+                "enum": [
+                  "1.0.0"
+                ]
+              },
+              "racional": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "entidades": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "A",
+                  "B",
+                  "C",
+                  "D",
+                  "D_PRIME"
+                ],
+                "properties": {
+                  "A": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "B": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "C": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "D": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "D_PRIME": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              },
+              "arestas": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "A_B",
+                  "A_C",
+                  "B_D",
+                  "C_D_PRIME",
+                  "D_C",
+                  "D_PRIME_B",
+                  "D_D_PRIME"
+                ],
+                "properties": {
+                  "A_B": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "texto"
+                      ],
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "injecoes": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "texto"
+                            ],
+                            "properties": {
+                              "texto": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "separacao": {
+                                "type": "string",
+                                "enum": [
+                                  "espaco",
+                                  "tempo",
+                                  "partes",
+                                  "grau",
+                                  "condicao"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "A_C": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "texto"
+                      ],
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "injecoes": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "texto"
+                            ],
+                            "properties": {
+                              "texto": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "separacao": {
+                                "type": "string",
+                                "enum": [
+                                  "espaco",
+                                  "tempo",
+                                  "partes",
+                                  "grau",
+                                  "condicao"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "B_D": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "texto"
+                      ],
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "injecoes": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "texto"
+                            ],
+                            "properties": {
+                              "texto": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "separacao": {
+                                "type": "string",
+                                "enum": [
+                                  "espaco",
+                                  "tempo",
+                                  "partes",
+                                  "grau",
+                                  "condicao"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "C_D_PRIME": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "texto"
+                      ],
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "injecoes": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "texto"
+                            ],
+                            "properties": {
+                              "texto": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "separacao": {
+                                "type": "string",
+                                "enum": [
+                                  "espaco",
+                                  "tempo",
+                                  "partes",
+                                  "grau",
+                                  "condicao"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "D_C": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "texto"
+                      ],
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "injecoes": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "texto"
+                            ],
+                            "properties": {
+                              "texto": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "separacao": {
+                                "type": "string",
+                                "enum": [
+                                  "espaco",
+                                  "tempo",
+                                  "partes",
+                                  "grau",
+                                  "condicao"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "D_PRIME_B": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "texto"
+                      ],
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "injecoes": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "texto"
+                            ],
+                            "properties": {
+                              "texto": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "separacao": {
+                                "type": "string",
+                                "enum": [
+                                  "espaco",
+                                  "tempo",
+                                  "partes",
+                                  "grau",
+                                  "condicao"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "D_D_PRIME": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "texto"
+                      ],
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        },
+                        "injecoes": {
+                          "type": "array",
+                          "maxItems": 10,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "texto"
+                            ],
+                            "properties": {
+                              "texto": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "separacao": {
+                                "type": "string",
+                                "enum": [
+                                  "espaco",
+                                  "tempo",
+                                  "partes",
+                                  "grau",
+                                  "condicao"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ui_route": "/toc/nc",
+      "intent_keywords": [
+        "nuvem",
+        "conflito",
+        "dilema",
+        "gerar"
+      ]
+    },
+    {
+      "action_id": "toc.suggest_assumptions",
+      "title": "Sugerir uma premissa para uma aresta",
+      "description": "Registra UMA premissa sugerida numa das 7 arestas da nuvem. Granular de proposito: cada sugestao e uma proposta individual, para aceitar duas e recusar uma sem regenerar o que o grupo ja validou.",
+      "risk": "confirm",
+      "reversible": true,
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "projeto_id",
+          "aresta",
+          "texto"
+        ],
+        "properties": {
+          "projeto_id": {
+            "type": "string"
+          },
+          "aresta": {
+            "type": "string",
+            "enum": [
+              "A_B",
+              "A_C",
+              "B_D",
+              "C_D_PRIME",
+              "D_C",
+              "D_PRIME_B",
+              "D_D_PRIME"
+            ]
+          },
+          "texto": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "ui_route": "/toc/nc/aresta",
+      "intent_keywords": [
+        "premissa",
+        "sugerir",
+        "aresta"
+      ]
+    },
+    {
+      "action_id": "toc.suggest_injections",
+      "title": "Sugerir uma injecao para uma premissa",
+      "description": "Registra UMA injecao ligada a premissa nomeada, com separacao TRIZ quando couber. Injecao sem premissa nao existe: a premissa e campo obrigatorio do contrato, nao convencao.",
+      "risk": "confirm",
+      "reversible": true,
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "projeto_id",
+          "premissa_id",
+          "texto"
+        ],
+        "properties": {
+          "projeto_id": {
+            "type": "string"
+          },
+          "premissa_id": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "separacao": {
+            "type": "string",
+            "enum": [
+              "espaco",
+              "tempo",
+              "partes",
+              "grau",
+              "condicao"
+            ]
+          }
+        }
+      },
+      "ui_route": "/toc/nc/aresta",
+      "intent_keywords": [
+        "injecao",
+        "solucao",
+        "triz",
+        "sugerir"
+      ]
+    }
+  ],
+  "capabilities_required": [
+    "toc:read",
+    "toc:write"
+  ],
+  "audit": {
+    "returns_execution_trace": true,
+    "idempotent_mutations": true
+  }
+}

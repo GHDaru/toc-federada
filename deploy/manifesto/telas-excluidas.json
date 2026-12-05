@@ -1,0 +1,12 @@
+{
+  "toc.lixeira": "módulo nucleo_generico excluído: ciclo 004 reprovado (ADR 0022)",
+  "toc.ara": "módulo ara excluído: ciclo 005 reprovado (ADR 0022)",
+  "toc.arf_canvas": "módulo arvores excluído: ciclo 008 reprovado (ADR 0022)",
+  "toc.apr_canvas": "módulo arvores excluído: ciclo 008 reprovado (ADR 0022)",
+  "toc.apr_sequencia": "módulo arvores excluído: ciclo 008 reprovado (ADR 0022)",
+  "toc.at_canvas": "módulo arvores excluído: ciclo 008 reprovado (ADR 0022)",
+  "toc.cadeia": "módulo cadeia excluído: ciclo 008 reprovado (ADR 0022)",
+  "toc.foco_jornada": "módulo focalizacao excluído: ciclo 009 reprovado (ADR 0022)",
+  "toc.foco_passo": "módulo focalizacao excluído: ciclo 009 reprovado (ADR 0022)",
+  "toc.foco_linha_do_tempo": "módulo focalizacao excluído: ciclo 009 reprovado (ADR 0022)"
+}

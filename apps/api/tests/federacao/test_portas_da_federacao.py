@@ -191,7 +191,8 @@ def test_o_portao_do_manifesto_roda_e_repele_as_sabotagens() -> None:
 
     assert executado.returncode == 0, executado.stdout + executado.stderr
     assert "manifesto aceito pelo schema normativo — 0 erro" in executado.stdout
-    assert "sabotagens aplicadas: 7; repelidas: 7" in executado.stdout
+    # Spec 013 (T-25): as 7 do schema e as 4 das conferências nossas, sobre o manifesto gerado.
+    assert "sabotagens aplicadas: 11; repelidas: 11" in executado.stdout
 
 
 def test_o_portao_da_politica_recusa_a_sabotagem_no_codigo_de_producao() -> None:

@@ -5,6 +5,7 @@
 # snt (/toc/snt/*), mais as rotas de documentação do framework. Rota nova entra só editando aqui.
 POST /aph/actions/{action_id}
 GET /aph/catalog
+GET /aph/openapi.json
 POST /aph/sessions
 GET /aph/sessions/{sessao_id}/events
 POST /aph/sessions/{sessao_id}/messages
@@ -13,7 +14,6 @@ DELETE /aph/sessions/{sessao_id}/stream
 GET /aph/traco
 GET /docs
 GET /docs/oauth2-redirect
-GET /openapi.json
 GET /redoc
 GET /saude
 POST /toc/embarque

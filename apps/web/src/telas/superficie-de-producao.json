@@ -1,0 +1,19 @@
+{
+  "nota": "gerado por apps/api/ferramentas/produzir_manifesto.py — não edite à mão",
+  "telas": [
+    "toc.configuracao",
+    "toc.nuvem",
+    "toc.projetos",
+    "toc.snt_acompanhamento",
+    "toc.snt_arvore",
+    "toc.snt_passo",
+    "toc.snt_tabela"
+  ],
+  "acoes": [
+    "toc.exportar_projeto",
+    "toc.generate_conflict_cloud",
+    "toc.listar_projetos",
+    "toc.suggest_assumptions",
+    "toc.suggest_injections"
+  ]
+}

@@ -233,6 +233,10 @@ def criar_app(ambiente: dict[str, str] | None = None) -> FastAPI:
         title="toc-api",
         version="0.1.0",
         summary="Serviço da toc-federada — Processos de Pensamento da Teoria das Restrições",
+        # Spec 013 (contrato do manifesto §4): o documento OpenAPI mora sob `/aph/`, que a
+        # reescrita da interface leva ao serviço; em `/openapi.json` ele cairia no fallback
+        # da interface e o `endpoints.openapi` do manifesto apontaria para o `index.html`.
+        openapi_url="/aph/openapi.json",
     )
     app.state.composicao = composicao
     tradutores.registrar_tradutores(app)
