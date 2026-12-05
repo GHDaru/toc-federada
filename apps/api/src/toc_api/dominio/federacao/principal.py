@@ -198,3 +198,47 @@ def principal_de_introspeccao(resposta: Mapping[str, Any]) -> Principal:
         app_id=str(app_id) if isinstance(app_id, str) else None,
         capabilities_recusadas=tuple(recusadas),
     )
+
+
+def conferir_app_id(resposta: Mapping[str, Any], *, app_id: str, codigo: str) -> None:
+    """`app_id` presente e igual ao da admissão — ausente conta como divergente (RF-51, RF-72).
+
+    Guarda pura compartilhada pela troca da credencial de ação e pelo grant do embarque
+    (D-23): uma credencial emitida para outra aplicação não vale aqui, com ou sem o campo.
+    """
+    recebido = resposta.get("app_id")
+    if not isinstance(recebido, str) or recebido != app_id:
+        raise IntrospeccaoInvalida(
+            codigo, "a credencial não foi emitida para esta aplicação (`app_id`)"
+        )
+
+
+def conferir_resposta_da_troca(
+    resposta: Mapping[str, Any], *, action_id: str, app_id: str
+) -> Principal:
+    """As conferências da troca da credencial de ação, na ordem do contrato da troca §3.
+
+    Roda ANTES da mesma `principal_de_introspeccao` — a troca não ganha construtor próprio
+    de identidade (RF-07 da spec 003). Mais estrita que o schema normativo nos campos que
+    importam: `role` é recusado **sempre** (RF-31; a resposta de grant da credencial de ação
+    nunca traz papel), `action_id` tem de ser o do caminho (RF-30) e `app_id` o da admissão
+    (RF-51). Os códigos `TROCA_*` são de domínio, para log e span; a borda responde o mesmo
+    401 para todos (§B.6.5).
+    """
+    if resposta.get("active") is not True:
+        raise IntrospeccaoInvalida(
+            "GRANT_INATIVO", "a introspecção não reconheceu a credencial apresentada"
+        )
+    if "role" in resposta:
+        raise IntrospeccaoInvalida(
+            "TROCA_COM_ROLE", "a troca da credencial de ação trouxe `role` — recusada sempre"
+        )
+    recebida = resposta.get("action_id")
+    if not isinstance(recebida, str) or not recebida:
+        raise IntrospeccaoInvalida("TROCA_ACAO_AUSENTE", "a troca não disse para qual ação vale")
+    if recebida != action_id:
+        raise IntrospeccaoInvalida(
+            "TROCA_ACAO_DIVERGENTE", "a credencial foi emitida para outra ação"
+        )
+    conferir_app_id(resposta, app_id=app_id, codigo="TROCA_APP_DIVERGENTE")
+    return principal_de_introspeccao(resposta)
