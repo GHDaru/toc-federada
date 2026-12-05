@@ -49,6 +49,9 @@ from ..aplicacao.fakes import RastreadorFalso
 PRINCIPAL = principal_de_introspeccao(RESPOSTA_ATIVA)
 SO_LEITURA = principal_de_introspeccao({**RESPOSTA_ATIVA, "capabilities": ["toc:read"]})
 UUID_SINTETICO = "11111111-1111-4111-8111-111111111111"
+# O snapshot que originou a proposta do lote; a decisão o repete (spec 013, D-22: a decisão
+# sem hash sobre proposta com hash falha fechada, e está em `test_contexto_omitido.py`).
+CONTEXTO_DO_LOTE = "0123456789abcdef"
 
 
 def _montar(
@@ -318,7 +321,7 @@ def _propor_lote(m, alvos: int = 8):
         origem=Origem.IA,
         # A proposta nasce carimbada com o snapshot que a originou; sem o carimbo, a
         # comparação do APH-5.4 não teria contra o que comparar.
-        contexto_hash="0123456789abcdef",
+        contexto_hash=CONTEXTO_DO_LOTE,
     ).proposta
 
 
@@ -327,7 +330,8 @@ def test_confirmar_executa_e_deixa_traco() -> None:
     proposta = _propor_lote(m, alvos=1)
 
     resultado = m["decidir"].rodar(
-        principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True
+        principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True,
+        contexto_hash=CONTEXTO_DO_LOTE,
     )
 
     assert resultado.proposta.estado == "executed"
@@ -353,10 +357,10 @@ def test_confirmar_duas_vezes_nao_reexecuta() -> None:
     """RF-16: a segunda confirmação recebe o mesmo resultado, sem novo efeito."""
     m = _montar()
     proposta = _propor_lote(m, alvos=1)
-    m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True)
+    m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True, contexto_hash=CONTEXTO_DO_LOTE)
     executados = list(m["executor"].executados)
 
-    de_novo = m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True)
+    de_novo = m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True, contexto_hash=CONTEXTO_DO_LOTE)
 
     assert m["executor"].executados == executados
     assert de_novo.proposta.desfecho.status == "executed"
@@ -390,7 +394,7 @@ def test_decisao_apos_o_ttl_expira_com_traco() -> None:
     relogio.instante = AGORA + timedelta(minutes=11)
 
     with pytest.raises(TransicaoInvalida) as erro:
-        m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True)
+        m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True, contexto_hash=CONTEXTO_DO_LOTE)
 
     assert erro.value.codigo == "PROPOSAL_EXPIRED"
     assert m["tracos"].desfechos == ["expired"]
@@ -403,7 +407,7 @@ def test_proposta_de_outro_inquilino_nao_e_alcancavel() -> None:
     de_outro = principal_de_introspeccao({**RESPOSTA_ATIVA, "tenant_id": "outra-instituicao"})
 
     with pytest.raises(AcaoDesconhecida):
-        m["decidir"].rodar(principal=de_outro, proposal_id=proposta.proposal_id, aprovado=True)
+        m["decidir"].rodar(principal=de_outro, proposal_id=proposta.proposal_id, aprovado=True, contexto_hash=CONTEXTO_DO_LOTE)
 
 
 # --------------------------------------------------------------------------------------
@@ -427,7 +431,8 @@ def test_lote_com_uma_falha_nao_termina_em_executed() -> None:
     proposta = _propor_lote(m, alvos=8)
 
     resultado = m["decidir"].rodar(
-        principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True
+        principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True,
+        contexto_hash=CONTEXTO_DO_LOTE,
     )
 
     desfecho = resultado.proposta.desfecho
@@ -443,7 +448,7 @@ def test_o_traco_de_lote_discrimina_o_desfecho_por_alvo() -> None:
     m = _montar(executor=ExecutorFalso(falhar_em={"UDE 2"}))
     proposta = _propor_lote(m, alvos=3)
 
-    m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True)
+    m["decidir"].rodar(principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True, contexto_hash=CONTEXTO_DO_LOTE)
 
     linha = m["tracos"].linhas[-1]
     assert len(linha.outcomes) == 3
@@ -455,7 +460,8 @@ def test_o_evento_de_resultado_de_lote_valida_a_invariante_do_status() -> None:
     proposta = _propor_lote(m, alvos=2)
 
     resultado = m["decidir"].rodar(
-        principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True
+        principal=PRINCIPAL, proposal_id=proposta.proposal_id, aprovado=True,
+        contexto_hash=CONTEXTO_DO_LOTE,
     )
 
     payload = dict(resultado.eventos[0][1])

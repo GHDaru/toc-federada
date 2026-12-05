@@ -398,11 +398,15 @@ class PropostaDeAcao:
                 "PROPOSAL_EXPIRED",
                 f"a proposta {self.proposal_id} venceu em {self.vence_em.isoformat()}",
             )
-        if (
-            contexto_hash is not None
-            and self.contexto_hash is not None
-            and contexto_hash != self.contexto_hash
-        ):
+        # D-22 (spec 013, RF-71): a proposta que nasceu de uma tela (com hash) exige que a
+        # decisão diga de qual tela vem. Hash omitido é tratado como divergente — falhar
+        # aberto aqui deixava qualquer decisão sem o campo pular o APH-5.4. A proposta sem
+        # hash (a da borda federada, condição 10 do ADR 0018) não muda. O omitido só conta
+        # na decisão humana (`awaiting_approval`): a ação `read` que executa direto confirma
+        # a partir de `proposed`, sem decisão nenhuma a carregar o hash.
+        divergente = contexto_hash is not None and contexto_hash != self.contexto_hash
+        omitido = contexto_hash is None and self.estado == "awaiting_approval"
+        if self.contexto_hash is not None and (divergente or omitido):
             self.transicionar("invalidar", em=em, motivo="context_hash divergente")
             self.desfecho = Desfecho(
                 status="cancelled", mensagem="a tela mudou entre a proposta e a confirmação"

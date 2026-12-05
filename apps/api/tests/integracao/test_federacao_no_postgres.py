@@ -86,7 +86,7 @@ def test_a_proposta_sobrevive_ao_processo_com_estado_alvos_e_desfecho(repos) -> 
     propostas.salvar(HORIZONTE, "usr-facilitadora", proposta)
 
     proposta.apresentar(em=AGORA)
-    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash="0123456789abcdef")
     proposta.transicionar("executar", em=AGORA)
     proposta.concluir(
         desfecho=Desfecho(
@@ -273,7 +273,7 @@ def test_a_decisao_e_o_hash_do_traco_voltam_do_banco(repos) -> None:
     proposta = _proposta(pid="prop-decidida-013")
     proposta.apresentar(em=AGORA)
     propostas.salvar(HORIZONTE, "usr-facilitadora", proposta)
-    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash="0123456789abcdef")
     proposta.transicionar("executar", em=AGORA)
     proposta.concluir(desfecho=Desfecho(status="executed", mensagem="ok"), em=AGORA)
     propostas.salvar(HORIZONTE, "usr-facilitadora", proposta)

@@ -30,6 +30,8 @@ from toc_api.dominio.federacao.proposta import (
 
 AGORA = datetime(2026, 9, 5, 12, 0, tzinfo=timezone.utc)
 DECISAO = DecisaoHumana.na_interface("facilitadora-toc")
+# O hash da tela que originou a proposta de `_proposta()`; a decisão o repete (D-22).
+CONTEXTO = "0123456789abcdef"
 TTL = timedelta(minutes=10)
 
 
@@ -146,7 +148,7 @@ def test_risco_confirm_nao_pode_pular_o_gate() -> None:
     with pytest.raises(TransicaoInvalida):
         # `proposed → confirmed` só existe para `read`; a mutadora tem de passar por
         # `awaiting_approval`, e é a FSM que impõe isso — não a boa vontade da rota.
-        mutadora.confirmar(em=AGORA, decisao=DECISAO)
+        mutadora.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
     # e a guarda vive em `transicionar`, não só no método de conveniência: uma rota que
     # chamasse a transição crua também não consegue pular o gate
     with pytest.raises(TransicaoInvalida) as erro:
@@ -160,7 +162,7 @@ def test_confirmar_fora_de_awaiting_approval_falha() -> None:
     proposta = _proposta()
 
     with pytest.raises(TransicaoInvalida) as erro:
-        proposta.confirmar(em=AGORA, decisao=DECISAO)
+        proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
 
     assert erro.value.codigo == "INVALID_TRANSITION"
 
@@ -201,11 +203,15 @@ def test_contexto_igual_deixa_confirmar() -> None:
     assert proposta.estado == "confirmed"
 
 
-def test_confirmacao_sem_context_hash_e_aceita_porque_o_campo_e_opcional_no_fio() -> None:
+def test_confirmacao_sem_context_hash_e_aceita_quando_a_proposta_tambem_nao_tem() -> None:
+    # Spec 013, D-22: o campo continua opcional no fio, mas só para a proposta que nasceu
+    # SEM hash (a da borda federada). A com hash e decisão sem ele está em
+    # `test_contexto_omitido.py`, e falha fechada.
     proposta = _proposta()
+    proposta.contexto_hash = None
     proposta.transicionar("apresentar", em=AGORA)
 
-    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
 
     assert proposta.estado == "confirmed"
 
@@ -229,7 +235,7 @@ def test_confirmar_duas_vezes_nao_reexecuta_e_devolve_o_mesmo_desfecho() -> None
     """RF-16/APH-5.3: a primeira decisão produz o efeito; as seguintes repetem o resultado."""
     proposta = _proposta()
     proposta.transicionar("apresentar", em=AGORA)
-    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
     proposta.transicionar("executar", em=AGORA)
     proposta.concluir(
         desfecho=Desfecho(status="executed", outcomes=(("Entregas atrasam", "executed", ""),)),
@@ -248,7 +254,7 @@ def test_idempotency_key_repetida_devolve_o_mesmo_resultado() -> None:
     proposta.transicionar("apresentar", em=AGORA)
     chave = "8f14e45f-ceea-467a-9e07-4e0a9a9a9a9a"
 
-    proposta.confirmar(em=AGORA, decisao=DECISAO, idempotency_key=chave)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO, idempotency_key=chave)
 
     assert proposta.mesma_chave(chave) is True
     assert proposta.mesma_chave("outra-chave") is False
@@ -276,7 +282,7 @@ def test_status_terminal_nao_afirma_mais_sucesso_do_que_os_outcomes() -> None:
     """
     proposta = _proposta(alvos=("a", "b"))
     proposta.transicionar("apresentar", em=AGORA)
-    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
     proposta.transicionar("executar", em=AGORA)
 
     with pytest.raises(ValueError) as erro:
@@ -296,7 +302,7 @@ def test_lote_com_falha_parcial_termina_em_failed_com_desfecho_por_alvo() -> Non
     alvos = tuple(f"UDE {i}" for i in range(1, 9))
     proposta = _proposta(alvos=alvos)
     proposta.transicionar("apresentar", em=AGORA)
-    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
     proposta.transicionar("executar", em=AGORA)
 
     outcomes = tuple(
@@ -358,7 +364,7 @@ def test_a_origem_e_dado_e_nao_muda_o_fluxo() -> None:
         caminho = [proposta.estado]
         proposta.transicionar("apresentar", em=AGORA)
         caminho.append(proposta.estado)
-        proposta.confirmar(em=AGORA, decisao=DECISAO)
+        proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
         caminho.append(proposta.estado)
         proposta.transicionar("executar", em=AGORA)
         caminho.append(proposta.estado)
@@ -385,7 +391,7 @@ def test_o_evento_de_proposta_do_fio_sai_do_agregado() -> None:
 def test_o_evento_de_resultado_do_fio_sai_do_agregado() -> None:
     proposta = _proposta(alvos=("a", "b"))
     proposta.transicionar("apresentar", em=AGORA)
-    proposta.confirmar(em=AGORA, decisao=DECISAO)
+    proposta.confirmar(em=AGORA, decisao=DECISAO, contexto_hash=CONTEXTO)
     proposta.transicionar("executar", em=AGORA)
     proposta.concluir(
         desfecho=Desfecho(status="failed", outcomes=(("a", "executed", ""), ("b", "failed", "x"))),
