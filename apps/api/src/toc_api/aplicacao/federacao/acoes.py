@@ -615,6 +615,10 @@ class DecidirProposta(_ComGovernanca):
 
         acao = self._achar_acao(principal, proposta.action_id)
         agora = self._relogio.agora()
+        # D-20 (spec 013, RF-69): o estado LIDO. Uma proposta que já chegou terminal não
+        # ganha linha de traço nova ao ser confirmada de novo — a auditoria contaria dois
+        # desfechos para uma decisão só.
+        ja_era_terminal = proposta.terminal
 
         if not aprovado:
             # Recusar também é decidir, e decidir também escreve: sem a mesma reserva,
@@ -651,7 +655,7 @@ class DecidirProposta(_ComGovernanca):
                 # ganhou. A exceção original segue mesmo assim: quem chamou tem de saber
                 # que a SUA decisão não vingou.
                 raise
-            if proposta.terminal:
+            if proposta.terminal and not ja_era_terminal:
                 self._registrar_traco(proposta, principal=principal)
             raise
 
