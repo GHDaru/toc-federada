@@ -1,0 +1,13 @@
+{
+  "name": "aph-conformidade",
+  "private": true,
+  "type": "module",
+  "description": "Suíte de conformidade executável do Padrão APH — Nível 1 (Observador). Spec 026.",
+  "scripts": {
+    "autoteste": "node autoteste.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

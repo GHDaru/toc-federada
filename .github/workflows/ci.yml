@@ -231,6 +231,9 @@ jobs:
           grep -q "$PROTOCOLOS_REF" toc-federada/vendor/protocolos/ORIGEM.md
           (cd toc-federada/vendor/protocolos && sha256sum -c --strict SHA256SUMS)
           cp -r toc-federada/vendor/protocolos protocolos
+          # Os links de tools/aph apontam para /home/user/protocolos (o ambiente de origem).
+          sudo mkdir -p /home/user
+          sudo ln -sfn "$GITHUB_WORKSPACE/protocolos" /home/user/protocolos
       - name: guarda — o workflow não tem saída por fora (RF-05, DoD 4)
         working-directory: toc-federada
         run: |

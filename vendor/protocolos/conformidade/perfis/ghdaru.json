@@ -1,0 +1,29 @@
+{
+  "nome": "ghdaru (laboratório A) — superfície capturada em 2026-08-06, commit 5084575",
+  "_fonte": "apps/api/src/ghdaru_api/http/chat_router.py (as 4 rotas de chat: 56, 63, 80, 88), conversation/domain/models.py (EventKind 6-15), http/deps.py (auth 63-74) — repositório somente leitura, commit 5084575af9c0d39604fcee51fcc000d198d5a484",
+  "_nota_cancelamento": "operacoes.cancelar = null: o ghdaru NÃO tem endpoint de cancelamento de stream (4 rotas de chat no total; nenhuma DELETE; ChatPort do cliente sem cancel). Declarar ausente NÃO isenta — o check APH-1.4 falha, como deve.",
+  "operacoes": {
+    "criarSessao": { "metodo": "POST", "path": "/chat/sessions", "corpo": {} },
+    "enviarMensagem": { "metodo": "POST", "path": "/chat/sessions/{sessao}/messages" },
+    "replay": { "metodo": "GET", "path": "/chat/sessions/{sessao}/events", "paramAfter": "after" },
+    "cancelar": null
+  },
+  "campos": {
+    "sessaoId": "id",
+    "texto": "text",
+    "snapshot": "snapshot"
+  },
+  "kinds": {
+    "thinking": "thought",
+    "done": "finished"
+  },
+  "listaReplay": null,
+  "autenticacao": {
+    "metodo": "POST",
+    "path": "/auth/login",
+    "corpoEnv": { "email": "APH_GHDARU_EMAIL", "password": "APH_GHDARU_SENHA" },
+    "campoToken": "token",
+    "header": "Authorization",
+    "prefixo": "Bearer "
+  }
+}
