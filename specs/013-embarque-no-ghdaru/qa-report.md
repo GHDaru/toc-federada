@@ -1214,6 +1214,226 @@ $ grep -n 'fed.limitador_global.permitir("global")' apps/api/src/toc_api/http/ap
 | a varredura do bundle só acha nomes `VITE_*CREDENTIAL` e formas `ghd_`/`ghda_` | `.github/workflows/ci.yml:132-135` (o `grep` de formas de credencial e o de nomes; segredo de outra forma ou outro nome passa) | aberta → `checklist.md` §6 |
 | imagem base e `uv` fixados por tag, não por digest | `apps/api/Dockerfile:11` (`python:3.12-slim`), `:18` (`uv==0.10.9` por `pip`, sem hash) | aberta → `checklist.md` §6 |
 
+## 3h · Os quatro portões vermelhos do `portoes` (CI 47552904398 → 47557375967)
+
+Na CI 47552904398 (commit `b98527a`) os jobs `servico`, `imagem` e `interface` estavam verdes e
+o `portoes` caía só no último passo, `scripts/evidencia.sh`, com quatro portões vermelhos. Cada
+um foi reproduzido, diagnosticado e corrigido no menor passo honesto, ou declarado como o que
+não passa aqui. Nenhum portão foi afrouxado: nenhum padrão mudou, nenhuma asserção saiu,
+nenhum `skip`. Commits: `33ee790` (rounds), `5b4353b` (CI), `ffe2cc7` (evidência colada).
+
+**1 · `check-rounds.sh` (saía 1) → verde.** Reproduzido localmente: três falhas, todas do round
+013. Causa: o campo estava escrito `- **Sai primeiro**, nesta ordem:`, e o portão só reconhece
+`- **X**:` (`RE_CAMPO` em `scripts/check-rounds.sh`). O campo `Defeitos` não existia. E
+`Depende de` citava o ciclo 090 **do hospedeiro**, que o portão lê como round local. O portão
+não tem a ideia de dependência externa, e não ganhou uma. A correção fica no documento:
+
+- o cabeçalho vira `- **Sai primeiro**: nesta ordem, (0) …`, sem mudar o conteúdo;
+- `Defeitos` declara que nenhum dos D-01 a D-12 de `docs/produto/visao.md` §6 é deste round.
+  Os D-19 a D-24 citados no corte são ressalvas numeradas no plano, não lições da linhagem;
+- `Depende de` nomeia os rounds locais dos módulos que o embarque leva (003, 006, 007 e 010,
+  o subconjunto do ADR 0022);
+- o contrato do 090 e o schema em `04eca6d4` vão para um parágrafo depois dos campos, fora do
+  grafo.
+
+```text
+$ scripts/check-rounds.sh            # CI 47557375967, job portoes
+── Rounds: campos, dependências e alocação de defeitos ──
+  rounds examinados: 12 (002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012, 013)
+  campos obrigatórios por round: 7  ·  conferências de campo: 84
+  arestas de dependência: 19  ·  ciclos encontrados: 0
+  defeitos medidos em docs/produto/visao.md: 12  ·  alocados a round: 10  ·  declarados sem round: 2
+
+✓ todo round declara os sete campos, as dependências não formam ciclo,
+  e cada defeito medido tem exatamente um destino.
+$ echo $?
+0
+```
+
+Nota para o gate: a seção "Round 013" da spec (`specs/013-embarque-no-ghdaru/spec.md:146`) tem
+o mesmo `**Sai primeiro**, nesta ordem:` e fala em "seis campos", enquanto o portão exige sete.
+A spec aprovada não foi tocada. Só a transcrição em `docs/produto/rounds.md` mudou.
+
+**2 · `check-conformidade-aph.sh` (saía 3) → verde, 11/11 contra PostgreSQL.** Causa: o job
+`portoes` não tinha banco. A sondagem do portão falhava, e ele recusava medir em memória, como
+deve. Correção em `.github/workflows/ci.yml`:
+
+- o job ganha o mesmo serviço `postgres:16` do job `servico`;
+- ganha também o passo `uv run alembic upgrade head`;
+- a `DATABASE_URL` entra só nesse passo e no passo do `evidencia.sh`.
+
+A célula "não imprimiu denominador" da CI 47552904398 vinha da saída antecipada. O portão só
+imprime o bloco "O QUE ESTE PORTÃO MEDIU" depois que a sondagem passa. Com o banco de pé, o
+denominador aparece. **Não é defeito de R2.**
+
+```text
+$ scripts/check-conformidade-aph.sh  # CI 47557375967, job portoes (recorte da saída de 62 linhas)
+  · persistência ......... postgres            (exigida: postgres)
+  · banco ................ postgresql+psycopg://***@localhost:5432/toc_federada
+  · cadeia ............... DATABASE_URL do ambiente
+  · servidor ............. PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1)
+  · migração (alembic) ... 0010
+Veredito: APTO nos itens verificáveis — 11/11 verificados; 12 itens a autodeclarar.
+✓ APTO nos 11 checks executáveis, sem perfil de adaptação —
+  contra alvo com persistencia=postgres, banco=postgresql+psycopg://***@localhost:5432/toc_federada, migração 0010,
+  identidade=ProvedorQueNegaTudo, turno enlatado e determinístico (sem provedor de modelo).
+$ echo $?
+0
+```
+
+**3 · `check-evidencia-colada.sh` (saía 1) → verde, com 5 afirmações declaradas não
+mensuráveis.**
+
+*O que a CI mostrava.* As cinco afirmações `*-na-linhagem` fazem `cd /home/user && grep … TOC-Builder … tocbuilderv3`.
+Na CI, `/home/user` existe, porque o próprio job o cria para o link do `protocolos`, mas a
+linhagem não existe. O `grep` reclamava no stderr e o `| wc -l` devolvia `0` com saída 0. A CI
+47552904398 imprimiu `comandos executados com sucesso: 33/33`. Daí dois erros:
+
+- o `16` do `localStorage` aparecia como "número que saiu do lugar";
+- as quatro afirmações de valor `0` passavam **verdes sobre diretório nenhum**.
+
+O segundo é o pior dos dois, porque era um falso verde silencioso. Insumo ausente não é número
+errado, e muito menos número certo.
+
+*A correção.* A afirmação que lê fora do repositório declara `insumos`, os caminhos absolutos
+que ela lê. As regras:
+
+- insumo ausente → a afirmação não roda e sai `∅ … NÃO conferida`, contada na linha do
+  denominador (`não mensuráveis aqui`);
+- insumo presente → a afirmação é conferida como qualquer outra;
+- insumo dentro do repositório → recusado, porque arquivo nosso ausente é falha, não ausência.
+
+A afirmação não foi apagada, e nenhum número mudou.
+
+*TDD.* A base da sabotagem ganhou uma afirmação com insumo inexistente. Ela ficou **vermelha
+antes do conserto**, por um motivo errado:
+
+```text
+  ✗ contagem-num-repositorio-irmao: o comando saiu 1 — `cd /caminho-que-nao-existe-em-maquina-alguma && ls repositorio-irmao | wc -l`
+✗ 1 problema(s): saída colada que o comando não reproduz mais.
+```
+
+Depois do conserto, a base aceita a afirmação e duas sabotagens novas mostram que a declaração
+não abre porta dos fundos:
+
+```text
+  ✓ check-evidencia-colada.sh aceita a base evidencia-colada/ (saída 0)
+  ✓ insumo-externo-presente-e-numero-errado → check-evidencia-colada.sh saiu 1 pelo motivo declarado
+  ✓ insumo-declarado-dentro-do-repositorio → check-evidencia-colada.sh saiu 1 pelo motivo declarado
+  sabotagens declaradas: 89  ·  reprovadas pelo motivo certo: 89/89
+```
+
+*Os cinco valores, medidos onde existem.* Medidos nos clones irmãos desta máquina, só por
+leitura (P1): `TOC-Builder@cff9a0a`, `TOC-Builder-APP@04c5006`, `TOC-Builder-V2@5e8bf5c` e
+`tocbuilderv3@5ed05d9`. Os comandos são os do registro, rodados a partir do diretório que
+contém os quatro clones:
+
+| afirmação | colado em `docs/produto/visao.md` | medido |
+|---|---|---|
+| `instrumentacao-na-linhagem` | `0` | `0` |
+| `testes-na-linhagem` | `0` | `0` |
+| `localstorage-na-linhagem` | `16` · "16 ocorrências em 5 arquivos" | `16` · `grep -rln` → `5` |
+| `focalizacao-na-linhagem` | `0` | `0` |
+| `dbr-na-linhagem` | `0` | `0` |
+
+```text
+$ scripts/check-evidencia-colada.sh  # CI 47557375967, job portoes
+  afirmações registradas: 33  ·  comandos executados com sucesso: 28/33  ·  não mensuráveis aqui (insumo externo ausente): 5
+  ocorrências conferidas: 31  ·  arquivos alcançados: 9
+  ∅ instrumentacao-na-linhagem: NÃO conferida — insumo ausente nesta máquina: /home/user/TOC-Builder
+  ∅ testes-na-linhagem: NÃO conferida — insumo ausente nesta máquina: /home/user/TOC-Builder
+  ∅ localstorage-na-linhagem: NÃO conferida — insumo ausente nesta máquina: /home/user/tocbuilderv3
+  ∅ focalizacao-na-linhagem: NÃO conferida — insumo ausente nesta máquina: /home/user/TOC-Builder
+  ∅ dbr-na-linhagem: NÃO conferida — insumo ausente nesta máquina: /home/user/TOC-Builder
+✓ as 28 afirmações mensuráveis aqui foram re-executadas e as 31
+  ocorrências coladas nos documentos batem com o que os comandos devolvem hoje.
+  5 afirmação(ões) NÃO foram conferidas (insumo externo ausente, listadas acima) — este verde não fala por elas.
+$ echo $?
+0
+```
+
+Limite declarado: na CI, este verde **não fala** pelas cinco afirmações da linhagem. Quem as
+confere é uma máquina que tenha a linhagem em `/home/user`, ou a medição manual acima.
+`scripts/tests/sabotagem/README.md` foi atualizado com as contagens: 80 pelo `grep` do
+registro e 89 pela suíte, colados da CI.
+
+**4 · `check-caminhos.sh` (sai 1) → continua vermelho.** Na CI são 98 caminhos quebrados.
+Nesta máquina são 104: os 6 a mais são citações de `/home/user/protocolos/conformidade/…` e
+`/home/user/protocolos/padrao/schemas/…`, que na CI resolvem pelo link para
+`vendor/protocolos/`.
+
+*Quantos vêm do 013: zero.* Medido de dois jeitos:
+
+- `git blame` de cada `arquivo:linha` da lista da CI no commit `b98527a`: as 98 linhas vêm de
+  commits **fora** de `ece976d..b98527a`;
+- `git diff ece976d b98527a -- '*.md'`: as 10 linhas novas com `` `/home/user`` são
+  `qa-report.md`, `tasks.md` e `vendor/protocolos/ORIGEM.md`, e citam `/home/user` ou
+  `/home/user/…`. Nenhuma tem extensão nem barra final, então o portão não as classifica como
+  caminho.
+
+*Classificação das 98.* As 98 são **caminhos para a máquina de origem**: absolutos
+`/home/user/<repositório irmão>/…`. Nenhuma é arquivo renomeado e nenhuma é entrega futura.
+Para medir isso, troquei `/home/user/<repo>` pelo clone local de leitura:
+
+| repositório citado | citações | o arquivo existe no clone local? |
+|---|---|---|
+| `protocolos` | 45 | 45 de 45 (`TOC-REPOS/protocolos`) |
+| `tocbuilderv3` | 20 | 20 de 20 (`TOC-REPOS/tocbuilderv3`) |
+| `ghdaru` | 18 | 18 de 18 (clone do hospedeiro) |
+| `gestaodeprioridades` | 13 | 13 de 13 (clone da irmã) |
+| `ECS` | 2 | sem clone local, não medido |
+
+Arquivos que citam: corpos de ADR, 11 (0001, 0002 ×4, 0004, 0006 ×2, 0008, 0010, 0016);
+`docs/integracao/aderencia-aph.md`, 3; specs 001, 002, 003, 006, 011 e 012, 84.
+
+*Por que não corrigi.* Nenhuma correção mecânica é pequena e certa ao mesmo tempo:
+
+- os 11 de ADR estão em **corpo de ADR**, que o método não deixa reescrever;
+- os 84 de spec estão em specs de ciclos já aprovados;
+- trocar o prefixo /home/user pelo nome do repositório faria as citações caírem nas
+  ISENÇÕES (`protocolos/`, `tocbuilderv3/` e outras), que **nunca** são conferidas. Isso troca
+  um vermelho verdadeiro por um verde que não olhou.
+
+O caminho honesto é decisão do dono, num ciclo de correção. Uma opção é o portão tratar
+`/home/user/<repositório isento>/…` como "não conferível aqui", no mesmo desenho da afirmação
+com `insumos`: contado e listado, sem passar em silêncio. **Este portão não passa na CI deste
+ciclo**, e a causa é anterior a ele.
+
+```text
+$ scripts/check-caminhos.sh          # CI 47557375967, job portoes
+✗ 98 caminho(s) citado(s) que não existem:
+    docs/adr/0001-constituicao-propria-e-heranca-das-regras.md:110  /home/user/gestaodeprioridades/docs/governance/constitution.md
+    …
+    specs/012-jornadas-e-autodeclaracao/spec.md:591  /home/user/protocolos/padrao/anexo-b-federacao.md
+── Caminhos citados entre crases (regra R4) ──
+  arquivos varridos: 161
+  caminhos conferidos: 2353  ·  isentos declarados: 312  ·  entregas futuras declaradas: 108  ·  moldes ignorados: 68
+$ echo $?
+1
+```
+
+**O agregador na CI 47557375967.** Jobs: `servico` success, `interface` success, `imagem`
+success, `portoes` failure. O `portoes` falha só no passo `evidencia.sh`, e só pelo
+`check-caminhos.sh`.
+
+```text
+Portões executados: **21** · verdes: **20** · vermelhos: **1**.
+| `check-caminhos.sh` | `scripts/check-caminhos.sh` | `1` | ✗ vermelho | arquivos varridos: 161 caminhos conferidos: 2353 · isentos declarados: 312 · entregas futuras declaradas: 108 · moldes ignorados: 68 <br>· saída completa: 105 linhas (contadas por este script) |
+| `check-rounds.sh` | `scripts/check-rounds.sh` | `0` | ✓ verde | rounds examinados: 12 (002, 003, 004, 005, 006, 007, 008, 009, 010, 011, 012, 013) campos obrigatórios por round: 7 · conferências de campo: 84 defeitos medidos em docs/produto/visao.md: 12 · alocados a round: 10 · declarados sem round: 2 <br>· saída completa: 8 linhas (contadas por este script) |
+| `check-evidencia-colada.sh` | `scripts/check-evidencia-colada.sh` | `0` | ✓ verde | afirmações registradas: 33 · comandos executados com sucesso: 28/33 · não mensuráveis aqui (insumo externo ausente): 5 ocorrências conferidas: 31 · arquivos alcançados: 9 <br>· saída completa: 13 linhas (contadas por este script) |
+| `check-conformidade-aph.sh` | `scripts/check-conformidade-aph.sh` | `0` | ✓ verde | · persistência ......... postgres (exigida: postgres) · migração (alembic) ... 0010 · natureza do turno .... ENLATADO E DETERMINÍSTICO — não há provedor de modelo Veredito: APTO nos itens verificáveis — 11/11 verificados; 12 itens a autodeclarar. <br>· saída completa: 62 linhas (contadas por este script) |
+```
+
+*As caixas.*
+
+- **T-32: marcada.** O aceite ("`check-evidencia-colada.sh` verde") está cumprido na CI
+  47557375967, com o limite das 5 afirmações declarado acima. O resto da T-32 já estava feito
+  no `0c9fccd` (§3f).
+- **T-30: continua aberta.** O aceite pede "CI Linux verde no mesmo commit", e o job `portoes`
+  está vermelho.
+- **T-33: continua aberta.** O `evidencia.sh` está vermelho pelo `check-caminhos.sh`, e as 39
+  linhas da DoD ainda não foram coladas.
+
 ## 4 · Totais da suíte
 
 | Momento | Comando | Resultado |

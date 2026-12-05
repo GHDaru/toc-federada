@@ -93,7 +93,7 @@ Quem manda sobre **quantas sabotagens existem** é a saída da suíte:
 ```text
 $ scripts/tests/run-sabotagem.sh
   portões cobertos: 14  ·  bases válidas aceitas: 14/14
-  sabotagens declaradas: 87  ·  reprovadas pelo motivo certo: 87/87
+  sabotagens declaradas: 89  ·  reprovadas pelo motivo certo: 89/89
   sabotagens de ambiente: 2  ·  recusadas pelo motivo certo: 2/2
 ```
 

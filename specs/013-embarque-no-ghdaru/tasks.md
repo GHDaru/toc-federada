@@ -583,7 +583,7 @@ de T-14, T-18, T-35 e T-47 compostas.
   Aceite: capturas regeneradas e `scripts/check-jornadas.sh` verde. **Segundo item do "Sai
   primeiro"** (o item (1) da spec; o primeiro é a navegação da T-44): se sair, fica o teste de
   cabeçalho por `jq` e o motivo vai ao `qa-report.md`.
-- [ ] T-32 — `CHANGELOG.md`; o site de produto regenerado pelo gerador versionado (ADR 0008),
+- [x] T-32 — `CHANGELOG.md`; o site de produto regenerado pelo gerador versionado (ADR 0008),
   para `tools/product-site/README.md` colar a contagem real de specs e ADRs (G-8); as
   contagens de `scripts/tests/sabotagem/README.md` com as sabotagens novas (G-9); conferir que
   o "Sai primeiro" do round 013 em `docs/produto/rounds.md` continua igual ao da spec (o RI-05
