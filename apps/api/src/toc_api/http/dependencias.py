@@ -24,6 +24,11 @@ from ..dominio.federacao.principal import Principal
 from .erros import NaoAutenticado
 
 ESQUEMA_BEARER = "bearer"
+#: Os dois portadores da plataforma que a TOC reconhece pelo prefixo (spec 013, D-06):
+#: o grant do embarque, que só vale em `POST /toc/embarque`, e a credencial de ação, que só
+#: vale em `POST /aph/actions/{action_id}`.
+PREFIXO_DO_GRANT = "ghdg_"
+PREFIXO_DA_CREDENCIAL_DE_ACAO = "ghda_"
 
 
 def token_do_cabecalho(cabecalho: str | None) -> str | None:

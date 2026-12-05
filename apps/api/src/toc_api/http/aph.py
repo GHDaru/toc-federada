@@ -29,9 +29,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, AsyncIterator
 
+import anyio.to_thread
 from fastapi import APIRouter, Header, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 
@@ -40,12 +43,19 @@ from ..aplicacao.federacao.catalogo import ComporCatalogo
 from ..dominio.federacao.catalogo import AcaoDesconhecida
 from ..dominio.federacao.esquema import ArgumentosInvalidos, EsquemaNaoSuportado
 from ..dominio.federacao.principal import IntrospeccaoInvalida, Principal, principal_anonimo
-from ..dominio.federacao.proposta import Origem, TransicaoInvalida
+from ..dominio.federacao.proposta import OrcamentoEsgotado, Origem, TransicaoInvalida
 from ..dominio.federacao.snapshot import ContextoInvalido, sanitizar_snapshot
 from ..dominio.federacao.traco import AcaoSemTraco
 from ..dominio.federacao.wire import ErroDoFio, SessaoDeConversa
+from ..infra.federacao.introspeccao import CredencialRecusada, FundacaoIndisponivel
 from ..infra.federacao.memoria import RegistroDeSessoesDeAplicacao  # noqa: F401  (reexport)
-from .dependencias import resolver_principal
+from ..infra.identidade.falso import ProvedorDeIdentidadeFalso
+from .dependencias import (
+    PREFIXO_DA_CREDENCIAL_DE_ACAO,
+    PREFIXO_DO_GRANT,
+    resolver_principal,
+    token_do_cabecalho,
+)
 
 # Intervalo entre eventos do turno. Não é enfeite: um turno instantâneo não exercitaria o
 # cancelamento cooperativo (APH-1.4), que só existe enquanto há o que cancelar. 180 ms × 6
@@ -55,6 +65,49 @@ INTERVALO_DO_TURNO_S = 0.18
 # Sondagem do log pelo consumidor. Curta o bastante para o stream parecer imediato e longa
 # o bastante para não virar espera ocupada.
 SONDAGEM_S = 0.02
+#: O `result` da borda não passa disso (contrato da borda §4): o hospedeiro mostra o texto.
+LIMITE_DO_RESULT = 2000
+
+_log_da_borda = logging.getLogger("toc_api.borda")
+
+
+def _registrar_na_borda(nivel: int, evento: str, **campos: Any) -> None:
+    """Log estruturado da borda (contrato §7): códigos e identificadores opacos, NUNCA o
+    token, trecho dele, os `params`, nome ou e-mail."""
+    _log_da_borda.log(
+        nivel, json.dumps({"evento": evento, **campos}, ensure_ascii=False, sort_keys=True)
+    )
+
+
+def _cortar(texto: str) -> str:
+    if len(texto) <= LIMITE_DO_RESULT:
+        return texto
+    return texto[: LIMITE_DO_RESULT - 1] + "…"
+
+
+def _frase_do_resultado(resultado: Any, janela_s: int) -> str:
+    """O `result` em português, começando pelo `status` do §A.3 (contrato da borda §4)."""
+    proposta = resultado.proposta
+    if proposta.estado == "awaiting_approval":
+        # Verbo mutador nasce proposta, inclusive vindo do hospedeiro (P2). O contrato
+        # do ADR 0023 quer `{"result": <string>}`; a string diz que há gate pendente.
+        return (
+            f"proposta {proposta.proposal_id} criada e aguardando confirmação "
+            f"humana ({proposta.quantidade_de_alvos} alvo(s))"
+        )
+    desfecho = proposta.desfecho
+    if desfecho.outcomes and desfecho.status != "executed":
+        executados = sum(1 for _, s, _ in desfecho.outcomes if s == "executed")
+        falhos = ", ".join(a for a, s, _ in desfecho.outcomes if s != "executed")
+        frase = f"failed: {executados} de {len(desfecho.outcomes)} alvos executados; {falhos}"
+    else:
+        frase = f"{desfecho.status}: {desfecho.mensagem}"
+    if resultado.deduplicada:
+        frase += (
+            f" (repetição dentro de {janela_s} s: a execução anterior desta mesma ação, com "
+            "os mesmos parâmetros, é a que vale; nada foi executado de novo)"
+        )
+    return _cortar(frase)
 
 
 def erro_http(codigo: str, mensagem: str, status: int, detalhes: dict | None = None) -> JSONResponse:
@@ -336,12 +389,94 @@ def criar_router_aph(composicao: Any) -> APIRouter:
             content={"proposal_id": proposal_id, "status": resultado.proposta.desfecho.status}
         )
 
-    # -- borda de execução federada (ADR 0023 do hospedeiro) ------------------------
+    # -- borda de execução federada (ADR 0023 do hospedeiro; spec 013) --------------
     @roteador.post("/aph/actions/{action_id}")
     async def executar_borda(
         action_id: str, request: Request, authorization: str | None = Header(default=None)
     ) -> Response:
-        principal = principal_de(authorization)
+        """O despacho do portador (D-06), na ordem do contrato da borda §2.
+
+        `ghdg_` → 401 sem introspecção; `ghda_` reconhecida pelo provedor FALSO montado →
+        caminho falso, sem marca; `ghda_` → teto global, limite por origem, troca (fora do
+        laço de eventos, D-30) e a confirmação do hospedeiro; qualquer outro portador → o
+        `principal_de` de sempre.
+        """
+        # O instante de chegada, ANTES do passo 1: é dele que o prazo da borda conta.
+        prazo = composicao.relogio.agora() + timedelta(seconds=fed.prazo_da_borda_s)
+        token = token_do_cabecalho(authorization)
+        confirmacao = None
+        principal: Principal | JSONResponse | None = None
+        if token is not None and token.startswith(PREFIXO_DO_GRANT):
+            # RF-37: o grant do embarque não é portador na borda — e não vai ao hospedeiro.
+            _registrar_na_borda(logging.INFO, "borda_recusada", recusa="GRANT_COMO_PORTADOR", action_id=action_id)
+            return erro_http("UNAUTHENTICATED", "a plataforma não enviou uma identidade aceita", 401)
+        if token is not None and token.startswith(PREFIXO_DA_CREDENCIAL_DE_ACAO):
+            identidade = composicao.identidade
+            if isinstance(identidade, ProvedorDeIdentidadeFalso):
+                # CT-3: só existe em `desenvolvimento`/`teste`, e a fábrica de produção o
+                # recusa pelo tipo. A chave reconhecida segue o caminho falso, SEM marca: a
+                # marca vem do tipo do caminho (a troca), nunca do prefixo do texto.
+                principal = identidade.identificar(token)
+            if principal is None:
+                return await _borda_com_credencial_de_acao(action_id, request, token, prazo)
+        else:
+            principal = principal_de(authorization)
+        return await _executar_na_borda(action_id, request, principal, confirmacao, prazo)
+
+    async def _borda_com_credencial_de_acao(
+        action_id: str, request: Request, token: str, prazo: Any
+    ) -> Response:
+        # Antes da troca, os dois limites que não dependem de quem é (RNF-03): o teto global
+        # e a origem de rede. A chave de origem é a do socket que o proxy da plataforma
+        # abriu — NUNCA `X-Forwarded-For`, que o cliente escreve (CT-4).
+        if not fed.limitador_global.permitir("global"):
+            _registrar_na_borda(logging.WARNING, "borda_recusada", recusa="RATE_LIMITED_GLOBAL", action_id=action_id)
+            return erro_http("RATE_LIMITED", "indisponível agora", 429)
+        origem = request.client.host if request.client is not None else "desconhecida"
+        if not fed.limitador_por_origem.permitir(f"origem:{origem}"):
+            _registrar_na_borda(logging.WARNING, "borda_recusada", recusa="RATE_LIMITED_ORIGEM", action_id=action_id)
+            return erro_http("RATE_LIMITED", "indisponível agora", 429)
+        rastreador = composicao.rastreador
+        with rastreador.span("toc.borda_de_acao", **{"toc.action_id": action_id}) as span:
+            with rastreador.span("toc.troca_da_credencial", **{"toc.action_id": action_id}) as filho:
+                try:
+                    # D-30: o cliente HTTP é síncrono; fora do laço de eventos, numa thread.
+                    troca = await anyio.to_thread.run_sync(
+                        lambda: fed.trocar_credencial.rodar(credencial=token, action_id=action_id)
+                    )
+                except IntrospeccaoInvalida as erro:
+                    filho.atributo("toc.recusa", erro.codigo)
+                    span.atributo("toc.recusa", erro.codigo)
+                    _registrar_na_borda(logging.INFO, "borda_recusada", recusa=erro.codigo, action_id=action_id)
+                    if erro.codigo == "FUNDACAO_INDISPONIVEL":
+                        return erro_http("FUNDACAO_INDISPONIVEL", "indisponível agora", 503)
+                    return erro_http("UNAUTHENTICATED", "a plataforma não enviou uma identidade aceita", 401)
+                except CredencialRecusada:
+                    span.atributo("toc.recusa", "CREDENCIAL_RECUSADA")
+                    # Sinal de rotação: o hospedeiro recusou a NOSSA credencial. Sem retry.
+                    _registrar_na_borda(
+                        logging.WARNING, "credencial_da_aplicacao_recusada", sinal="rotacao", action_id=action_id
+                    )
+                    return erro_http("CREDENCIAL_RECUSADA", "indisponível agora", 502)
+                except FundacaoIndisponivel:
+                    span.atributo("toc.recusa", "FUNDACAO_INDISPONIVEL")
+                    _registrar_na_borda(logging.WARNING, "borda_recusada", recusa="FUNDACAO_INDISPONIVEL", action_id=action_id)
+                    return erro_http("FUNDACAO_INDISPONIVEL", "indisponível agora", 503)
+            principal = troca.principal
+            span.atributo("toc.inquilino_id", principal.inquilino_id or "")
+            span.atributo("toc.usuario_id", principal.usuario_id or "")
+            return await _executar_na_borda(
+                action_id, request, principal, troca.confirmacao, prazo, span=span
+            )
+
+    async def _executar_na_borda(
+        action_id: str,
+        request: Request,
+        principal: Principal | JSONResponse,
+        confirmacao: Any,
+        prazo: Any,
+        span: Any = None,
+    ) -> Response:
         if isinstance(principal, JSONResponse):
             return principal
         if principal.anonimo:
@@ -367,30 +502,33 @@ def criar_router_aph(composicao: Any) -> APIRouter:
             return erro_http("INVALID_ARGUMENT", "corpo esperado: {\"params\": {…}}", 400)
 
         try:
-            resultado = fed.propor_acao.rodar(
-                principal=principal, action_id=action_id, args=params, origem=Origem.IA
-            )
+            with composicao.rastreador.span("toc.execucao", **{"toc.action_id": action_id}):
+                resultado = fed.propor_acao.rodar(
+                    principal=principal,
+                    action_id=action_id,
+                    args=params,
+                    origem=Origem.IA,
+                    confirmacao_do_hospedeiro=confirmacao,
+                    prazo=prazo if confirmacao is not None else None,
+                )
         except AcaoDesconhecida:
             return erro_http("ACTION_NOT_FOUND", "ação indisponível para este principal", 404)
         except (ArgumentosInvalidos, EsquemaNaoSuportado) as erro:
             return erro_http("INVALID_ARGUMENT", str(erro), 400)
         except AcaoSemTraco as erro:
             return erro_http("UNAUTHORIZED", str(erro), 503)
-
-        proposta = resultado.proposta
-        if proposta.estado == "awaiting_approval":
-            # Verbo mutador nasce proposta, inclusive vindo do hospedeiro (P2). O contrato
-            # do ADR 0023 quer `{"result": <string>}`; a string diz que há gate pendente.
-            return JSONResponse(
-                content={
-                    "result": (
-                        f"proposta {proposta.proposal_id} criada e aguardando confirmação "
-                        f"humana ({proposta.quantidade_de_alvos} alvo(s))"
-                    )
-                }
-            )
-        desfecho = proposta.desfecho
-        return JSONResponse(content={"result": f"{desfecho.status}: {desfecho.mensagem}"})
+        except OrcamentoEsgotado:
+            if span is not None:
+                span.atributo("toc.recusa", "ORCAMENTO_ESGOTADO")
+            _registrar_na_borda(logging.WARNING, "borda_recusada", recusa="ORCAMENTO_ESGOTADO", action_id=action_id)
+            return erro_http("ORCAMENTO_ESGOTADO", "indisponível agora", 503)
+        if span is not None:
+            if resultado.proposta.decisao is not None:
+                span.atributo("toc.via_da_decisao", resultado.proposta.decisao.via.value)
+            span.atributo("toc.deduplicada", resultado.deduplicada)
+        return JSONResponse(
+            content={"result": _frase_do_resultado(resultado, fed.janela_de_repeticao_s)}
+        )
 
     # -- traço auditável (US-06) ----------------------------------------------------
     @roteador.get("/aph/traco")

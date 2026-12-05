@@ -118,6 +118,10 @@ def compor(ambiente: dict[str, str] | None = None) -> Composicao:
             tempo_limite_da_troca=config.tempo_limite_da_troca_s,
             catalogo=catalogo_da_superficie(superficie),
             registro_de_telas=registro_da_superficie(superficie),
+            prazo_da_borda_s=config.prazo_da_borda_s,
+            p95_inicial_s=config.p95_inicial_s,
+            janela_de_repeticao_s=config.janela_de_repeticao_s,
+            teto_global_de_trocas=config.teto_global_de_trocas,
         ),
     )
 

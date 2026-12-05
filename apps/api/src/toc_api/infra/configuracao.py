@@ -26,6 +26,12 @@ VERDADEIROS = {"1", "true", "sim", "on", "yes"}
 #: orçamento inteiro.
 TEMPO_LIMITE_DA_TROCA_PADRAO_S = 1.5
 TEMPO_LIMITE_DA_TROCA_MAXIMO_S = 2.0
+#: O prazo da borda, contado da chegada (RNF-02): o hospedeiro espera 5 s.
+PRAZO_DA_BORDA_PADRAO_S = 4.0
+ORCAMENTO_DO_HOSPEDEIRO_S = 5.0
+P95_INICIAL_PADRAO_S = 1.0
+JANELA_DE_REPETICAO_PADRAO_S = 60
+TETO_GLOBAL_DE_TROCAS_PADRAO = 120
 
 
 class ConfiguracaoInvalida(ValueError):
@@ -64,6 +70,27 @@ def _tempo_limite_da_troca(bruto: str | None) -> float:
     return valor
 
 
+def _numero(
+    ambiente: Mapping[str, str],
+    nome: str,
+    padrao: float,
+    *,
+    maximo_exclusivo: float | None = None,
+) -> float:
+    """Número positivo de operação; ausente → padrão; inválido → recusa nomeando a variável."""
+    bruto = ambiente.get(nome)
+    if bruto is None or not bruto.strip():
+        return padrao
+    try:
+        valor = float(bruto)
+    except ValueError:
+        raise ConfiguracaoInvalida(f"{nome} não é número: {bruto!r}") from None
+    if valor <= 0 or (maximo_exclusivo is not None and valor >= maximo_exclusivo):
+        limite = f" e menor que {maximo_exclusivo}" if maximo_exclusivo is not None else ""
+        raise ConfiguracaoInvalida(f"{nome}={valor} tem de ser positivo{limite}")
+    return valor
+
+
 @dataclass(frozen=True, slots=True)
 class Configuracao:
     url_do_banco: str | None = None
@@ -80,6 +107,12 @@ class Configuracao:
     #: efeito em `desenvolvimento`/`teste`; personas são fictícias (ADR 0006).
     identidades_falsas: str | None = None
     tempo_limite_da_troca_s: float = TEMPO_LIMITE_DA_TROCA_PADRAO_S
+    # Spec 013, `data-model.md` §1.6: valores de operação, não de segurança — nenhum abre
+    # acesso. O único padrão que abria (`ambiente`) é o que deixou de existir.
+    prazo_da_borda_s: float = PRAZO_DA_BORDA_PADRAO_S
+    p95_inicial_s: float = P95_INICIAL_PADRAO_S
+    janela_de_repeticao_s: int = JANELA_DE_REPETICAO_PADRAO_S
+    teto_global_de_trocas: int = TETO_GLOBAL_DE_TROCAS_PADRAO
 
     @classmethod
     def do_ambiente(cls, ambiente: Mapping[str, str]) -> "Configuracao":
@@ -98,6 +131,16 @@ class Configuracao:
             otel_endpoint=(ambiente.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip() or None,
             identidades_falsas=ambiente.get("TOC_IDENTIDADES_FALSAS"),
             tempo_limite_da_troca_s=_tempo_limite_da_troca(ambiente.get("TOC_TROCA_TEMPO_LIMITE_S")),
+            prazo_da_borda_s=_numero(
+                ambiente, "TOC_BORDA_PRAZO_S", PRAZO_DA_BORDA_PADRAO_S, maximo_exclusivo=ORCAMENTO_DO_HOSPEDEIRO_S
+            ),
+            p95_inicial_s=_numero(ambiente, "TOC_BORDA_P95_INICIAL_S", P95_INICIAL_PADRAO_S),
+            janela_de_repeticao_s=int(
+                _numero(ambiente, "TOC_BORDA_JANELA_DE_REPETICAO_S", JANELA_DE_REPETICAO_PADRAO_S)
+            ),
+            teto_global_de_trocas=int(
+                _numero(ambiente, "TOC_BORDA_TETO_GLOBAL_POR_MIN", TETO_GLOBAL_DE_TROCAS_PADRAO)
+            ),
         )
 
     @property

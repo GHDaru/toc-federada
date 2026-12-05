@@ -40,3 +40,27 @@ def test_catalogo_de_producao_ponta_aph_catalog_sem_acao_de_modulo_excluido() ->
     assert servidas <= SUPERFICIE_RESTRITA.acoes, (
         f"ações de módulo excluído no catálogo de produção: {sorted(servidas - SUPERFICIE_RESTRITA.acoes)}"
     )
+
+
+def test_catalogo_de_producao_ponta_borda_acao_excluida_com_ghda_trocada_e_404() -> None:
+    """A metade da borda (T-14): a ghda_ trocada para uma ação de módulo excluído → 404.
+
+    A troca passa (o hospedeiro emitiu a credencial para `toc.suggest_udes`), e é o catálogo
+    base de produção que não tem a ação: inexistente, logo 404 `ACTION_NOT_FOUND` (D-08).
+    """
+    from .hospedeiro_duplo import DuploDoHospedeiro, credencial_de_acao
+
+    app = criar_app({"TOC_AMBIENTE": "producao"})
+    duplo = DuploDoHospedeiro()
+    duplo.instalar(app)
+    duplo.responder("ghda_para_a_ara", credencial_de_acao("toc.suggest_udes"))
+
+    resposta = TestClient(app).post(
+        "/aph/actions/toc.suggest_udes",
+        json={"params": {"projeto_id": "11111111-1111-4111-8111-111111111111", "udes": []}},
+        headers={"Authorization": "Bearer ghda_para_a_ara"},
+    )
+
+    assert duplo.chamadas == ["ghda_para_a_ara"], "a troca aconteceu"
+    assert resposta.status_code == 404, resposta.text
+    assert resposta.json()["error"]["code"] == "ACTION_NOT_FOUND"

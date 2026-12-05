@@ -29,6 +29,7 @@ from ...dominio.federacao.admissao import Admissao
 from ...dominio.federacao.catalogo import Catalogo
 from ...dominio.federacao.telas import RegistroDeTelas
 from ...dominio.portas import Rastreador, Relogio, RepositorioDeARA, RepositorioDeProjetos
+from .estimador import EstimadorDeLatenciaEmMemoria
 from .executor import ExecutorDoCatalogo
 from .introspeccao import IntrospeccaoHttp
 from .limitador import LimitadorDeTaxa
@@ -94,6 +95,12 @@ class ComposicaoDaFederacao:
     decidir_proposta: DecidirProposta
     sessoes_de_aplicacao: Any
     intervalo_do_turno: float
+    # A borda da credencial de ação (spec 013, D-10 e D-11): o teto global de trocas e o
+    # limite por origem de rede vêm ANTES da troca; o por inquilino (`limitador`), depois.
+    limitador_global: LimitadorDeTaxa
+    limitador_por_origem: LimitadorDeTaxa
+    prazo_da_borda_s: float
+    janela_de_repeticao_s: int
     turnos: dict[str, Any] = field(default_factory=dict)
 
 
@@ -114,6 +121,10 @@ def compor_federacao(
     tempo_limite_da_troca: float,
     catalogo: Catalogo,
     registro_de_telas: RegistroDeTelas,
+    prazo_da_borda_s: float = 4.0,
+    p95_inicial_s: float = 1.0,
+    janela_de_repeticao_s: int = 60,
+    teto_global_de_trocas: int = 120,
 ) -> ComposicaoDaFederacao:
     """Monta a fronteira com o catálogo e o registro de telas **recebidos**, sem padrão (D-28).
 
@@ -195,8 +206,16 @@ def compor_federacao(
             tempo_limite=tempo_limite_da_troca,
         ),
         compor_catalogo=ComporCatalogo(rastreador=rastreador, catalogo=catalogo),
-        propor_acao=ProporAcao(**comum),
+        propor_acao=ProporAcao(
+            **comum,
+            estimador=EstimadorDeLatenciaEmMemoria(p95_inicial=p95_inicial_s),
+            janela_de_repeticao=timedelta(seconds=janela_de_repeticao_s),
+        ),
         decidir_proposta=DecidirProposta(**comum),
         sessoes_de_aplicacao=RegistroDeSessoesDeAplicacao(),
         intervalo_do_turno=intervalo_do_turno,
+        limitador_global=LimitadorDeTaxa(limite=teto_global_de_trocas, janela_s=60.0),
+        limitador_por_origem=LimitadorDeTaxa(),
+        prazo_da_borda_s=prazo_da_borda_s,
+        janela_de_repeticao_s=janela_de_repeticao_s,
     )
