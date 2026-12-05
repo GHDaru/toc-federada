@@ -910,6 +910,138 @@ A suíte de sabotagem confere que os dois portões continuam mordendo depois da 
 **Pendente:** "CI Linux verde no mesmo commit" (o aceite da T-30) exige o push; por isso a
 caixa da T-30 fica aberta.
 
+## 3e · Os defeitos que o primeiro push expôs (CI 47497171399 → 47504202395)
+
+O primeiro push do workflow pôs no ar o que só a CI prova. Três defeitos reais, e um
+mascarando o seguinte; cada um diagnosticado pela causa, reproduzido localmente antes da
+correção, e conferido de novo na CI.
+
+**(1) A imagem sem `httpx`.** Job `imagem`, passo "run sem variáveis → 78": `código: 1 ·
+última linha: ModuleNotFoundError: No module named 'httpx'`. Causa:
+`apps/api/src/toc_api/infra/federacao/introspeccao.py:27` importa `httpx` no carregamento,
+mas ele estava só no grupo `dev` (`apps/api/pyproject.toml:21` antes da correção), e o
+Dockerfile instala com `uv sync --frozen --no-dev`. Reprodução sem `docker`, num ambiente
+virtual isolado instalado como a imagem instala:
+
+```text
+$ UV_PROJECT_ENVIRONMENT=<rascunho>/venv-old uv sync --frozen --no-dev   # árvore de 65e2605
+$ <venv-old>/python -c "from uvicorn.main import main; main(['--factory','toc_api.http.arranque:aplicacao'])"
+exit=1   ModuleNotFoundError: No module named 'httpx'
+$ (o mesmo na árvore corrigida)
+exit=78  {"nivel": "critical", "evento": "admissao_recusada", "codigo": "ADMISSAO_HOST_ORIGIN_AUSENTE", …}
+$ <venv-new>/python -c "import pytest"   → ModuleNotFoundError (o grupo dev de fato não entrou)
+```
+
+Guarda local nova, vermelha antes da correção:
+`test_todo_import_de_terceiro_do_servico_esta_no_grupo_de_producao`
+(`apps/api/tests/contrato/test_descritores_de_deploy.py`) lê cada import absoluto de `apps/api/src/`
+e exige uma distribuição no fecho de produção do `uv.lock`:
+
+```text
+E   AssertionError: import de terceiro fora do grupo de produção: {'httpx': 'src\\toc_api\\infra\\federacao\\introspeccao.py'}
+1 failed, 5 passed            →  (httpx em [project].dependencies, uv lock)  →  6 passed
+```
+
+Commit `325e447`.
+
+**(2) O passo "segredo fora do bundle" caía justo no bundle limpo.** Job `interface`. O log
+**não** trazia a saída `credencial em variável VITE_`: aquela linha era o eco do script; não
+há `dist:` nem `::error::` impressos. Causa: `.github/workflows/ci.yml:129`,
+`achados="$(grep -rEo 'ghda?_…' dist | wc -l)"` — o `grep` sai 1 quando não acha nada, e com
+`set -o pipefail` mais o `-e` do shell do Actions a atribuição derruba o passo antes do
+primeiro `echo`. `grep -rn "VITE_.*CREDENTIAL" apps/web` (fora de `node_modules` e `dist`):
+nenhum achado. Não houve falso positivo da verificação; houve falso **negativo do passo**
+(vermelho sem achado). Reprodução local com o corpo do passo, sob `bash -e -o pipefail`:
+
+```text
+antigo, dist limpo:            exit=1 (sem saída)
+novo,   dist limpo:            dist: 10 arquivo(s) varrido(s) · formas de credencial: 0   exit=0
+novo,   ghd_ plantado no dist: formas de credencial: 1                                   exit=1
+novo,   dist vazio:            exit=1      novo, sem dist: exit=1 (grep 2 continua fatal)
+novo,   VITE_TOC_APP_CREDENTIAL num .env: ::error::credencial em variável VITE_ (P7)       exit=1
+```
+
+A correção aceita **só** o status 1 do `grep` (`{ grep … || test $? -eq 1; }`) e passa a
+recusar `dist` vazio; a guarda RF-05 do workflow (sem `|| true`) continua com 0 achados.
+Commit `5ae321f`.
+
+**(3) A varredura da imagem, o mesmo defeito, e atrás dele um achado real.** Destravado o
+(1), a CI 47503510945 caiu no passo seguinte, `varredura do sistema de arquivos da imagem`,
+sem saída: `.github/workflows/ci.yml:204-205`, as duas contagens `grep -rIlE … | wc -l`,
+mesma causa do (2) (reprodução local: `antiga, /app limpo: exit=1`). Corrigido do mesmo
+jeito (commit `0c83ad9`; local: limpo 0, `ghd_` plantado 1, cadeia plantada 1, sem `/app` 1).
+A CI 47503758601 então **imprimiu** o achado: `arquivos na imagem: 8076 · .env* em /app: 0
+· credenciais: 0 · cadeias com senha: 1` — a docstring de `_sem_credencial` em
+`apps/api/src/toc_api/infra/configuracao.py:42`, com o exemplo
+`postgresql+psycopg://usuario:senha@host/base`. Não é segredo, e a varredura **não** foi
+afrouxada: o exemplo foi reescrito sem a forma recusada. Guarda local nova, vermelha antes:
+`test_nada_do_que_a_imagem_copia_tem_forma_de_segredo` (as duas expressões da CI sobre
+`pyproject.toml`, `uv.lock` e `apps/api/src/`):
+
+```text
+E   AssertionError: ['cadeia com senha: src/toc_api/infra/configuracao.py']
+1 failed, 6 passed   →   7 passed
+```
+
+Commit `3f8f05d`.
+
+**Na CI, depois das três correções — execução 47504202395 (commit `3f8f05d`):**
+
+| Job | Resultado |
+|---|---|
+| `interface` (vitest + build) | ✓ todos os passos, inclusive "segredo fora do bundle" e a sabotagem S-25 |
+| `imagem` (docker build, sem publicar) | ✓ todos os passos: run sem variáveis → 78 e `ADMISSAO_`; provedor falso → `ARRANQUE_IDENTIDADE_FALSA`; varredura da imagem; `railway.json` por `jq` |
+| `servico` | ✗ só em `checkout protocolos` (`repository 'https://github.com/GHDaru/protocolos/' not found`: o segredo de leitura é do dono); os passos seguintes não rodaram |
+| `portoes` | ✗ só em `checkout protocolos`, mesma causa |
+
+**Pendente:** o `pytest` no PostgreSQL, o `import-linter` da CI e os portões dependem do
+segredo de leitura do `protocolos` (dono).
+
+**(4) O resíduo da RI-05, fechado.** O que §3c deixou para o dono (criar ARA/genérico e
+"Excluir" oferecidos na produção, cujas rotas a restrita não monta —
+`apps/api/tests/federacao/rotas_da_superficie_restrita.txt` só cria por `POST /toc/nc/projetos`
+e `POST /toc/snt/projetos`, e não tem `POST /toc/projetos`, `POST /toc/ara/projetos` nem
+`DELETE /toc/projetos/{projeto_id}`) foi pedido nesta rodada. Derivado da **mesma**
+superfície, sem segunda lista: a ferramenta nasce só se `destinoDaFerramenta(ferramenta)` é
+oferecido (nc → nuvem, snt → snt; ara e genérico → ara, fora), e "Excluir" (exclusão suave,
+para a lixeira) só existe onde a lixeira é oferecida. Objeto semântico: nenhum item novo de
+tela — só se deixam de oferecer itens existentes; `toc.projetos` em
+`apps/web/src/telas/registro.ts` não declara essas ações, e o `registro-exportado.json` não muda.
+
+Vermelho (`apps/web/src/App.test.tsx`, `apps/web/src/telas/TelaDeProjetos.test.tsx`):
+
+```text
+$ npx vitest run src/App.test.tsx src/telas/TelaDeProjetos.test.tsx
+     × só oferece criar as ferramentas permitidas, e a primeira delas vem escolhida
+     × sem exclusão permitida, nenhuma linha ganha Excluir
+     × sem ferramenta alguma permitida, o formulário de criação não aparece
+     × no build de produção: cria só NC e S&T, e nenhum projeto ganha Excluir
+AssertionError: expected [ 'ara', 'nc', 'snt', 'generico' ] to deeply equal [ 'nc', 'snt' ]
+      Tests  4 failed | 31 passed (35)
+```
+
+Verde: `podeCriar` e `podeExcluir` em `apps/web/src/telas/TelaDeProjetos.tsx` (o mesmo
+desenho do `podeAbrir`), ligados em `apps/web/src/App.tsx` a `oferece`. O caso de
+desenvolvimento ganhou as duas conferências ao contrário (as quatro ferramentas; "Excluir" em
+todas as linhas).
+
+```text
+$ npx tsc --noEmit                → 0
+$ npx vitest run                  → Test Files  31 passed (31) · Tests  330 passed (330)
+```
+
+Sabotagens (cada uma aplicada em `apps/web/src/App.tsx`, rodada e restaurada; `cmp` byte a
+byte com a cópia):
+
+```text
+S-RI05a podeExcluir={true}        → × no build de produção: cria só NC e S&T, e nenhum projeto ganha Excluir   Tests 1 failed | 20 passed (21)
+S-RI05b podeCriar={() => true}    → × (o mesmo)  AssertionError: expected [ 'ara', 'nc', 'snt', 'generico' ] to deeply equal [ 'nc', 'snt' ]
+restaurado (cmp)                  → Tests  21 passed (21)
+```
+
+**Não feito, declarado (P6):** a captura da jornada viva da lista de projetos no modo de
+produção não foi regerada nesta rodada.
+
 ## 4 · Totais da suíte
 
 | Momento | Comando | Resultado |
@@ -923,6 +1055,8 @@ caixa da T-30 fica aberta.
 | fim da Onda 3 (`3d2eb0c`) | `cd apps/web && npx vitest run` | `Test Files  30 passed (30)` · `Tests  314 passed (314)` |
 | fim da Onda 3b (`2c8bd06`) | `cd apps/web && npx vitest run` | `Test Files  31 passed (31)` · `Tests  326 passed (326)` |
 | depois da T-30 (`e477c19`) | `uv run pytest -q -rs` | `1702 passed, 187 skipped, 11 warnings in 401.93s (0:06:41)` — **0 falhas** |
+| depois do `httpx` (árvore de `325e447`) | `uv run pytest -q -p no:warnings` | `1703 passed, 187 skipped in 379.98s (0:06:19)`; `lint-imports` → `Contracts: 3 kept, 0 broken` |
+| resíduo da RI-05 (§3e) | `cd apps/web && npx vitest run` | `Test Files  31 passed (31)` · `Tests  330 passed (330)` |
 
 As 7 falhas do fim da Onda 2b são as 6 de Windows da T-02 (os mesmos nomes) e o teste de
 ponta da T-36 (`test_catalogo_de_producao_ponta_aph_catalog_sem_acao_de_modulo_excluido`),
@@ -1005,7 +1139,8 @@ próximo passo.
 18. **T-44 (1)**: a produção é decidida por `MODE` do `ambiente` (o `import.meta.env` que o
     `main.tsx` já repassa), com falha fechada: só `development` e `test` oferecem tudo. O
     `ADMISSAO` de `apps/web/src/App.test.tsx` passou a declarar `MODE: "test"`. O resíduo das
-    ações sem rota na restrita (criar ARA/genérico, excluir) está em §3c, para o dono.
+    ações sem rota na restrita (criar ARA/genérico, excluir) está em §3c, para o dono —
+    e foi fechado a pedido, em §3e (4).
 19. **T-30**: além das 6 falhas, dois portões com o mesmo separador (`check-vazamento.sh`,
     `check-caminhos.sh`) foram corrigidos por uma linha cada; a falha do relator do
     `node --test` não é de Windows (Node 24 local × Node 22 da CI) e foi corrigida no teste.
