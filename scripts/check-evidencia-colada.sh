@@ -130,6 +130,19 @@ for i, af in enumerate(afirmacoes):
             )
             continue
         ausentes = [c for c in insumos if not os.path.exists(c)]
+        # Insumo ausente tira a afirmação da conferência; então ele tem de ser o que o
+        # comando lê de fato. Sem esta amarra, declarar um caminho fictício calava qualquer
+        # afirmação interna (revisão fresca do 013, achado R1).
+        soltos = [
+            c for c in ausentes
+            if (os.path.basename(c.rstrip("/\\")) or c) not in comando
+        ]
+        if soltos:
+            problemas.append(
+                f"{ident}: insumo ausente que não aparece no comando ({', '.join(soltos)}) — "
+                "um insumo que o comando não lê não pode tirar a afirmação da conferência"
+            )
+            continue
         if ausentes:
             nao_mensuraveis.append((ident, ausentes[0]))
             continue

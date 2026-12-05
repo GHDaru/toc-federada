@@ -361,6 +361,12 @@ SABOTAGENS=(
   "python3 -c \"import json;p='scripts/evidencia-colada.json';r=json.load(open(p));r['afirmacoes'][0]['insumos']=['dados/inexistente'];json.dump(r,open(p,'w'))\""
   "insumo dentro do repositório"
 
+  # Revisão fresca do 013, achado R1: um insumo fictício, que o comando não lê, calava
+  # uma afirmação interna (ela saía "não mensurável" e o número errado passava).
+  "scripts/check-evidencia-colada.sh" "evidencia-colada" "insumo-ficticio-cala-afirmacao-interna"
+  "python3 -c \"import json;p='scripts/evidencia-colada.json';r=json.load(open(p));r['afirmacoes'][0]['insumos']=['/nao-existe-xyz'];json.dump(r,open(p,'w'))\""
+  "insumo ausente que não aparece no comando"
+
   # --- check-i18n.sh (E8.3 da spec 011) ---
   # Sete mutações, e cada uma reabre um pedaço EXATO do que a quarta geração da linhagem
   # pagou: literal esquecido no componente (`SnTView.tsx:182`), dicionários que divergem

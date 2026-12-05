@@ -59,14 +59,14 @@ como vale em spec e em captura — fixture é exatamente onde a dívida da irmã
 ## As sabotagens
 
 A tabela viva está em `scripts/tests/run-sabotagem.sh` (a mutação e o trecho exigido moram
-juntos, para não divergirem). São **80** mutações na forma de uma
+juntos, para não divergirem). São **81** mutações na forma de uma
 linha só, sobre **14** bases — número medido, não lembrado, e conferido pelo `scripts/check-evidencia-colada.sh`
 para não envelhecer como a redação anterior desta linha, que dizia 27 depois que a suíte já
 tinha crescido:
 
 ```text
 $ grep -cE '^  "scripts/check-[a-z-]+\.sh" +"[a-z-]+" "[a-z0-9-]+"$' scripts/tests/run-sabotagem.sh
-80
+81
 $ ls -d scripts/tests/sabotagem/*/ | wc -l
 14
 ```
@@ -85,7 +85,7 @@ cabecas de tupla: 89 - fora do padrao do registro: 9
 portoes das que ficam de fora: ['scripts/check-i18n.sh']
 ```
 
-O número colado acima (**80**) continua sendo o que aquele `grep` devolve, e é isso que o
+O número colado acima (**81**) continua sendo o que aquele `grep` devolve, e é isso que o
 portão `check-evidencia-colada.sh` confere — ele garante que o número bate com o comando,
 **não** que a prosa ao lado esteja certa, e este parágrafo é a demonstração desse limite.
 Quem manda sobre **quantas sabotagens existem** é a saída da suíte:
