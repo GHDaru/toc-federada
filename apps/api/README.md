@@ -42,7 +42,8 @@ uv run pytest                        # inclui a suíte de integração
 ../../scripts/check-raiz-do-agregado.sh   # operação só pela raiz do agregado (DDD)
 
 # subir o serviço (é uma FÁBRICA, por isso `--factory`; sem ele o uvicorn procura um
-# objeto `app` de módulo, que não existe aqui):
+# objeto `app` de módulo, que não existe aqui). TOC_AMBIENTE não tem padrão (spec 013):
+export TOC_AMBIENTE=desenvolvimento     # veja .env.example
 uv run uvicorn --factory toc_api.http.app:criar_app --port 8000
 ```
 
@@ -113,10 +114,15 @@ e o erro do banco. Um teste de integração que cai em SQLite não integrou nada
 | `OTEL_LIGADO` | Liga o traço de verdade; desligado usa o rastreador nulo | desligado |
 | `OTEL_SERVICE_NAME` | `service.name` do recurso OTel | `toc-api` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Destino do exportador | ausente |
-| `TOC_AMBIENTE` | `deployment.environment` do recurso OTel | `desenvolvimento` |
+| `TOC_AMBIENTE` | Só os valores exatos `desenvolvimento` e `teste` montam o provedor falso de identidade e a superfície completa; ausente, vazio ou qualquer outro valor monta o provedor que nega tudo e a superfície **restrita** de produção (ADR 0022). Também é o `deployment.environment` do recurso OTel | **nenhum** (spec 013, RF-07) |
 
 Nenhuma delas tem valor no repositório, e a razão é o P7: cadeia de conexão carrega
 credencial. `/saude` devolve a cadeia **redigida**, nunca a original.
+
+A lista completa, com as variáveis de admissão e da borda federada e **sem valor secreto**,
+está em [`.env.example`](.env.example). Quem desenvolve declara `TOC_AMBIENTE=desenvolvimento`
+(ou `teste`): desde a spec 013 não existe padrão, e sem a declaração o serviço sobe negando
+todo token e montando só os módulos embarcados em produção.
 
 ## Migrações
 
