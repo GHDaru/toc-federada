@@ -112,6 +112,8 @@ const seg = (valor: string): string => encodeURIComponent(valor);
 export function criarCliente(opcoes: OpcoesDoCliente) {
   const base = opcoes.base ?? "";
   const buscar = opcoes.buscar ?? globalThis.fetch.bind(globalThis);
+  /** O `contexto_hash` com que cada proposta foi criada por este cliente (D-22). */
+  const hashesDasPropostas = new Map<string, string>();
 
   async function pedir<T>(caminho: string, pedido: Pedido = {}): Promise<T> {
     const cabecalhos = new Headers({ accept: "application/json" });
@@ -374,8 +376,8 @@ export function criarCliente(opcoes: OpcoesDoCliente) {
      * pedida do navegador, ia direto para o estado da tela.
      */
     propostas: {
-      criar: (pedido: PedidoDeProposta) =>
-        pedir<Proposta>("/toc/propostas", {
+      criar: async (pedido: PedidoDeProposta) => {
+        const proposta = await pedir<Proposta>("/toc/propostas", {
           metodo: "POST",
           corpo: {
             action_id: pedido.action_id,
@@ -385,12 +387,22 @@ export function criarCliente(opcoes: OpcoesDoCliente) {
             origem: pedido.origem ?? "ia",
             ...(pedido.contexto_hash ? { contexto_hash: pedido.contexto_hash } : {}),
           },
-        }),
-      decidir: (proposta: string, aprovado: boolean) =>
-        pedir<Proposta>(`/toc/propostas/${seg(proposta)}/decisao`, {
+        });
+        if (pedido.contexto_hash) hashesDasPropostas.set(proposta.proposal_id, pedido.contexto_hash);
+        return proposta;
+      },
+      /**
+       * Spec 013, D-22 (RF-71): proposta criada COM hash e decidida SEM ele tem o desfecho
+       * do hash divergente. Por isso a decisão leva o hash que ESTA interface mandou na
+       * criação — o que ela tem para a proposta — e nada quando a proposta nasceu sem.
+       */
+      decidir: (proposta: string, aprovado: boolean) => {
+        const hash = hashesDasPropostas.get(proposta);
+        return pedir<Proposta>(`/toc/propostas/${seg(proposta)}/decisao`, {
           metodo: "POST",
-          corpo: { aprovado },
-        }),
+          corpo: hash ? { aprovado, context_hash: hash } : { aprovado },
+        });
+      },
     },
 
     nc: {

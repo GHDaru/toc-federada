@@ -40,6 +40,7 @@ import { TelaDaLixeira } from "./telas/TelaDaLixeira";
 import { TelaDaNuvem } from "./telas/TelaDaNuvem";
 import { TelaDaSnT } from "./telas/TelaDaSnT";
 import { TelaDeProjetos } from "./telas/TelaDeProjetos";
+import { destinoDaFerramenta, destinosOferecidos } from "./telas/superficie";
 import type { ProjetoResumo } from "./dominio/tipos";
 
 export interface AppProps {
@@ -138,6 +139,8 @@ function Aplicacao({ ambiente, url, pai, enviar, cliente, esquemaPreferido = "cl
 
   const estilo = variaveisCss(federacao.tema.resolvido) as React.CSSProperties;
   const comCasca = deveRenderizarCasca(federacao);
+  // Spec 013, RI-05: no build de produção, só o que a superfície publica é oferecido.
+  const oferece = destinosOferecidos(ambiente);
 
   if (federacao.fase === "recusada") {
     return (
@@ -161,18 +164,11 @@ function Aplicacao({ ambiente, url, pai, enviar, cliente, esquemaPreferido = "cl
           ? rota.tela
           : "ara";
 
-  /** A ferramenta do projeto decide a tela: dado certo na tela errada é defeito silencioso. */
+  /** A ferramenta do projeto decide a tela (`telas/superficie.ts`). */
   function abrirFerramenta(ferramenta: string, projetoId: string) {
-    if (ferramenta === "nc") return setRota({ tela: "nuvem", projetoId });
-    if (ferramenta === "arf") return setRota({ tela: "arf", projetoId });
-    if (ferramenta === "apr") return setRota({ tela: "apr", projetoId });
-    if (ferramenta === "at") return setRota({ tela: "at", projetoId });
-    if (ferramenta === "focalizacao") return setRota({ tela: "focalizacao", projetoId });
-    // M5 — a árvore de Estratégia & Táticas (spec 010). Sem esta linha, um projeto `snt`
-    // caía no ramo genérico e abria como Árvore da Realidade Atual, que recusa a
-    // ferramenta errada com `MUTATION_REFUSED` — medido na bancada da jornada J-011.
-    if (ferramenta === "snt") return setRota({ tela: "snt", projetoId });
-    return setRota({ tela: "ara", projetoId });
+    const destino = destinoDaFerramenta(ferramenta);
+    if (!oferece(destino)) return;
+    setRota({ tela: destino, projetoId });
   }
 
   function abrirProjeto(projeto: ProjetoResumo) {
@@ -189,18 +185,22 @@ function Aplicacao({ ambiente, url, pai, enviar, cliente, esquemaPreferido = "cl
             <button type="button" aria-current={rota.tela === "projetos"} onClick={() => setRota({ tela: "projetos" })}>
               {t("navegacao.projetos")}
             </button>
-            <button
-              type="button"
-              aria-current={
-                rota.tela === "analises_de_focalizacao" || rota.tela === "focalizacao"
-              }
-              onClick={() => setRota({ tela: "analises_de_focalizacao" })}
-            >
-              {t("navegacao.focalizacao")}
-            </button>
-            <button type="button" aria-current={rota.tela === "lixeira"} onClick={() => setRota({ tela: "lixeira" })}>
-              {t("navegacao.lixeira")}
-            </button>
+            {oferece("analises_de_focalizacao") ? (
+              <button
+                type="button"
+                aria-current={
+                  rota.tela === "analises_de_focalizacao" || rota.tela === "focalizacao"
+                }
+                onClick={() => setRota({ tela: "analises_de_focalizacao" })}
+              >
+                {t("navegacao.focalizacao")}
+              </button>
+            ) : null}
+            {oferece("lixeira") ? (
+              <button type="button" aria-current={rota.tela === "lixeira"} onClick={() => setRota({ tela: "lixeira" })}>
+                {t("navegacao.lixeira")}
+              </button>
+            ) : null}
           </nav>
           <button
             type="button"
@@ -235,7 +235,11 @@ function Aplicacao({ ambiente, url, pai, enviar, cliente, esquemaPreferido = "cl
 
       <main className="conteudo">
         {rota.tela === "projetos" ? (
-          <TelaDeProjetos cliente={clienteEmUso} aoAbrir={abrirProjeto} />
+          <TelaDeProjetos
+            cliente={clienteEmUso}
+            aoAbrir={abrirProjeto}
+            podeAbrir={(projeto) => oferece(destinoDaFerramenta(projeto.ferramenta))}
+          />
         ) : null}
         {rota.tela === "lixeira" ? <TelaDaLixeira cliente={clienteEmUso} /> : null}
         {rota.tela === "analises_de_focalizacao" ? (

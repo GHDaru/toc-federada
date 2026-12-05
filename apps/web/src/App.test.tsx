@@ -11,6 +11,9 @@ import { App } from "./App";
 import { PROJETO, PROJETO_RESUMO, clienteFalso } from "./testes/apoio";
 
 const ADMISSAO = {
+  // O `MODE` que o Vitest entrega ao `import.meta.env` que o `main.tsx` repassa. Sem ele a
+  // casca monta a superfície de produção (spec 013, RI-05: falha fechada, ver abaixo).
+  MODE: "test",
   VITE_GHD_HOST_ORIGIN: "https://fundacao.exemplo",
   VITE_GHD_HOST_BASE_URL: "https://fundacao.exemplo/api",
   VITE_GHD_APP_ID: "toc",
@@ -217,5 +220,80 @@ describe("idioma pela URL", () => {
   it("abre em inglês quando a URL de embarque pede inglês", async () => {
     montar({ url: "https://toc.exemplo/toc/projetos?idioma=en" });
     expect(await screen.findByRole("heading", { name: "Projects", level: 1 })).toBeInTheDocument();
+  });
+});
+
+// Spec 013, RI-05 e T-44 (1): no build de produção a interface NÃO oferece navegação para
+// os módulos excluídos da superfície — ARA, ARF, APR, AT, cadeia, focalização e lixeira —
+// nem o botão de derivar a nuvem da ARA. A lista vem de `telas/superficie-de-producao.json`
+// (gerado da mesma superfície do serviço), nunca de uma segunda lista escrita aqui. Em
+// desenvolvimento, tudo continua oferecido. O 404 das rotas, do lado do serviço, fica.
+describe("superfície de produção na navegação (spec 013, RI-05)", () => {
+  const FERRAMENTAS = ["ara", "generico", "arf", "apr", "at", "focalizacao", "nc", "snt"] as const;
+  const OFERECIDAS_NA_PRODUCAO = ["nc", "snt"];
+
+  function clienteComTodasAsFerramentas() {
+    return clienteFalso({
+      projetos: {
+        listar: async () =>
+          FERRAMENTAS.map((ferramenta) => ({
+            ...PROJETO_RESUMO,
+            id: `p-${ferramenta}`,
+            nome: `Projeto ${ferramenta}`,
+            ferramenta,
+          })),
+        lixeira: async () => [],
+        abrir: async () => PROJETO,
+        criar: async () => PROJETO,
+        excluir: async () => PROJETO_RESUMO,
+        restaurar: async () => PROJETO_RESUMO,
+      },
+    });
+  }
+
+  function linhaDo(ferramenta: string) {
+    const linha = screen.getByText(`Projeto ${ferramenta}`).closest("tr");
+    if (!linha) throw new Error(`linha do projeto ${ferramenta} ausente`);
+    return linha as HTMLElement;
+  }
+
+  async function montarNo(MODE: string | undefined) {
+    montar({ cliente: clienteComTodasAsFerramentas(), ambiente: { ...ADMISSAO, MODE } });
+    await screen.findByText("Projeto snt");
+  }
+
+  it("no build de produção: sem focalização nem lixeira na casca, e só NC e S&T abrem", async () => {
+    await montarNo("production");
+    const navegacao = screen.getByRole("navigation");
+    expect(within(navegacao).getByRole("button", { name: /Projetos/ })).toBeInTheDocument();
+    expect(within(navegacao).queryByRole("button", { name: /Focalização/ })).toBeNull();
+    expect(within(navegacao).queryByRole("button", { name: /Lixeira/ })).toBeNull();
+    const abrem = FERRAMENTAS.filter(
+      (f) => within(linhaDo(f)).queryByRole("button", { name: /Abrir/ }) !== null,
+    );
+    expect(abrem).toEqual(OFERECIDAS_NA_PRODUCAO);
+    expect(screen.queryByRole("button", { name: /Derivar da ARA/ })).toBeNull();
+  });
+
+  it.each([[undefined], [""], ["staging"], ["Production"]])(
+    "MODE=%j fora de desenvolvimento e teste também é produção (falha fechada)",
+    async (modo) => {
+      await montarNo(modo);
+      expect(within(screen.getByRole("navigation")).queryByRole("button", { name: /Lixeira/ })).toBeNull();
+      expect(within(linhaDo("ara")).queryByRole("button", { name: /Abrir/ })).toBeNull();
+    },
+  );
+
+  it("em desenvolvimento: tudo oferecido, e a ARA aberta mostra o botão de derivar a nuvem", async () => {
+    await montarNo("development");
+    const navegacao = screen.getByRole("navigation");
+    expect(within(navegacao).getByRole("button", { name: /Focalização/ })).toBeInTheDocument();
+    expect(within(navegacao).getByRole("button", { name: /Lixeira/ })).toBeInTheDocument();
+    const abrem = FERRAMENTAS.filter(
+      (f) => within(linhaDo(f)).queryByRole("button", { name: /Abrir/ }) !== null,
+    );
+    expect(abrem).toEqual([...FERRAMENTAS]);
+    await userEvent.click(within(linhaDo("ara")).getByRole("button", { name: /Abrir/ }));
+    expect(await screen.findByRole("button", { name: /Derivar da ARA/ })).toBeInTheDocument();
   });
 });

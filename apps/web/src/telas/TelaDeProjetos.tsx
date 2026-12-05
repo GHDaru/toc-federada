@@ -22,9 +22,14 @@ import { useI18n } from "../i18n";
 export interface TelaDeProjetosProps {
   cliente: Cliente;
   aoAbrir(projeto: ProjetoResumo): void;
+  /**
+   * Se o projeto tem para onde abrir neste build (spec 013, RI-05): no de produção, projeto
+   * de módulo excluído da superfície não ganha o botão. Ausente = todos abrem.
+   */
+  podeAbrir?(projeto: ProjetoResumo): boolean;
 }
 
-export function TelaDeProjetos({ cliente, aoAbrir }: TelaDeProjetosProps) {
+export function TelaDeProjetos({ cliente, aoAbrir, podeAbrir = () => true }: TelaDeProjetosProps) {
   const { t, tc, idioma } = useI18n();
   const buscar = useCallback(() => cliente.projetos.listar(), [cliente]);
   const { dado, carregando, erro, recarregar } = useRecurso<ProjetoResumo[]>(buscar, [cliente]);
@@ -159,9 +164,11 @@ export function TelaDeProjetos({ cliente, aoAbrir }: TelaDeProjetosProps) {
                     <td>{tc("ferramenta", projeto.ferramenta, projeto.ferramenta)}</td>
                     <td>{new Date(projeto.alterado_em).toLocaleDateString(idioma)}</td>
                     <td className="acoes">
-                      <button type="button" onClick={() => aoAbrir(projeto)}>
-                        {t("projetos.abrir")}
-                      </button>
+                      {podeAbrir(projeto) ? (
+                        <button type="button" onClick={() => aoAbrir(projeto)}>
+                          {t("projetos.abrir")}
+                        </button>
+                      ) : null}
                       <button type="button" className="perigo" onClick={() => setExcluindo(projeto)}>
                         {t("projetos.excluir")}
                       </button>

@@ -305,6 +305,27 @@ describe("tela da nuvem — o laço da assistência fecha pelo gate governado", 
     expect(within(screen.getByTestId("entidade-A")).getByText("Reputação acadêmica preservada")).toBeInTheDocument();
   });
 
+  // Spec 013, T-44 (2): o hash divergente na decisão (D-22) chega como 409
+  // `PROPOSAL_CONTEXT_STALE`, e a tela diz a próxima ação — nunca o texto cru do serviço.
+  it("o 409 do hash divergente na decisão vira a frase de gerar de novo", async () => {
+    const base = clienteFalso();
+    const decidir = vi.fn(async () => {
+      throw new ErroDaApi("PROPOSAL_CONTEXT_STALE", "o contexto mudou desde a proposta", 409);
+    });
+    const cliente = {
+      nc: { ...base.nc, gerar: vi.fn(async () => GERACAO) },
+      propostas: { criar: vi.fn(async () => PENDENTE), decidir },
+    };
+    await gerarEAceitar(cliente);
+    const gate = await screen.findByRole("region", { name: /Confirmar a proposta/ });
+
+    await userEvent.click(within(gate).getByRole("button", { name: /Confirmar/ }));
+
+    await waitFor(() => expect(decidir).toHaveBeenCalledWith("prop-9", true));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/A tela mudou desde a proposta/);
+    expect(screen.queryByText(/o contexto mudou desde a proposta/)).not.toBeInTheDocument();
+  });
+
   it("a recusa do servidor ao criar a proposta vira frase, e a prévia continua lá", async () => {
     const base = clienteFalso();
     const cliente = {

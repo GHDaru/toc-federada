@@ -191,3 +191,72 @@ describe("cliente da API", () => {
     expect(cabecalhos).toEqual(["Bearer ses-1", "Bearer ses-2"]);
   });
 });
+
+// Spec 013, D-22 (RF-71) e T-44 (2): a proposta criada COM `contexto_hash` que recebe a
+// decisão SEM ele tem, no serviço, o desfecho do hash divergente. A interface, então, leva
+// na decisão o hash que ela mesma mandou na criação — e só ele: nunca um hash inventado,
+// e nada quando a proposta nasceu sem hash.
+describe("cliente da API — o hash da proposta vai junto na decisão (D-22)", () => {
+  function chamadasDe(buscar: ReturnType<typeof vi.fn>) {
+    return buscar.mock.calls.map((c) => {
+      const [url, opcoes] = c as unknown as [string, RequestInit];
+      return [url, JSON.parse(String(opcoes.body))];
+    });
+  }
+
+  it("fluxo feliz: criada com hash, a decisão leva o mesmo hash; criada sem, leva só o aprovado", async () => {
+    const respostas = [
+      respostaJson({ proposal_id: "prop-com", estado: "awaiting_approval" }, 201),
+      respostaJson({ proposal_id: "prop-sem", estado: "awaiting_approval" }, 201),
+      respostaJson({ proposal_id: "prop-com", estado: "executed" }),
+      respostaJson({ proposal_id: "prop-sem", estado: "denied" }),
+    ];
+    const buscar = vi.fn(async () => respostas.shift() as Response);
+    const cliente = clienteCom(buscar as unknown as typeof fetch);
+
+    await cliente.propostas.criar({
+      action_id: "toc.generate_conflict_cloud",
+      args: { projeto_id: "p2" },
+      contexto_hash: "ctx-da-tela",
+    });
+    await cliente.propostas.criar({ action_id: "toc.generate_conflict_cloud", args: { projeto_id: "p3" } });
+    await cliente.propostas.decidir("prop-com", true);
+    await cliente.propostas.decidir("prop-sem", false);
+
+    expect(chamadasDe(buscar).slice(2)).toEqual([
+      ["/toc/propostas/prop-com/decisao", { aprovado: true, context_hash: "ctx-da-tela" }],
+      ["/toc/propostas/prop-sem/decisao", { aprovado: false }],
+    ]);
+  });
+
+  it("fluxo de erro: hash divergente → 409 PROPOSAL_CONTEXT_STALE, pelo código", async () => {
+    const respostas = [
+      respostaJson({ proposal_id: "prop-com", estado: "awaiting_approval" }, 201),
+      respostaJson(
+        {
+          error: {
+            code: "PROPOSAL_CONTEXT_STALE",
+            message: "o contexto mudou desde a proposta",
+          },
+        },
+        409,
+      ),
+    ];
+    const buscar = vi.fn(async () => respostas.shift() as Response);
+    const cliente = clienteCom(buscar as unknown as typeof fetch);
+
+    await cliente.propostas.criar({
+      action_id: "toc.generate_conflict_cloud",
+      args: { projeto_id: "p2" },
+      contexto_hash: "ctx-velho",
+    });
+    const falha = await cliente.propostas.decidir("prop-com", true).catch((e: unknown) => e);
+
+    expect(falha).toBeInstanceOf(ErroDaApi);
+    expect(falha).toMatchObject({ codigo: "PROPOSAL_CONTEXT_STALE", status: 409 });
+    expect(chamadasDe(buscar)[1]).toEqual([
+      "/toc/propostas/prop-com/decisao",
+      { aprovado: true, context_hash: "ctx-velho" },
+    ]);
+  });
+});
