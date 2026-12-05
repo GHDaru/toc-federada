@@ -14,14 +14,15 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 
 from ..dominio.portas import Rastreador, RepositorioDeProjetos
 from ..infra.configuracao import Configuracao
 from ..infra.observabilidade.otel import configurar_traco
 from ..dominio.federacao.admissao import Admissao, AdmissaoRecusada, exigir_admissao
+from ..dominio.federacao.superficie import Superficie, superficie_para
 from ..dominio.portas import ProvedorDeIdentidade
 from ..infra.federacao.composicao import ComposicaoDaFederacao, compor_federacao
 from ..infra.geracao.motor_local import MotorDeGeracaoLocal
@@ -58,6 +59,9 @@ class Composicao:
     #: local e determinístico, e **declara-se** como tal no `/saude`: nenhum provedor de
     #: inteligência artificial é chamado de dentro deste produto (ADR 0007).
     motor_de_geracao: Any | None = None
+    #: Os módulos montados neste processo (ADR 0022). Decidida uma vez, pelo predicado único
+    #: de ambiente: a completa só com `TOC_AMBIENTE` exatamente `desenvolvimento` ou `teste`.
+    superficie: Superficie | None = None
 
     @property
     def projetos(self) -> RepositorioDeProjetos:
@@ -89,6 +93,7 @@ def compor(ambiente: dict[str, str] | None = None) -> Composicao:
 
     return Composicao(
         motor_de_geracao=MotorDeGeracaoLocal(),
+        superficie=superficie_para(config.ambiente),
         config=config,
         persistencia=persistencia,
         rastreador=rastreador,
@@ -124,46 +129,10 @@ def _intervalo_do_turno(ambiente: dict[str, str]) -> float:
         return INTERVALO_DO_TURNO_S
 
 
-def criar_app(ambiente: dict[str, str] | None = None) -> FastAPI:
-    composicao = compor(ambiente)
-    app = FastAPI(
-        title="toc-api",
-        version="0.1.0",
-        summary="Serviço da toc-federada — Processos de Pensamento da Teoria das Restrições",
-    )
-    app.state.composicao = composicao
-    tradutores.registrar_tradutores(app)
-    app.include_router(roteador_de_projetos.roteador)
-    app.include_router(roteador_da_ara.roteador)
-    app.include_router(roteador_da_nuvem.roteador)
-    # M4 — as três árvores e o encadeamento (spec 008). Três roteadores e não um: ARF, APR
-    # e AT têm lógicas distintas (suficiência × necessidade × precedência), e um prefixo
-    # comum convidaria a rota compartilhada — onde as lógicas se misturariam (RN-05).
-    app.include_router(roteadores_do_m4.arf)
-    app.include_router(roteadores_do_m4.apr)
-    app.include_router(roteadores_do_m4.at)
-    app.include_router(roteador_da_cadeia.roteador)
-    # M6 — a jornada dos cinco passos (spec 009). Roteador próprio e não uma rota do M1:
-    # a análise de focalização não é diagrama, e as operações dela — registrar restrição,
-    # concluir passo, julgar herança, recomeçar — não têm par no núcleo.
-    app.include_router(roteador_da_focalizacao.roteador)
-    # M5 — Estratégia & Táticas (spec 010). Roteador próprio pelo mesmo motivo dos três do
-    # M4: a S&T é árvore ESTRITA, sem aresta como dado, e as operações dela — adicionar
-    # filho, mover subárvore com renumeração, excluir subárvore com contagem — não têm par
-    # no núcleo nem nas outras ferramentas.
-    app.include_router(roteador_da_snt.roteador)
-    # M8 — a portabilidade (spec 011, E1.4). Roteador próprio e não uma rota do M1: a
-    # exportação consolidada atravessa TODAS as ferramentas de uma vez, e pendurá-la em
-    # `/toc/projetos/{id}` diria que ela é do núcleo — quando o que ela exporta é a cadeia.
-    app.include_router(roteador_da_portabilidade.roteador)
-    # O gate humano visto pela própria interface: a proposta de ação nasce e é
-    # decidida aqui, pelos MESMOS casos de uso que o fio usa (spec 006, RI-01).
-    app.include_router(roteador_de_propostas.roteador)
-    # A superfície APH: fio do Anexo A (sessões, SSE, replay, cancelamento), catálogo
-    # `toc.*`, decisão de proposta, borda federada e traço auditável.
-    app.include_router(criar_router_aph(composicao))
+def _roteador_de_saude(composicao: Composicao) -> APIRouter:
+    roteador = APIRouter()
 
-    @app.get("/saude")
+    @roteador.get("/saude")
     def saude() -> dict[str, Any]:
         # A cadeia de conexão NUNCA sai daqui: `url_redigida` já removeu a credencial (P7).
         return {
@@ -185,5 +154,80 @@ def criar_app(ambiente: dict[str, str] | None = None) -> FastAPI:
             "admissao": "admitida" if composicao.admissao else "ausente (desenvolvimento)",
             "app_id": composicao.admissao.app_id if composicao.admissao else None,
         }
+
+    return roteador
+
+
+def _fixo(roteador: APIRouter) -> Callable[[Composicao], APIRouter]:
+    return lambda _composicao: roteador
+
+
+#: A tabela "módulo → roteadores" da superfície de produção (ADR 0022, decisão 1; plano D-16).
+#: Cada módulo de `dominio/federacao/superficie.py` tem aqui os roteadores que o servem, e
+#: `criar_app` monta só os dos módulos da superfície escolhida. Rota nova nasce num roteador
+#: que está nesta tabela, ou o teste `test_rotas_excluidas_toda_rota_da_completa_pertence_a_
+#: exatamente_um_modulo` cai — rota sem módulo nunca é montada em silêncio.
+#:
+#: A ORDEM é a de inclusão, e importa: o casamento de rota é na ordem, e a escrita genérica
+#: (com `GET /toc/projetos/lixeira`) entra antes da leitura de projetos
+#: (`GET /toc/projetos/{projeto_id}`), como entrava quando as duas eram um roteador só.
+ROTEADORES_POR_MODULO: tuple[tuple[str, tuple[Callable[[Composicao], APIRouter], ...]], ...] = (
+    ("nucleo_generico", (_fixo(roteador_de_projetos.roteador_generico),)),
+    ("projetos_leitura", (_fixo(roteador_de_projetos.roteador_de_leitura),)),
+    ("ara", (_fixo(roteador_da_ara.roteador),)),
+    ("nuvem_derivacao", (_fixo(roteador_da_nuvem.roteador_de_derivacao),)),
+    ("nuvem", (_fixo(roteador_da_nuvem.roteador),)),
+    # M4 — as três árvores (spec 008). Três roteadores e não um: ARF, APR e AT têm lógicas
+    # distintas (suficiência × necessidade × precedência), e um prefixo comum convidaria a
+    # rota compartilhada — onde as lógicas se misturariam (RN-05).
+    (
+        "arvores",
+        (
+            _fixo(roteadores_do_m4.arf),
+            _fixo(roteadores_do_m4.apr),
+            _fixo(roteadores_do_m4.at),
+        ),
+    ),
+    ("cadeia", (_fixo(roteador_da_cadeia.roteador),)),
+    # M6 — a jornada dos cinco passos (spec 009). Roteador próprio e não uma rota do M1:
+    # a análise de focalização não é diagrama, e as operações dela — registrar restrição,
+    # concluir passo, julgar herança, recomeçar — não têm par no núcleo.
+    ("focalizacao", (_fixo(roteador_da_focalizacao.roteador),)),
+    # M5 — Estratégia & Táticas (spec 010). Roteador próprio pelo mesmo motivo dos três do
+    # M4: a S&T é árvore ESTRITA, sem aresta como dado.
+    ("snt", (_fixo(roteador_da_snt.roteador),)),
+    # M8 — a portabilidade (spec 011, E1.4): a exportação consolidada atravessa TODAS as
+    # ferramentas de uma vez, e pendurá-la em `/toc/projetos/{id}` diria que ela é do núcleo.
+    ("portabilidade", (_fixo(roteador_da_portabilidade.roteador),)),
+    # A federação: o gate humano visto pela própria interface (as propostas, spec 006,
+    # RI-01), a superfície APH — fio do Anexo A, catálogo `toc.*`, decisão de proposta,
+    # borda federada e traço — e o `/saude`.
+    (
+        "federacao",
+        (
+            _fixo(roteador_de_propostas.roteador),
+            criar_router_aph,
+            _roteador_de_saude,
+        ),
+    ),
+)
+
+
+def criar_app(ambiente: dict[str, str] | None = None) -> FastAPI:
+    composicao = compor(ambiente)
+    app = FastAPI(
+        title="toc-api",
+        version="0.1.0",
+        summary="Serviço da toc-federada — Processos de Pensamento da Teoria das Restrições",
+    )
+    app.state.composicao = composicao
+    tradutores.registrar_tradutores(app)
+    # Só os roteadores dos módulos da superfície: o que fica de fora não é filtrado nem
+    # escondido, simplesmente não existe neste processo (ADR 0022, alternativas).
+    montados = composicao.superficie.nomes
+    for modulo, fabricas in ROTEADORES_POR_MODULO:
+        if modulo in montados:
+            for fabrica in fabricas:
+                app.include_router(fabrica(composicao))
 
     return app

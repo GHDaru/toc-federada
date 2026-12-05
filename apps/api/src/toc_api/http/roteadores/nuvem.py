@@ -82,6 +82,10 @@ from ..esquemas import (
 )
 
 roteador = APIRouter(prefix="/toc/nc", tags=["nuvem-de-conflito"])
+#: A derivação a partir da ARA mora num roteador próprio (ADR 0022, decisão 4; plano D-17):
+#: ela lê a Árvore da Realidade Atual e herda o achado do ciclo 008, e o módulo
+#: `nuvem_derivacao` fica fora da superfície de produção sem levar a nuvem junto.
+roteador_de_derivacao = APIRouter(prefix="/toc/nc", tags=["nuvem-de-conflito"])
 
 #: Os identificadores das ações governadas que este módulo declara no catálogo `toc.*`
 #: (INT-02..INT-04). A rota de geração os devolve ao cliente para que a interface saiba
@@ -149,7 +153,7 @@ def criar_projeto_nc(corpo: CriarProjetoIn, executor: ExecutorDependente) -> Nuv
     return NuvemOut.de(executor.rodar(AbrirProjetoNC, projeto_id=projeto.id))
 
 
-@roteador.post("/derivacoes", status_code=status.HTTP_201_CREATED, response_model=NuvemOut)
+@roteador_de_derivacao.post("/derivacoes", status_code=status.HTTP_201_CREATED, response_model=NuvemOut)
 def derivar_de_udes(corpo: DerivacaoIn, executor: ExecutorDependente) -> NuvemOut:
     """INT-05 — o encadeamento: os UDEs da ARA viram o ponto de partida do dilema.
 

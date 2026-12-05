@@ -30,6 +30,12 @@ AMBIENTE_COMPLETO = {
 
 RAIZ_DO_SERVICO = Path(__file__).resolve().parents[2]
 
+#: `TOC_AMBIENTE` sem padrão desde a spec 013 (sem ele, a superfície é a restrita, ADR 0022).
+#: Os testes em memória declaram o ambiente para a montagem não depender de uma ausência
+#: (condição A6 do `gate-plan-013`); os de subprocesso, não, porque medem o processo de
+#: produção, que não lê o ambiente para admitir.
+TESTE = {"TOC_AMBIENTE": "teste"}
+
 
 def test_ambiente_completo_deixa_subir_e_registra_o_que_admitiu() -> None:
     saida = io.StringIO()
@@ -108,7 +114,7 @@ def test_com_admissao_o_servico_declara_que_foi_admitido() -> None:
 
     from toc_api.http.app import criar_app
 
-    cliente = TestClient(criar_app(dict(AMBIENTE_COMPLETO)))
+    cliente = TestClient(criar_app({**AMBIENTE_COMPLETO, **TESTE}))
 
     corpo = cliente.get("/saude").json()
 
@@ -122,7 +128,7 @@ def test_sem_admissao_o_servico_declara_modo_de_desenvolvimento() -> None:
 
     from toc_api.http.app import criar_app
 
-    cliente = TestClient(criar_app({}))
+    cliente = TestClient(criar_app(dict(TESTE)))
 
     assert cliente.get("/saude").json()["admissao"] == "ausente (desenvolvimento)"
 
@@ -137,7 +143,7 @@ def test_sem_admissao_nao_existe_identidade_da_fundacao() -> None:
 
     from toc_api.http.app import criar_app
 
-    cliente = TestClient(criar_app({}))
+    cliente = TestClient(criar_app(dict(TESTE)))
 
     resposta = cliente.post("/toc/embarque", json={"token": "ghdg_qualquer"})
 

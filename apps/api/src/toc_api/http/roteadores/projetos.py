@@ -48,10 +48,16 @@ from ..esquemas import (
     ProjetoResumoOut,
 )
 
-roteador = APIRouter(prefix="/toc/projetos", tags=["projetos"])
+# Dois roteadores no mesmo arquivo, e a razão é a superfície de produção (ADR 0022, decisão
+# 4; plano D-17): o ciclo 004 foi reprovado, e em produção de projetos fica só LISTAR e ABRIR,
+# que a Nuvem de Conflito e a S&T precisam. A escrita genérica do núcleo — criar projeto
+# genérico, nós, arestas, lixeira, excluir e restaurar — é o módulo `nucleo_generico`, que a
+# superfície restrita não monta. Os caminhos e os casos de uso não mudaram; mudou o roteador.
+roteador_de_leitura = APIRouter(prefix="/toc/projetos", tags=["projetos"])
+roteador_generico = APIRouter(prefix="/toc/projetos", tags=["projetos"])
 
 
-@roteador.post("", status_code=status.HTTP_201_CREATED, response_model=ProjetoOut)
+@roteador_generico.post("", status_code=status.HTTP_201_CREATED, response_model=ProjetoOut)
 def criar_projeto(corpo: CriarProjetoIn, executor: ExecutorDependente) -> ProjetoOut:
     projeto = executor.rodar(
         CriarProjeto,
@@ -61,30 +67,32 @@ def criar_projeto(corpo: CriarProjetoIn, executor: ExecutorDependente) -> Projet
     return ProjetoOut.de(projeto)
 
 
-@roteador.get("", response_model=list[ProjetoResumoOut])
+@roteador_de_leitura.get("", response_model=list[ProjetoResumoOut])
 def listar_projetos(executor: ExecutorDependente) -> list[ProjetoResumoOut]:
     return [ProjetoResumoOut.de(p) for p in executor.rodar(ListarProjetos)]
 
 
-# Declarada ANTES de `/{projeto_id}`: o roteador casa na ordem, e um `{projeto_id}`
-# tipado como UUID recusaria "lixeira" com 422 antes de esta rota ser alcançada.
-@roteador.get("/lixeira", response_model=list[ProjetoResumoOut])
+# `/lixeira` é do roteador genérico, e a composição o inclui ANTES do de leitura: o casamento
+# é na ordem de inclusão. Sem o conversor `:uuid` na leitura abaixo, a superfície restrita —
+# que não tem esta rota — mandaria "lixeira" para `abrir_projeto` e responderia 422; com ele,
+# o caminho não casa e a resposta é 404, como toda rota excluída (RF-64).
+@roteador_generico.get("/lixeira", response_model=list[ProjetoResumoOut])
 def listar_lixeira(executor: ExecutorDependente) -> list[ProjetoResumoOut]:
     return [ProjetoResumoOut.de(p) for p in executor.rodar(ListarLixeira)]
 
 
-@roteador.get("/{projeto_id}", response_model=ProjetoOut)
+@roteador_de_leitura.get("/{projeto_id:uuid}", response_model=ProjetoOut)
 def abrir_projeto(projeto_id: UUID, executor: ExecutorDependente) -> ProjetoOut:
     return ProjetoOut.de(executor.rodar(AbrirProjeto, projeto_id=projeto_id))
 
 
-@roteador.delete("/{projeto_id}", response_model=ProjetoResumoOut)
+@roteador_generico.delete("/{projeto_id}", response_model=ProjetoResumoOut)
 def excluir_projeto(projeto_id: UUID, executor: ExecutorDependente) -> ProjetoResumoOut:
     """Exclusão SUAVE (RF-06): a linha fica, o estado muda, e a lixeira a mostra."""
     return ProjetoResumoOut.de(executor.rodar(ExcluirProjeto, projeto_id=projeto_id))
 
 
-@roteador.post("/{projeto_id}/restaurar", response_model=ProjetoResumoOut)
+@roteador_generico.post("/{projeto_id}/restaurar", response_model=ProjetoResumoOut)
 def restaurar_projeto(projeto_id: UUID, executor: ExecutorDependente) -> ProjetoResumoOut:
     return ProjetoResumoOut.de(executor.rodar(RestaurarProjeto, projeto_id=projeto_id))
 
@@ -92,7 +100,7 @@ def restaurar_projeto(projeto_id: UUID, executor: ExecutorDependente) -> Projeto
 # -- nós -----------------------------------------------------------------------------
 
 
-@roteador.post(
+@roteador_generico.post(
     "/{projeto_id}/nos", status_code=status.HTTP_201_CREATED, response_model=NoOut
 )
 def criar_no(projeto_id: UUID, corpo: CriarNoIn, executor: ExecutorDependente) -> NoOut:
@@ -106,7 +114,7 @@ def criar_no(projeto_id: UUID, corpo: CriarNoIn, executor: ExecutorDependente) -
     return NoOut.de(no)
 
 
-@roteador.patch("/{projeto_id}/nos/{no_id}", response_model=NoOut)
+@roteador_generico.patch("/{projeto_id}/nos/{no_id}", response_model=NoOut)
 def editar_no(
     projeto_id: UUID, no_id: UUID, corpo: EditarNoIn, executor: ExecutorDependente
 ) -> NoOut:
@@ -144,7 +152,7 @@ def editar_no(
     return NoOut.de(resultado)
 
 
-@roteador.delete("/{projeto_id}/nos/{no_id}", response_model=ExclusaoDeNoOut)
+@roteador_generico.delete("/{projeto_id}/nos/{no_id}", response_model=ExclusaoDeNoOut)
 def excluir_no(
     projeto_id: UUID, no_id: UUID, executor: ExecutorDependente
 ) -> ExclusaoDeNoOut:
@@ -156,7 +164,7 @@ def excluir_no(
 # -- arestas -------------------------------------------------------------------------
 
 
-@roteador.post(
+@roteador_generico.post(
     "/{projeto_id}/arestas", status_code=status.HTTP_201_CREATED, response_model=ArestaOut
 )
 def ligar(projeto_id: UUID, corpo: LigarIn, executor: ExecutorDependente) -> ArestaOut:
@@ -170,7 +178,7 @@ def ligar(projeto_id: UUID, corpo: LigarIn, executor: ExecutorDependente) -> Are
     return ArestaOut.de(aresta)
 
 
-@roteador.patch("/{projeto_id}/arestas/{aresta_id}", response_model=ArestaOut)
+@roteador_generico.patch("/{projeto_id}/arestas/{aresta_id}", response_model=ArestaOut)
 def editar_aresta(
     projeto_id: UUID, aresta_id: UUID, corpo: EditarArestaIn, executor: ExecutorDependente
 ) -> ArestaOut:
@@ -180,7 +188,7 @@ def editar_aresta(
     return ArestaOut.de(aresta)
 
 
-@roteador.delete("/{projeto_id}/arestas/{aresta_id}", status_code=status.HTTP_204_NO_CONTENT)
+@roteador_generico.delete("/{projeto_id}/arestas/{aresta_id}", status_code=status.HTTP_204_NO_CONTENT)
 def excluir_aresta(projeto_id: UUID, aresta_id: UUID, executor: ExecutorDependente) -> Response:
     executor.rodar(ExcluirAresta, projeto_id=projeto_id, aresta_id=aresta_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

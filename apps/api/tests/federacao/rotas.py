@@ -23,8 +23,11 @@ def rotas_registradas(rotas: Any, prefixo: str = "") -> Iterator[tuple[str, str,
     """`(MÉTODO, caminho, endpoint)` de cada rota declarada, descendo nos roteadores incluídos."""
     for rota in rotas:
         if isinstance(rota, APIRoute):
+            # `path_format` e não `path`: um conversor de caminho (`{projeto_id:uuid}`) é
+            # detalhe do roteamento, e o caminho que o cliente vê — e o OpenAPI publica — é
+            # o sem conversor.
             for metodo in sorted(rota.methods - METODOS_IMPLICITOS):
-                yield metodo, prefixo + rota.path, rota.endpoint
+                yield metodo, prefixo + rota.path_format, rota.endpoint
         elif hasattr(rota, "original_router"):
             yield from rotas_registradas(
                 rota.original_router.routes, prefixo + rota.include_context.prefix
