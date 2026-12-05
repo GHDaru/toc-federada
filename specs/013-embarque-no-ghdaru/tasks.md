@@ -37,12 +37,12 @@
 
 ## Onda 0 — verificação primeiro
 
-- [ ] T-01 — Fixar a DoD executável: as 39 linhas da spec e as linhas da verificação do plano
+- [x] T-01 — Fixar a DoD executável: as 39 linhas da spec e as linhas da verificação do plano
   (as das condições do `gate-plan-013` inclusive), cada uma com o comando real no
   repositório e o valor esperado, e a lista S-01 a S-51 com o comando que aplica cada
   sabotagem e a recusa esperada. · Ref: spec § Critérios de aceite · Aceite: nenhuma linha
   sem comando; o mapeamento linha → tarefa está no `qa-report.md`.
-- [ ] T-02 — Medir o ponto de partida, com a saída colada (R1): `pytest -q -rs` no Windows
+- [x] T-02 — Medir o ponto de partida, com a saída colada (R1): `pytest -q -rs` no Windows
   (o número de pulados por banco, L-01); a recontagem das telas nos três registros (F-16);
   `grep -cE` dos códigos de `wire.py` (42 e 49); se o serviço serve `/aph/openapi.json`;
   e, no clone somente leitura do `ghdaru`, se o hospedeiro monta a `url` do manifesto sem
@@ -63,7 +63,7 @@
 
 ## Onda 1 — fatia A · CI
 
-- [ ] T-04 — Pulo por banco vira falha. **Vermelho**: teste com `pytester` que roda a fixture
+- [x] T-04 — Pulo por banco vira falha. **Vermelho**: teste com `pytester` que roda a fixture
   `url_postgres` com `DATABASE_URL` inalcançável e `TOC_EXIGIR_POSTGRES=1` e espera **falha**
   (hoje pula). **Verde**: a fixture de `apps/api/tests/integracao/conftest.py` chama
   `pytest.fail` com a mesma mensagem quando a variável está ligada. **Sabotagem S-03**: um
@@ -87,7 +87,7 @@
 
 ## Onda 2 — fatia B · identidade que falha fechada, e fatia P · portas
 
-- [ ] T-07 — Ambiente explícito. **Vermelho**: `test_ambiente_ausente_*` — `Configuracao()`
+- [x] T-07 — Ambiente explícito. **Vermelho**: `test_ambiente_ausente_*` — `Configuracao()`
   sem argumentos e `Configuracao.do_ambiente({})` não montam `ProvedorDeIdentidadeFalso`
   (hoje montam, `configuracao.py:39` e `:58`); `test_token_fixo_em_producao_*` — com
   `TOC_AMBIENTE=producao`, o token `tok-desenvolvimento-facilitadora` recebe 401 em **toda**
@@ -101,7 +101,7 @@
   `"desenvolvimento"` ao campo **ou** à leitura → os testes ficam vermelhos (as duas metades,
   uma de cada vez). · Ref: RF-07, RF-09, RF-10, RI-02, D-27 · Aceite: DoD 5 e 7; o aviso de modo
   de desenvolvimento da casca continua (o teste da interface que o cobre, verde).
-- [ ] T-08 — A fábrica de produção recusa o falso pelo tipo. **Vermelho**:
+- [x] T-08 — A fábrica de produção recusa o falso pelo tipo. **Vermelho**:
   `test_arranque_recusa_falso` — subprocesso com os seis parâmetros de admissão (valores
   fictícios) e `TOC_AMBIENTE=desenvolvimento` sai com código ≠ 0 e
   `ARRANQUE_IDENTIDADE_FALSA` na última linha; o teste afirma o **tipo** montado, não a
@@ -114,7 +114,7 @@
   declaração que quem desenvolve faz. `apps/api/README.md` ou o README da raiz aponta para
   ele, e diz que qualquer outro valor monta a superfície restrita do ADR 0022. · Ref: RF-10,
   RF-63 · Aceite: `scripts/check-vazamento.sh` verde; `.env.example` fora da imagem (T-20).
-- [ ] T-10 — Portas, numa tarefa só, antes das fatias C e D: `trocar_credencial_de_acao` em
+- [x] T-10 — Portas, numa tarefa só, antes das fatias C e D: `trocar_credencial_de_acao` em
   `PortaDeIntrospeccao`, `por_chave_de_idempotencia` em `RepositorioDePropostas`, a porta
   nova `EstimadorDeLatencia`, e os duplos de teste que conformam pela forma. **Vermelho**: o
   teste de portas (`test_portas_da_federacao.py`) passa a exigir os métodos novos dos duplos
@@ -123,7 +123,7 @@
 
 ## Onda 2b — fatia G · superfície de produção (depois de B, antes de C e F)
 
-- [ ] T-34 — A superfície como dado puro. **Vermelho**: `test_superficie_de_producao_*` —
+- [x] T-34 — A superfície como dado puro. **Vermelho**: `test_superficie_de_producao_*` —
   (a) toda ação de `CATALOGO_TOC` pertence a exatamente um módulo; (b) toda tela do registro
   pertence a exatamente um módulo; (c) `superficie_para(None)`, `superficie_para("")`,
   `superficie_para("producao")` e `superficie_para("desenvolvimentoo")` são a **restrita**, e só
@@ -143,7 +143,7 @@
   ` teste ` divergem entre os dois e o teste do predicado fica vermelho. · Ref: RF-62, RF-63,
   D-27 · Aceite: DoD 28 (a parte das invariantes de ação, tela e ambiente) e a linha
   "Predicado único e arranque" da verificação do plano.
-- [ ] T-35 — A composição monta por superfície, e os dois roteadores são recortados.
+- [x] T-35 — A composição monta por superfície, e os dois roteadores são recortados.
   **Vermelho**: `test_rotas_excluidas_*` — monta a aplicação completa (`TOC_AMBIENTE=teste`) e
   a restrita (`TOC_AMBIENTE=producao`), toma de `app.routes` da completa o que a restrita não
   tem e, com um portador válido do duplo, chama cada rota excluída: espera `404`, ou `405` quando
@@ -184,7 +184,7 @@
   devolver `catalogo: Catalogo = CATALOGO_TOC` ao executor → `test_executor_sem_catalogo_padrao`
   e a linha "Sem catálogo inteiro na composição" da verificação do plano ficam vermelhos. ·
   Ref: RF-65, D-28 · Aceite: DoD 30.
-- [ ] T-46 — A fábrica de produção recusa a superfície completa (condição S1 do
+- [x] T-46 — A fábrica de produção recusa a superfície completa (condição S1 do
   `gate-plan-013`; fatia B, depois da T-34). **Vermelho**:
   `test_arranque_recusa_superficie_completa` — subprocesso com os seis parâmetros de admissão
   (valores fictícios), `TOC_AMBIENTE=teste` e `TOC_IDENTIDADES_FALSAS='{inválido'` (o registro
@@ -197,7 +197,7 @@
   superfície de `aplicacao()` → o subprocesso sai 0 e o teste fica vermelho. · Ref: RF-08,
   RF-63, D-27 · Aceite: a linha "Predicado único e arranque" da verificação do plano; DoD 6
   continua verde.
-- [ ] T-50 — Lista de referência das rotas da restrita (condição A4; fatia G, depois da
+- [x] T-50 — Lista de referência das rotas da restrita (condição A4; fatia G, depois da
   T-35). **Vermelho**: `test_rotas_da_restrita_iguais_a_referencia` — monta a restrita
   (`TOC_AMBIENTE=producao`), varre `app.routes` em linhas `MÉTODO caminho` ordenadas e compara
   com apps/api/tests/federacao/rotas_da_superficie_restrita.txt (novo); hoje o arquivo não
