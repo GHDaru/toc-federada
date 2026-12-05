@@ -324,9 +324,10 @@ hospedeiro pede trabalho que os rounds 003–012 não previam (spec
 - **Aptidão executável**: a CI verde em Linux com as 27 linhas da DoD, incluindo o 401 ao
   token fixo em produção, a recusa por `action_id` divergente e a imagem que morre com
   código 78 sem admissão.
-- **Depende de**: o contrato do ciclo 090 do hospedeiro (em `dev` lá) e o schema normativo
-  em `04eca6d4`.
-- **Sai primeiro**, nesta ordem: (0) a navegação escondida para os módulos excluídos no
+- **Depende de**: 003, 006, 007 e 010 — os rounds dos módulos que este embarca (o
+  subconjunto sólido do ADR 0022). As dependências externas ficam no parágrafo abaixo dos
+  campos, porque não são rounds deste documento.
+- **Sai primeiro**: nesta ordem, (0) a navegação escondida para os módulos excluídos no
   build de produção (RI-05). Fica o 404 das rotas. (1) A regeneração da jornada viva sob os
   cabeçalhos do `vercel.json` (RI-04). Fica o teste de cabeçalho por `jq` da DoD 10. (2) A
   publicação do bloco de evidência como resumo do job (RF-06). Fica a saída integral no log
@@ -339,6 +340,14 @@ hospedeiro pede trabalho que os rounds 003–012 não previam (spec
   condições do gate duplo, o ADR 0017, a superfície de produção com o 404 das rotas
   excluídas, as correções D-19 (traço por capability), D-22 (`context_hash` omitido) e D-23
   (`app_id` do grant), e as condições do `gate-plan-013`.
+- **Defeitos**: nenhum dos D-01 a D-12 de `docs/produto/visao.md` §6 — *declaração, não
+  esquecimento*: as correções D-19 a D-24 citadas acima são ressalvas da revisão dos ciclos
+  003–012, numeradas no `specs/013-embarque-no-ghdaru/plan.md`, e não lições medidas da
+  linhagem; o destino de cada uma está no plano e no `qa-report.md` do ciclo.
+
+Dependências externas do round 013 (fora do grafo deste documento, que só liga rounds
+locais): o contrato do ciclo 090 do hospedeiro `GHDaru/ghdaru` (em `dev` lá) e o schema
+normativo do `GHDaru/protocolos` em `04eca6d4` (cópia conferida em `vendor/protocolos/`).
 
 ## Defeitos não corrigidos em round próprio
 
