@@ -260,6 +260,13 @@ jobs:
       - name: check-manifesto.sh
         working-directory: toc-federada
         run: scripts/check-manifesto.sh
+      # As sabotagens do i18n leem o TypeScript da interface e as do APH usam o ajv de
+      # tools/aph: sem as dependências, o portão reprova por outro motivo e não prova nada.
+      - name: npm ci (interface e tools/aph, para as sabotagens)
+        working-directory: toc-federada
+        run: |
+          (cd apps/web && npm ci)
+          (cd tools/aph && npm ci)
       - name: run-sabotagem.sh
         working-directory: toc-federada
         run: scripts/tests/run-sabotagem.sh
