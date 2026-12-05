@@ -36,7 +36,11 @@ from ...dominio.federacao.catalogo import (
     AcaoNaoPermitida,
     Catalogo,
 )
-from ...dominio.federacao.decisao import DecisaoHumana
+from ...dominio.federacao.decisao import (
+    ConfirmacaoDoHospedeiro,
+    DecisaoHumana,
+    DecisaoRecusada,
+)
 from ...dominio.federacao.portas import (
     ExecutorDeAcao,
     GeradorDeIdentificadores,
@@ -274,9 +278,13 @@ class ProporAcao(_ComGovernanca):
         contexto_hash: str | None = None,
         titulo: str = "",
         justificativa: str = "",
+        confirmacao_do_hospedeiro: ConfirmacaoDoHospedeiro | None = None,
     ) -> ResultadoDaAcao:
-        self._exigir_identidade(principal)
+        inquilino, usuario = self._exigir_identidade(principal)
         self._exigir_sumidouro_de_traco()
+        decisao_do_hospedeiro = self._decisao_do_hospedeiro(
+            confirmacao_do_hospedeiro, inquilino=inquilino, usuario=usuario, action_id=action_id
+        )
 
         try:
             acao = self._achar_acao(principal, action_id)
@@ -321,7 +329,16 @@ class ProporAcao(_ComGovernanca):
             )
         ]
 
-        if acao.requires_confirmation:
+        if acao.requires_confirmation and decisao_do_hospedeiro is not None:
+            # A opção A (ADR 0018): a pessoa já confirmou no hospedeiro, e a troca provou.
+            # O gate humano continua existindo — a proposta passa por `awaiting_approval` —,
+            # e a decisão registrada é a do hospedeiro, com o decisor da própria troca.
+            proposta.apresentar(em=agora)
+            proposta.confirmar(em=agora, decisao=decisao_do_hospedeiro)
+            self._executar(proposta, acao, principal)
+            eventos.append(("action_result", proposta.como_action_result()))
+            self._registrar_traco(proposta, principal=principal)
+        elif acao.requires_confirmation:
             # Verbo mutador nasce proposta e **espera** (P2, APH-5.1). O domínio segue
             # intocado; o traço vem no desfecho, que ainda não existe.
             proposta.apresentar(em=agora)
@@ -340,6 +357,35 @@ class ProporAcao(_ComGovernanca):
             principal.inquilino_id or "", principal.usuario_id or "", proposta
         )
         return ResultadoDaAcao(proposta=proposta, eventos=tuple(eventos))
+
+
+    @staticmethod
+    def _decisao_do_hospedeiro(
+        confirmacao: ConfirmacaoDoHospedeiro | None,
+        *,
+        inquilino: str,
+        usuario: str,
+        action_id: str,
+    ) -> DecisaoHumana | None:
+        """A confirmação tem de ser **desta** pessoa, **deste** inquilino, para **esta** ação.
+
+        O tipo é conferido por `DecisaoHumana.do_hospedeiro` (um booleano não vira via
+        `hospedeiro`, S-20); os três identificadores, aqui (I-4): o principal e a
+        confirmação nascem da mesma troca, e divergirem é defeito de quem chamou.
+        """
+        if confirmacao is None:
+            return None
+        decisao = DecisaoHumana.do_hospedeiro(confirmacao)
+        if (
+            confirmacao.decisor_id != usuario
+            or confirmacao.inquilino_id != inquilino
+            or confirmacao.action_id != action_id
+        ):
+            raise DecisaoRecusada(
+                "a confirmação do hospedeiro não é deste principal ou desta ação — a decisão "
+                "não se transfere"
+            )
+        return decisao
 
 
 class DecidirProposta(_ComGovernanca):
