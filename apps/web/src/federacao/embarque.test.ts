@@ -12,10 +12,10 @@ const AMBIENTE = {
   VITE_GHD_HOST_ORIGIN: "https://fundacao.exemplo",
   VITE_GHD_HOST_BASE_URL: "https://fundacao.exemplo/api",
   VITE_GHD_APP_ID: "toc",
-  VITE_GHD_EMBED_URL: "https://toc.exemplo/toc/embarcado",
+  VITE_GHD_EMBED_URL: "https://toc.exemplo/embarcado?embarcado=1",
 };
 
-const URL_EMBARCADA = "https://toc.exemplo/toc/embarcado?embarcado=1";
+const URL_EMBARCADA = "https://toc.exemplo/embarcado?embarcado=1";
 const URL_AUTONOMA = "https://toc.exemplo/toc/projetos";
 
 const SESSAO: Sessao = {

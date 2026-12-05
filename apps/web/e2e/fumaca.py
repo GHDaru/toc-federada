@@ -22,7 +22,7 @@ Como rodar (o navegador já está instalado; NÃO rode `playwright install`):
     cd apps/web && TOC_TOKEN_DEV=tok-desenvolvimento-facilitadora \
         VITE_GHD_HOST_ORIGIN=https://fundacao.exemplo \
         VITE_GHD_HOST_BASE_URL=https://fundacao.exemplo/api \
-        VITE_GHD_APP_ID=toc VITE_GHD_EMBED_URL=https://toc-federada.exemplo/toc/embarcado \
+        VITE_GHD_APP_ID=toc VITE_GHD_EMBED_URL='https://toc-federada.exemplo/embarcado?embarcado=1' \
         npx vite --port 5173 &
     # 3. prova
     PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 apps/web/e2e/fumaca.py

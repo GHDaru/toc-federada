@@ -7,7 +7,7 @@ const COMPLETO = {
   VITE_GHD_HOST_ORIGIN: "https://fundacao.exemplo",
   VITE_GHD_HOST_BASE_URL: "https://fundacao.exemplo/api",
   VITE_GHD_APP_ID: "toc",
-  VITE_GHD_EMBED_URL: "https://toc-federada.exemplo/toc/embarcado",
+  VITE_GHD_EMBED_URL: "https://toc-federada.exemplo/embarcado?embarcado=1",
 };
 
 describe("admissão (§B.4)", () => {
@@ -18,7 +18,7 @@ describe("admissão (§B.4)", () => {
     expect(admissao.hostOrigin).toBe("https://fundacao.exemplo");
     expect(admissao.hostBaseUrl).toBe("https://fundacao.exemplo/api");
     expect(admissao.appId).toBe("toc");
-    expect(admissao.embedUrl).toBe("https://toc-federada.exemplo/toc/embarcado");
+    expect(admissao.embedUrl).toBe("https://toc-federada.exemplo/embarcado?embarcado=1");
   });
 
   it.each(OBRIGATORIOS)("recusa a admissão nomeando %s quando ele falta", (variavel) => {

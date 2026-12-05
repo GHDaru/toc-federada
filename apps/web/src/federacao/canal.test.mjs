@@ -195,8 +195,8 @@ test("fallback incompleto é erro de construção, não elemento sem cor em prod
 // -- modo embarcado (§B.8.2, RF-24) -----------------------------------------------------
 
 test("o modo vem do sinal explícito da URL, nunca de heurística de window.parent", () => {
-  assert.equal(modoDeEmbarque("https://toc.exemplo/toc/embarcado?embarcado=1"), "embarcado");
-  assert.equal(modoDeEmbarque("https://toc.exemplo/toc/embarcado"), "autonomo");
+  assert.equal(modoDeEmbarque("https://toc.exemplo/embarcado?embarcado=1"), "embarcado");
+  assert.equal(modoDeEmbarque("https://toc.exemplo/embarcado"), "autonomo");
   assert.equal(modoDeEmbarque("nao-e-url"), "autonomo");
 });
 

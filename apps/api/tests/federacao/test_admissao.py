@@ -21,7 +21,7 @@ AMBIENTE_COMPLETO = {
     "HOST_ORIGIN": "https://plataforma.exemplo",
     "HOST_BASE_URL": "https://api.plataforma.exemplo",
     "APP_ID": "toc",
-    "EMBED_URL": "https://toc-federada.exemplo/toc/embarcado",
+    "EMBED_URL": "https://toc-federada.exemplo/embarcado?embarcado=1",
     "TOC_APP_CREDENTIAL": "ghd_credencial_sintetica",
     "DATABASE_URL": "postgresql+psycopg://toc@/toc_federada",
 }
