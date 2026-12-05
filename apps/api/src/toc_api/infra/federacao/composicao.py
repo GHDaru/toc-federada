@@ -23,6 +23,7 @@ from typing import Any
 from ...aplicacao.federacao.acoes import DecidirProposta, ProporAcao
 from ...aplicacao.federacao.catalogo import ComporCatalogo
 from ...aplicacao.federacao.identidade import EstabelecerIdentidade
+from ...aplicacao.federacao.troca import TrocarCredencialDeAcao
 from ...aplicacao.politica import PoliticaDeAutorizacao, PoliticaPorCapability
 from ...dominio.federacao.admissao import Admissao
 from ...dominio.federacao.catalogo import CATALOGO_TOC, Catalogo
@@ -62,6 +63,17 @@ class IntrospeccaoAusente:
             "não há introspecção configurada, então não há identidade",
         )
 
+    def trocar_credencial_de_acao(  # noqa: ANN201
+        self, credencial: str, *, action_id: str, app_id: str, tempo_limite: float
+    ):
+        """Sem admissão não há hospedeiro com quem trocar — a credencial de ação não vale."""
+        from ...dominio.federacao.principal import IntrospeccaoInvalida
+
+        raise IntrospeccaoInvalida(
+            "FUNDACAO_INDISPONIVEL",
+            "serviço sem parâmetros de admissão do §B.4: não há troca da credencial de ação",
+        )
+
 
 @dataclass
 class ComposicaoDaFederacao:
@@ -76,6 +88,7 @@ class ComposicaoDaFederacao:
     motor: MotorDeConversaLocal
     limitador: LimitadorDeTaxa
     estabelecer_identidade: EstabelecerIdentidade
+    trocar_credencial: TrocarCredencialDeAcao
     compor_catalogo: ComporCatalogo
     propor_acao: ProporAcao
     decidir_proposta: DecidirProposta
@@ -98,6 +111,7 @@ def compor_federacao(
     politica: PoliticaDeAutorizacao | None = None,
     propostas=None,
     tracos=None,
+    tempo_limite_da_troca: float,
 ) -> ComposicaoDaFederacao:
     introspeccao = (
         IntrospeccaoHttp(
@@ -162,6 +176,14 @@ def compor_federacao(
         limitador=LimitadorDeTaxa(),
         estabelecer_identidade=EstabelecerIdentidade(
             rastreador=rastreador, introspeccao=introspeccao, relogio=relogio
+        ),
+        # A troca da credencial de ação (D-07): o mesmo adaptador de introspecção, o
+        # tempo-limite configurado (1,5 s por padrão, RNF-02) e o `APP_ID` da admissão.
+        trocar_credencial=TrocarCredencialDeAcao(
+            rastreador=rastreador,
+            introspeccao=introspeccao,
+            app_id=admissao.app_id if admissao is not None else "",
+            tempo_limite=tempo_limite_da_troca,
         ),
         compor_catalogo=ComporCatalogo(rastreador=rastreador, catalogo=CATALOGO_TOC),
         propor_acao=ProporAcao(**comum),

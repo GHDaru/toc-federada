@@ -108,6 +108,7 @@ def compor(ambiente: dict[str, str] | None = None) -> Composicao:
             admissao=admissao,
             intervalo_do_turno=_intervalo_do_turno(bruto),
             motor_do_banco=persistencia.motor,
+            tempo_limite_da_troca=config.tempo_limite_da_troca_s,
         ),
     )
 

@@ -26,7 +26,11 @@ from typing import Any, Mapping
 
 import httpx
 
-from ...dominio.federacao.principal import Principal, principal_de_introspeccao
+from ...dominio.federacao.principal import (
+    Principal,
+    conferir_resposta_da_troca,
+    principal_de_introspeccao,
+)
 from ...dominio.erros import ErroDeDominio
 
 TEMPO_LIMITE_PADRAO = 5.0
@@ -63,7 +67,9 @@ class IntrospeccaoHttp:
     def __repr__(self) -> str:
         return f"IntrospeccaoHttp(url={self._url!r}, credencial='***')"
 
-    def _executar(self, grant: str) -> tuple[int, Mapping[str, Any] | None]:
+    def _executar(
+        self, grant: str, tempo_limite: float | None = None
+    ) -> tuple[int, Mapping[str, Any] | None]:
         cabecalhos = {
             # §B.6.6/spec 047 da fundação: o endpoint autentica o chamador, e quem se
             # autentica é a APLICAÇÃO. O grant do usuário vai no corpo, nunca aqui.
@@ -72,11 +78,17 @@ class IntrospeccaoHttp:
             "Accept": "application/json",
         }
         corpo = {"token": grant}
+        # O tempo-limite da chamada (a troca da credencial de ação passa o seu, 1,5 s por
+        # padrão, RNF-02) ou o do adaptador (a troca do grant, como sempre foi).
+        limite = self._tempo_limite if tempo_limite is None else tempo_limite
         try:
             if self._cliente is not None:
-                resposta = self._cliente.post(self._url, json=corpo, headers=cabecalhos)
+                resposta = self._cliente.post(
+                    self._url, json=corpo, headers=cabecalhos, timeout=limite
+                )
             else:
-                with httpx.Client(timeout=self._tempo_limite) as cliente:
+                # Sem redirecionamento (o padrão do httpx): um 3xx é resposta fora do contrato.
+                with httpx.Client(timeout=limite) as cliente:
                     resposta = cliente.post(self._url, json=corpo, headers=cabecalhos)
         except httpx.HTTPError as erro:
             # A mensagem carrega o TIPO da falha, nunca o grant: `str(erro)` de httpx pode
@@ -93,14 +105,26 @@ class IntrospeccaoHttp:
     def trocar_credencial_de_acao(
         self, credencial: str, *, action_id: str, app_id: str, tempo_limite: float
     ) -> Principal:
-        """A assinatura da porta (T-10 do ciclo 013); o comportamento é da T-12 (D-07).
+        """A troca da credencial de ação (spec 013, D-07; contrato da troca).
 
-        Falha alto, e não em silêncio: até a T-12 entrar, nenhuma rota chama este método, e
-        quem o chamar descobre na hora que a troca não existe — nunca recebe um principal.
+        A mesma rota, o mesmo corpo e a mesma autenticação da troca do grant; muda o
+        tempo-limite (o da chamada) e as conferências (`conferir_resposta_da_troca`, antes
+        da mesma `principal_de_introspeccao`). Sem retry; a credencial não é guardada.
         """
-        raise NotImplementedError(
-            "trocar_credencial_de_acao: a troca da credencial de ação entra na T-12 do ciclo 013"
-        )
+        status, dados = self._executar(credencial, tempo_limite=tempo_limite)
+        if status == 401:
+            raise CredencialRecusada(
+                "o hospedeiro recusou a credencial da aplicação na troca da credencial de "
+                "ação — rotacione a credencial; sem retry (contrato da troca §3)"
+            )
+        if status >= 500:
+            raise FundacaoIndisponivel(f"troca respondeu HTTP {status}; nada executado")
+        if status != 200 or dados is None:
+            # 3xx, 4xx fora de 401 e corpo que não é objeto: hospedeiro fora do contrato.
+            raise FundacaoIndisponivel(
+                f"troca respondeu HTTP {status} fora do contrato da troca; nada executado"
+            )
+        return conferir_resposta_da_troca(dados, action_id=action_id, app_id=app_id)
 
     def trocar_grant(self, grant: str) -> Principal:
         status, dados = self._executar(grant)

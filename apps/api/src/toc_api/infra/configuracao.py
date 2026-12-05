@@ -21,6 +21,12 @@ ESQUEMA_VALIDO = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 
 VERDADEIROS = {"1", "true", "sim", "on", "yes"}
 
+#: O tempo-limite da troca da credencial de ação (spec 013, RNF-02; `data-model.md` §1.6):
+#: o hospedeiro espera 5 s e a borda trabalha com cerca de 4 s; a troca não pode comer o
+#: orçamento inteiro.
+TEMPO_LIMITE_DA_TROCA_PADRAO_S = 1.5
+TEMPO_LIMITE_DA_TROCA_MAXIMO_S = 2.0
+
 
 class ConfiguracaoInvalida(ValueError):
     """Configuração que não pode subir — recusada nomeando o que está errado."""
@@ -43,6 +49,21 @@ def _ambiente_declarado(bruto: str | None) -> str | None:
     return bruto
 
 
+def _tempo_limite_da_troca(bruto: str | None) -> float:
+    """`TOC_TROCA_TEMPO_LIMITE_S`: ausente → 1,5 s; recusa ≤ 0 e > 2,0, nomeando o valor."""
+    if bruto is None or not bruto.strip():
+        return TEMPO_LIMITE_DA_TROCA_PADRAO_S
+    try:
+        valor = float(bruto)
+    except ValueError:
+        raise ConfiguracaoInvalida(f"TOC_TROCA_TEMPO_LIMITE_S não é número: {bruto!r}") from None
+    if not 0 < valor <= TEMPO_LIMITE_DA_TROCA_MAXIMO_S:
+        raise ConfiguracaoInvalida(
+            f"TOC_TROCA_TEMPO_LIMITE_S={valor} fora de (0, {TEMPO_LIMITE_DA_TROCA_MAXIMO_S}] s"
+        )
+    return valor
+
+
 @dataclass(frozen=True, slots=True)
 class Configuracao:
     url_do_banco: str | None = None
@@ -58,6 +79,7 @@ class Configuracao:
     #: Registro JSON `token → persona` do adaptador FALSO de identidade. Só tem
     #: efeito em `desenvolvimento`/`teste`; personas são fictícias (ADR 0006).
     identidades_falsas: str | None = None
+    tempo_limite_da_troca_s: float = TEMPO_LIMITE_DA_TROCA_PADRAO_S
 
     @classmethod
     def do_ambiente(cls, ambiente: Mapping[str, str]) -> "Configuracao":
@@ -75,6 +97,7 @@ class Configuracao:
             otel_ligado=(ambiente.get("OTEL_LIGADO") or "").strip().lower() in VERDADEIROS,
             otel_endpoint=(ambiente.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip() or None,
             identidades_falsas=ambiente.get("TOC_IDENTIDADES_FALSAS"),
+            tempo_limite_da_troca_s=_tempo_limite_da_troca(ambiente.get("TOC_TROCA_TEMPO_LIMITE_S")),
         )
 
     @property
