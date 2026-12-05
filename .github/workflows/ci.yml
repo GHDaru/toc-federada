@@ -219,6 +219,23 @@ jobs:
     name: portoes (canal, manifesto, sabotagens, evidência)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # O `check-conformidade-aph.sh` (chamado pelo evidencia.sh) recusa medir alvo em memória
+    # (saída 3): sobe o serviço contra o DATABASE_URL e sonda o banco antes. Mesmo banco
+    # descartável do job `servico`; a cadeia entra só nos passos que a usam.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: toc
+          POSTGRES_DB: toc_federada
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U toc -d toc_federada"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: checkout toc-federada
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -276,8 +293,17 @@ jobs:
       # RF-06: o bloco do agregador vai ao resumo do job E ao log, para ser colado no
       # qa-report.md sem transcrição (R1). O `tee` não engole o código: com pipefail, o
       # passo sai com o código do agregador.
+      # O alvo da conformidade APH é o serviço com o esquema migrado de verdade: a sondagem
+      # do portão lê a revisão do alembic e a declara (R2).
+      - name: alembic upgrade head (banco do alvo da conformidade APH)
+        working-directory: toc-federada/apps/api
+        env:
+          DATABASE_URL: postgresql+psycopg://toc@localhost:5432/toc_federada
+        run: uv run alembic upgrade head
       - name: evidencia.sh (resumo do job e log)
         working-directory: toc-federada
+        env:
+          DATABASE_URL: postgresql+psycopg://toc@localhost:5432/toc_federada
         run: |
           set -o pipefail
           scripts/evidencia.sh | tee -a "$GITHUB_STEP_SUMMARY"
