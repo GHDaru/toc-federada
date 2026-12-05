@@ -20,7 +20,8 @@ RAIZES = ("docs", "specs", "mensagens")
 ARQUIVOS = [a for a in ("CLAUDE.md", "README.md", "CHANGELOG.md") if os.path.exists(a)]
 for raiz in RAIZES:
     for base, _, nomes in os.walk(raiz):
-        ARQUIVOS += [os.path.join(base, n) for n in nomes if n.endswith(".md")]
+        # Com `/` também no Windows (T-30, spec 013): FORA e as exclusões casam por `/`.
+        ARQUIVOS += [os.path.join(base, n).replace(os.sep, "/") for n in nomes if n.endswith(".md")]
 
 # The installed Maestro surface is not ours to police (method's ADR 0014): it travels in
 # English and describes the method's repository. constitution.md IS ours and stays in.

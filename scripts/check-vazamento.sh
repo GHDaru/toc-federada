@@ -135,7 +135,8 @@ for base, dirs, nomes in os.walk("."):
     for n in nomes:
         if os.path.splitext(n)[1].lower() in IGNORA_EXT:
             continue
-        alvos.append(os.path.relpath(os.path.join(base, n), "."))
+        # Com `/` também no Windows (T-30, spec 013): a isenção casa `scripts/tests/`.
+        alvos.append(os.path.relpath(os.path.join(base, n), ".").replace(os.sep, "/"))
 alvos.sort()
 
 for caminho in alvos:
