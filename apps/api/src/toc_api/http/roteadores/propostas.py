@@ -132,6 +132,9 @@ def decidir(proposal_id: str, corpo: DecisaoIn, request: Request, principal: Pri
         # do M1, e pelo motivo mais forte: uma proposta alheia é uma mutação alheia à
         # espera de confirmação.
         return _recusa(404, "PROPOSAL_NOT_FOUND", "proposta inexistente para este principal")
+    except ArgumentosInvalidos as erro:
+        # A chave com o prefixo reservado ao hospedeiro (chave plantada, Cauda do 013).
+        return _recusa(400, "INVALID_ARGUMENT", str(erro))
     except TransicaoInvalida as erro:
         # `INVALID_TRANSITION`, `PROPOSAL_EXPIRED` e `PROPOSAL_CONTEXT_STALE` saem daqui
         # com o código que o próprio domínio nomeou: a borda traduz, nunca adivinha.

@@ -205,6 +205,12 @@ def criar_router_aph(composicao: Any) -> APIRouter:
         grant = str(corpo.get("token") or "")
         if not grant:
             return erro_http("UNAUTHORIZED", "handshake sem token de embarque", 400)
+        # O mesmo teto global da borda `ghda_` (Cauda do 013): a rota é anônima e cada
+        # chamada vira uma introspecção no hospedeiro. Mesma chave, de propósito: o teto
+        # limita o TOTAL de chamadas que este serviço faz ao hospedeiro por minuto.
+        if not fed.limitador_global.permitir("global"):
+            _registrar_na_borda(logging.WARNING, "embarque_recusado", recusa="RATE_LIMITED_GLOBAL")
+            return erro_http("RATE_LIMITED", "indisponível agora", 429)
         try:
             # D-30: o cliente da introspecção é síncrono; fora do laço de eventos, numa
             # thread — senão um hospedeiro lento para o serviço inteiro, `/saude` inclusive.
@@ -382,6 +388,9 @@ def criar_router_aph(composicao: Any) -> APIRouter:
             )
         except AcaoDesconhecida:
             return erro_http("PROPOSAL_NOT_FOUND", "proposta inexistente nesta sessão", 404)
+        except ArgumentosInvalidos as erro:
+            # A chave com o prefixo reservado ao hospedeiro (chave plantada, Cauda do 013).
+            return erro_http("INVALID_ARGUMENT", str(erro), 400)
         except IntrospeccaoInvalida:
             return erro_http("UNAUTHORIZED", "esta sessão não decide propostas", 401)
         except TransicaoInvalida as erro:

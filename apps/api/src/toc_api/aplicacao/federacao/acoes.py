@@ -43,7 +43,10 @@ from ...dominio.federacao.decisao import (
     ConfirmacaoDoHospedeiro,
     DecisaoHumana,
     DecisaoRecusada,
+    ViaDaDecisao,
     chave_de_repeticao,
+    exigir_chave_do_cliente,
+    sha256_dos_parametros,
 )
 from ...dominio.federacao.portas import (
     EstimadorDeLatencia,
@@ -488,7 +491,9 @@ class ProporAcao(_ComGovernanca):
                 janela=self._janela,
             )
             achada = self._propostas.por_chave_de_idempotencia(inquilino, chave)
-            if achada is None:
+            if achada is None or not self._e_a_mesma_acao(achada, usuario, action_id, args):
+                # A chave é derivável por qualquer um do inquilino: achar a proposta pela
+                # chave não basta — ela tem de SER a repetição (Cauda do 013, chave plantada).
                 continue
             while not achada.terminal:
                 if prazo is None or self._relogio.agora() >= prazo:
@@ -503,6 +508,20 @@ class ProporAcao(_ComGovernanca):
                 deduplicada=True,
             )
         return None
+
+    @staticmethod
+    def _e_a_mesma_acao(
+        achada: PropostaDeAcao, usuario: str, action_id: str, args: Mapping[str, Any]
+    ) -> bool:
+        """Mesma ação, decidida pelo hospedeiro pela mesma pessoa, com os mesmos parâmetros."""
+        decisao = achada.decisao
+        return (
+            achada.action_id == action_id
+            and decisao is not None
+            and decisao.via is ViaDaDecisao.HOSPEDEIRO
+            and decisao.decisor_id == usuario
+            and sha256_dos_parametros(achada.args) == sha256_dos_parametros(args)
+        )
 
     def _conferir_orcamento(
         self,
@@ -638,6 +657,8 @@ class DecidirProposta(_ComGovernanca):
     ) -> ResultadoDaAcao:
         inquilino, usuario = self._exigir_identidade(principal)
         self._exigir_sumidouro_de_traco()
+        # O prefixo `hospedeiro:` é do caminho da troca; do cliente, nunca (chave plantada).
+        exigir_chave_do_cliente(idempotency_key)
 
         proposta = self._propostas.obter(inquilino, proposal_id)
         if proposta is None:

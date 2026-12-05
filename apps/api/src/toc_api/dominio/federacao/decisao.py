@@ -27,6 +27,7 @@ from enum import Enum
 from typing import Any, Mapping
 
 from ..erros import ErroDeDominio
+from .esquema import ArgumentosInvalidos
 
 
 class DecisaoRecusada(ErroDeDominio):
@@ -136,7 +137,8 @@ def chave_de_repeticao(
     """A chave de idempotência derivada da opção A (ADR 0018, decisão 6; contrato da borda §6).
 
     `hospedeiro:` + SHA-256 de `inquilino|usuário|action_id|JSON canônico|⌊instante ÷ janela⌋`.
-    O prefixo é um que nenhum cliente da interface produz; a mesma pessoa pedindo a mesma
+    O prefixo é reservado: nenhum cliente o produz **porque** `exigir_chave_do_cliente` o
+    recusa nas duas rotas de decisão (Cauda do 013, chave plantada); a mesma pessoa pedindo a mesma
     ação com os mesmos parâmetros na mesma janela produz a mesma chave, e o índice único do
     ADR 0011 garante uma execução por chave. Quem consulta a janela anterior passa
     `instante - janela`.
@@ -147,3 +149,18 @@ def chave_de_repeticao(
     indice = int(instante.timestamp()) // segundos
     material = "|".join((inquilino_id, usuario_id, action_id, json_canonico(args), str(indice)))
     return PREFIXO_DA_CHAVE_DO_HOSPEDEIRO + hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def exigir_chave_do_cliente(idempotency_key: str | None) -> None:
+    """A chave que vem do cliente não pode ter o prefixo reservado ao hospedeiro.
+
+    Sem esta recusa, um usuário calcula a `chave_de_repeticao` da próxima ação de outro,
+    confirma uma proposta **sua** com ela, e a ação do outro, confirmada no hospedeiro,
+    é deduplicada para o desfecho alheio sem executar (Cauda do 013, TAIL:security).
+    """
+    if idempotency_key and idempotency_key.startswith(PREFIXO_DA_CHAVE_DO_HOSPEDEIRO):
+        raise ArgumentosInvalidos(
+            "idempotency_key",
+            f"o prefixo {PREFIXO_DA_CHAVE_DO_HOSPEDEIRO!r} é reservado às chaves derivadas "
+            "da confirmação do hospedeiro",
+        )

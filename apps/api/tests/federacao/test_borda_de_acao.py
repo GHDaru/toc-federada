@@ -343,3 +343,21 @@ def test_borda_recusas_o_catalogo_continua_por_ausencia_e_a_sessao_continua_404(
     assert "toc.suggest_assumptions" not in {a["action_id"] for a in catalogo}
     assert pela_sessao.status_code == 404, pela_sessao.text
     assert pela_sessao.json()["error"]["code"] == "ACTION_NOT_FOUND"
+
+
+def test_orcamento_do_embarque_rajada_anonima_para_no_teto_global() -> None:
+    """Cauda do 013 (TAIL:security, MÉDIA): `POST /toc/embarque` é anônimo e chama a
+    introspecção do hospedeiro; sem teto, quem chama amplifica chamadas ao hospedeiro e
+    esgota threads. O mesmo teto global da borda `ghda_` vale aqui."""
+    app, duplo = _app(TOC_BORDA_TETO_GLOBAL_POR_MIN="5")
+    cliente = TestClient(app)
+
+    status = [
+        cliente.post("/toc/embarque", json={"token": f"ghdg_invalido_{i}"}).status_code
+        for i in range(12)
+    ]
+
+    print(f"  embarque: 12 pedidos · chamadas ao duplo: {len(duplo.chamadas)} · 429: {status.count(429)}")
+    assert len(duplo.chamadas) == 5, "o número de introspecções é o teto, não a rajada"
+    assert status.count(429) == 7
+    assert 429 not in status[:5]
