@@ -126,7 +126,10 @@ jobs:
         run: |
           set -o pipefail
           arquivos="$(find dist -type f | wc -l)"
-          achados="$(grep -rEo 'ghda?_[A-Za-z0-9_-]{20,}' dist | wc -l)"
+          # grep sai 1 quando não acha nada; com pipefail e -e isso derrubava o passo justo
+          # no bundle limpo (CI 47497171399). Aceita-se só o 1; o 2 (erro, dist ausente) falha.
+          test "$arquivos" -gt 0
+          achados="$( { grep -rEo 'ghda?_[A-Za-z0-9_-]{20,}' dist || test $? -eq 1; } | wc -l)"
           echo "dist: $arquivos arquivo(s) varrido(s) · formas de credencial: $achados"
           test "$achados" -eq 0
           if grep -rn "VITE_.*CREDENTIAL" . --exclude-dir=node_modules --exclude-dir=dist; then
