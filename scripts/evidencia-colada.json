@@ -180,6 +180,12 @@
     {
       "id": "instrumentacao-na-linhagem",
       "porque": "a busca passou a devolver 122 quando tocbuilderv3/node_modules/ apareceu na máquina",
+      "insumos": [
+        "/home/user/TOC-Builder",
+        "/home/user/TOC-Builder-APP",
+        "/home/user/TOC-Builder-V2",
+        "/home/user/tocbuilderv3"
+      ],
       "comando": "cd /home/user && grep -rniE \"analytics|telemetr|mixpanel|amplitude|posthog|gtag|sentry|opentelemetry\" TOC-Builder TOC-Builder-APP TOC-Builder-V2 tocbuilderv3 --include=\"*.ts\" --include=\"*.tsx\" --include=\"*.md\" --include=\"*.json\" --include=\"*.html\" --exclude-dir=node_modules | wc -l",
       "esperado": [
         {
@@ -190,6 +196,12 @@
     },
     {
       "id": "testes-na-linhagem",
+      "insumos": [
+        "/home/user/TOC-Builder",
+        "/home/user/TOC-Builder-APP",
+        "/home/user/TOC-Builder-V2",
+        "/home/user/tocbuilderv3"
+      ],
       "comando": "cd /home/user && find TOC-Builder TOC-Builder-APP TOC-Builder-V2 tocbuilderv3 -path \"*/node_modules/*\" -prune -o \\( -iname \"*test*\" -o -iname \"*.spec.*\" \\) -print | wc -l",
       "esperado": [
         {
@@ -200,6 +212,9 @@
     },
     {
       "id": "localstorage-na-linhagem",
+      "insumos": [
+        "/home/user/tocbuilderv3"
+      ],
       "comando": "cd /home/user && grep -rn \"localStorage\" tocbuilderv3 --include=\"*.ts\" --include=\"*.tsx\" --exclude-dir=node_modules | wc -l",
       "esperado": [
         {
@@ -214,6 +229,12 @@
     },
     {
       "id": "focalizacao-na-linhagem",
+      "insumos": [
+        "/home/user/TOC-Builder",
+        "/home/user/TOC-Builder-APP",
+        "/home/user/TOC-Builder-V2",
+        "/home/user/tocbuilderv3"
+      ],
       "comando": "cd /home/user && grep -rniE \"focaliza|five focusing|cinco passos\" TOC-Builder TOC-Builder-APP TOC-Builder-V2 tocbuilderv3 --include=\"*.ts\" --include=\"*.tsx\" --include=\"*.md\" --exclude-dir=node_modules | wc -l",
       "esperado": [
         {
@@ -224,6 +245,12 @@
     },
     {
       "id": "dbr-na-linhagem",
+      "insumos": [
+        "/home/user/TOC-Builder",
+        "/home/user/TOC-Builder-APP",
+        "/home/user/TOC-Builder-V2",
+        "/home/user/tocbuilderv3"
+      ],
       "comando": "cd /home/user && grep -rniE \"drum|buffer.rope|tambor|pulm[aã]o|corda|throughput\" TOC-Builder TOC-Builder-APP TOC-Builder-V2 tocbuilderv3 --include=\"*.ts\" --include=\"*.tsx\" --include=\"*.md\" --exclude-dir=node_modules | wc -l",
       "esperado": [
         {

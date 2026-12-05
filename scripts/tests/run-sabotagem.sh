@@ -324,7 +324,7 @@ SABOTAGENS=(
   "traço deixou de ser somente-acréscimo"
 
   # --- check-evidencia-colada.sh (regra R1 depois que o número já entrou) ---
-  # As cinco mutações atacam as duas metades do portão: a saída que envelheceu (o defeito
+  # As cinco primeiras mutações atacam as duas metades do portão: a saída que envelheceu (o defeito
   # que o criou) e as três formas de desligá-lo por dentro — registro sem destino, molde
   # que casaria com qualquer valor, e documento citado que não existe.
   "scripts/check-evidencia-colada.sh" "evidencia-colada" "numero-que-saiu-do-lugar"
@@ -346,6 +346,20 @@ SABOTAGENS=(
   "scripts/check-evidencia-colada.sh" "evidencia-colada" "documento-citado-e-inexistente"
   "rm docs/nota.md"
   "o arquivo citado não existe"
+
+  # A base declara uma afirmação sobre um repositório de FORA cujo insumo não existe: ela
+  # sai "não mensurável aqui", que não é número errado (CI 47552904398: a linhagem ausente
+  # devolvia 0 e o portão dizia que o 16 colado "saiu do lugar" — e as quatro afirmações
+  # de valor 0 passavam em silêncio, sobre diretório nenhum). As duas mutações provam que
+  # a declaração não vira porta dos fundos: com o insumo presente o número volta a ser
+  # conferido, e insumo dentro do repositório não é externo — arquivo nosso ausente é falha.
+  "scripts/check-evidencia-colada.sh" "evidencia-colada" "insumo-externo-presente-e-numero-errado"
+  "python3 -c \"import json;p='scripts/evidencia-colada.json';r=json.load(open(p));a=r['afirmacoes'][2];a['insumos']=['/'];a['comando']='echo 8';json.dump(r,open(p,'w'))\""
+  "o comando devolve '8' e o documento não traz o molde"
+
+  "scripts/check-evidencia-colada.sh" "evidencia-colada" "insumo-declarado-dentro-do-repositorio"
+  "python3 -c \"import json;p='scripts/evidencia-colada.json';r=json.load(open(p));r['afirmacoes'][0]['insumos']=['dados/inexistente'];json.dump(r,open(p,'w'))\""
+  "insumo dentro do repositório"
 
   # --- check-i18n.sh (E8.3 da spec 011) ---
   # Sete mutações, e cada uma reabre um pedaço EXATO do que a quarta geração da linhagem

@@ -20,6 +20,20 @@
           "molde": "$ cat dados/um.txt\n{v}\n```"
         }
       ]
+    },
+    {
+      "id": "contagem-num-repositorio-irmao",
+      "porque": "afirmação sobre um repositório de FORA (a linhagem, por exemplo): onde o insumo não existe, ela não é mensurável — o que é diferente de o número ter mudado",
+      "insumos": [
+        "/caminho-que-nao-existe-em-maquina-alguma/repositorio-irmao"
+      ],
+      "comando": "cd /caminho-que-nao-existe-em-maquina-alguma && ls repositorio-irmao | wc -l",
+      "esperado": [
+        {
+          "arquivo": "docs/nota.md",
+          "molde": "arquivos no repositório irmão: {v}"
+        }
+      ]
     }
   ]
 }

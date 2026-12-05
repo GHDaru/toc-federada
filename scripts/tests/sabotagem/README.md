@@ -59,19 +59,19 @@ como vale em spec e em captura — fixture é exatamente onde a dívida da irmã
 ## As sabotagens
 
 A tabela viva está em `scripts/tests/run-sabotagem.sh` (a mutação e o trecho exigido moram
-juntos, para não divergirem). São **78** mutações na forma de uma
+juntos, para não divergirem). São **80** mutações na forma de uma
 linha só, sobre **14** bases — número medido, não lembrado, e conferido pelo `scripts/check-evidencia-colada.sh`
 para não envelhecer como a redação anterior desta linha, que dizia 27 depois que a suíte já
 tinha crescido:
 
 ```text
 $ grep -cE '^  "scripts/check-[a-z-]+\.sh" +"[a-z-]+" "[a-z0-9-]+"$' scripts/tests/run-sabotagem.sh
-78
+80
 $ ls -d scripts/tests/sabotagem/*/ | wc -l
 14
 ```
 
-A própria suíte declara **87**, e a diferença de nove tem uma causa exata — corrigida aqui
+A própria suíte declara **89**, e a diferença de nove tem uma causa exata — corrigida aqui
 em 2026-09-06, porque a redação anterior a explicava errado ("as sabotagens do
 `check-i18n.sh` e do `check-documentacao.sh` são escritas em forma de várias linhas", o que
 não é verdade: são de uma linha só, como as demais). **As nove que o `grep` não casa são
@@ -81,11 +81,11 @@ que lê o array `SABOTAGENS` do script:
 
 ```text
 $ python3 -c 'import re; t=open("scripts/tests/run-sabotagem.sh",encoding="utf-8").read(); b=re.search(r"^SABOTAGENS=\((.*?)^\)$",t,re.M|re.S).group(1); c=[l for l in b.splitlines() if l.strip().startswith(chr(34)+"scripts/check-")]; f=[l for l in c if not re.match(r"^\s*\"scripts/check-[a-z-]+\.sh\" +\"[^\"]+\" \"[^\"]+\"\s*$",l)]; print("cabecas de tupla:",len(c),"- fora do padrao do registro:",len(f)); print("portoes das que ficam de fora:",sorted({l.split(chr(34))[1] for l in f}))'
-cabecas de tupla: 87 - fora do padrao do registro: 9
+cabecas de tupla: 89 - fora do padrao do registro: 9
 portoes das que ficam de fora: ['scripts/check-i18n.sh']
 ```
 
-O número colado acima (**78**) continua sendo o que aquele `grep` devolve, e é isso que o
+O número colado acima (**80**) continua sendo o que aquele `grep` devolve, e é isso que o
 portão `check-evidencia-colada.sh` confere — ele garante que o número bate com o comando,
 **não** que a prosa ao lado esteja certa, e este parágrafo é a demonstração desse limite.
 Quem manda sobre **quantas sabotagens existem** é a saída da suíte:
@@ -125,7 +125,9 @@ Em resumo, elas cobrem:
   escritos.
 - **`check-evidencia-colada.sh`** — número que saiu do lugar; saída colada que envelheceu; e
   as três formas de desligar o portão por dentro (registro sem documento de destino, molde
-  que casaria com qualquer valor, documento citado que não existe).
+  que casaria com qualquer valor, documento citado que não existe); e as duas da afirmação sobre repositório de fora
+  (insumo externo presente com número errado volta a reprovar; insumo declarado dentro do
+  repositório é recusado, porque arquivo nosso ausente é falha e não ausência).
 - **`check-i18n.sh`** — literal plantado dentro do JSX e em atributo visível (o defeito de
   `tocbuilderv3/components/SnTView.tsx:182`); exceção sem motivo e exceção que não
   corresponde a literal nenhum (as duas formas de a lista de exceções virar licença);

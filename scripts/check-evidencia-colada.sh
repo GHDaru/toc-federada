@@ -36,6 +36,21 @@
 # fica de fora de propósito: o registro é para o que é reproduzível e barato, e o que
 # muda a cada execução tem de estar DITO ao lado da saída, no documento.
 #
+# ## Afirmação sobre repositório de fora: "não mensurável aqui" não é "número errado"
+#
+# Algumas afirmações contam coisas de FORA deste repositório (a linhagem TOC-Builder, lida
+# na máquina de quem mediu). Na CI esses diretórios não existem, e o comando, em vez de
+# falhar, devolvia `0` — o `grep` reclama no stderr e o `wc -l` conta zero linhas (CI
+# 47552904398). Resultado duplo e errado: o `16` colado aparecia como "número que saiu do
+# lugar", e as quatro afirmações de valor `0` passavam verdes sobre diretório nenhum.
+# Insumo ausente não é número errado — e muito menos número certo.
+#
+# Por isso a afirmação que lê fora daqui DECLARA seus `insumos` (caminhos absolutos de
+# fora do repositório). Se algum não existe, ela não roda: sai como "não mensurável aqui",
+# com o insumo que faltou, e a contagem vai na linha do denominador (R2) — quem lê vê que
+# ela NÃO foi conferida. Com os insumos presentes, ela é conferida como qualquer outra.
+# Insumo dentro do repositório é recusado: arquivo nosso ausente é falha, não ausência.
+#
 # Uso:  scripts/check-evidencia-colada.sh [raiz]     (padrão: a raiz do repositório)
 # Prova de que reprova: as sabotagens de `scripts/tests/run-sabotagem.sh`.
 set -uo pipefail
@@ -70,6 +85,8 @@ if not isinstance(afirmacoes, list) or not afirmacoes:
 problemas = []
 ocorrencias = 0
 comandos_ok = 0
+nao_mensuraveis = []   # (id, primeiro insumo ausente)
+RAIZ_ABS = os.path.realpath(os.getcwd())
 arquivos = set()
 vistos = set()
 
@@ -90,6 +107,32 @@ for i, af in enumerate(afirmacoes):
             "sempre, e um portão que passa sempre não é portão"
         )
         continue
+
+    insumos = af.get("insumos")
+    if insumos is not None:
+        if not isinstance(insumos, list) or not insumos:
+            problemas.append(
+                f"{ident}: `insumos` declarado e vazio — ou a afirmação lê fora daqui e diz "
+                "o quê, ou não declara o campo"
+            )
+            continue
+        def _dentro_do_repositorio(caminho):
+            try:
+                alvo = os.path.realpath(os.path.join(RAIZ_ABS, caminho))
+                return os.path.commonpath([RAIZ_ABS, alvo]) == RAIZ_ABS
+            except ValueError:  # outra unidade de disco (Windows): fora, por definição
+                return False
+        dentro = [c for c in insumos if _dentro_do_repositorio(c)]
+        if dentro:
+            problemas.append(
+                f"{ident}: insumo dentro do repositório ({', '.join(dentro)}) — `insumos` é "
+                "para o que fica FORA daqui; arquivo nosso ausente é falha, não ausência"
+            )
+            continue
+        ausentes = [c for c in insumos if not os.path.exists(c)]
+        if ausentes:
+            nao_mensuraveis.append((ident, ausentes[0]))
+            continue
 
     processo = subprocess.run(
         ["bash", "-c", comando], capture_output=True, text=True
@@ -142,9 +185,12 @@ for i, af in enumerate(afirmacoes):
                 f"      molde:   {molde!r}"
             )
 
-print(f"  afirmações registradas: {len(afirmacoes)}  ·  comandos executados com sucesso: {comandos_ok}/{len(afirmacoes)}")
+print(f"  afirmações registradas: {len(afirmacoes)}  ·  comandos executados com sucesso: {comandos_ok}/{len(afirmacoes)}"
+      f"  ·  não mensuráveis aqui (insumo externo ausente): {len(nao_mensuraveis)}")
 print(f"  ocorrências conferidas: {ocorrencias}  ·  arquivos alcançados: {len(arquivos)}")
 print("  limite declarado: confere o que o registro declara; número não registrado não é conferido")
+for ident, ausente in nao_mensuraveis:
+    print(f"  ∅ {ident}: NÃO conferida — insumo ausente nesta máquina: {ausente}")
 
 if problemas:
     print()
@@ -154,7 +200,12 @@ if problemas:
     sys.exit(1)
 
 print(
-    f"\n✓ as {len(afirmacoes)} afirmações do registro foram re-executadas e as {ocorrencias}"
+    f"\n✓ as {comandos_ok} afirmações mensuráveis aqui foram re-executadas e as {ocorrencias}"
     "\n  ocorrências coladas nos documentos batem com o que os comandos devolvem hoje."
+    + (
+        f"\n  {len(nao_mensuraveis)} afirmação(ões) NÃO foram conferidas (insumo externo "
+        "ausente, listadas acima) — este verde não fala por elas."
+        if nao_mensuraveis else ""
+    )
 )
 PY
