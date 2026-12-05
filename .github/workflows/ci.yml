@@ -201,8 +201,9 @@ jobs:
           # fica de fora, porque docstring de biblioteca traz exemplo de cadeia com senha
           # (`scott:tiger@`) e o que se procura aqui é segredo NOSSO copiado por engano.
           envs="$(find "$RUNNER_TEMP/fs" -name '.env' -o -name '.env.*' | wc -l)"
-          credenciais="$(grep -rIlE --exclude-dir=.venv 'ghd_[A-Za-z0-9_-]{20,}' "$RUNNER_TEMP/fs/app" | wc -l)"
-          conexoes="$(grep -rIlE --exclude-dir=.venv 'postgres(ql)?(\+[a-z]+)?://[^/@ ]+:[^/@ ]+@' "$RUNNER_TEMP/fs/app" | wc -l)"
+          # grep sai 1 quando não acha nada: com pipefail e -e, aceita-se só o 1 (CI 47503510945).
+          credenciais="$( { grep -rIlE --exclude-dir=.venv 'ghd_[A-Za-z0-9_-]{20,}' "$RUNNER_TEMP/fs/app" || test $? -eq 1; } | wc -l)"
+          conexoes="$( { grep -rIlE --exclude-dir=.venv 'postgres(ql)?(\+[a-z]+)?://[^/@ ]+:[^/@ ]+@' "$RUNNER_TEMP/fs/app" || test $? -eq 1; } | wc -l)"
           echo "arquivos na imagem: $arquivos · .env* em /app: $envs · credenciais: $credenciais · cadeias com senha: $conexoes"
           test "$envs" -eq 0
           test "$credenciais" -eq 0
