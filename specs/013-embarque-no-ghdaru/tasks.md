@@ -60,6 +60,7 @@
   `scripts/check-adrs-sucessao.sh`, `scripts/check-specs.sh`, `scripts/check-caminhos.sh` e
   `scripts/check-conformance.sh --ticked-only 013`. · Ref: RF-42, RF-43, RF-60, R5 · Aceite:
   os cinco com código 0 e o denominador colado, **antes** do `gate-plan-013`.
+  *Aberta (2026-12-05, §3i.3): o `check-caminhos.sh` e o `check-conformance.sh --ticked-only 013` saem 1, e o aceite era antes do `gate-plan-013`.*
 
 ## Onda 1 — fatia A · CI
 
@@ -69,7 +70,7 @@
   `pytest.fail` com a mesma mensagem quando a variável está ligada. **Sabotagem S-03**: um
   teste novo de integração com pulo próprio "sem DATABASE_URL" no job `servico` → job
   vermelho. · Ref: RF-02, RF-05 · Aceite: o teste; nenhum `skipif` novo (DoD 24).
-- [ ] T-05 — Workflow da CI (contrato de descritores §4): jobs `servico`, `interface`,
+- [x] T-05 — Workflow da CI (contrato de descritores §4): jobs `servico`, `interface`,
   `imagem` (completado na T-20) e `portoes`; `permissions: contents: read`; ações fixadas por
   SHA; PostgreSQL 16 de serviço; `protocolos` somente leitura em `04eca6d4` num subdiretório
   irmão; `scripts/check-canal.sh`, `scripts/check-arquitetura.sh`, `scripts/check-manifesto.sh`,
@@ -80,10 +81,12 @@
   "continue-on-error|\|\| true" .github`) sai 1; **S-02** checkout do `protocolos` removido →
   `scripts/check-manifesto.sh` sai 2 e o job fica vermelho. · Ref: RF-01, RF-03, RF-04,
   RF-05, RNF-01 · Aceite: DoD 1, 2, 3 e 4; o tempo total medido < 10 min.
-- [ ] T-06 — Publicar o bloco de `scripts/evidencia.sh` no resumo do job **e** no log, com o
+  *Fechado (2026-12-05, `qa-report.md` §3i.2): CI 47558747853, duração `7m 11s`; DoD 1–4 colados; desvio do vermelho do primeiro push declarado.*
+- [x] T-06 — Publicar o bloco de `scripts/evidencia.sh` no resumo do job **e** no log, com o
   código de saída preservado (`set -o pipefail`). · Ref: RF-06 · Aceite: o link da execução
   e o bloco colado no `qa-report.md`. **Terceiro item do "Sai primeiro"** (o item (2) da
   spec): se sair, fica a saída integral no log.
+  *Fechado (2026-12-05, §3i.2 e §3i.10): o bloco no log da CI 47558747853 e o código 1 preservado pelo `pipefail`; o resumo renderizado não sai pela API (limite declarado).*
 
 ## Onda 2 — fatia B · identidade que falha fechada, e fatia P · portas
 
@@ -109,11 +112,12 @@
   conferência do valor de `TOC_AMBIENTE` → o teste que monta o falso por outro caminho
   (registro `TOC_IDENTIDADES_FALSAS` com `TOC_AMBIENTE=teste`) fica vermelho. · Ref: RF-08 ·
   Aceite: DoD 6.
-- [ ] T-09 — Exemplo de ambiente do serviço (apps/api/.env.example) com as variáveis do
+- [x] T-09 — Exemplo de ambiente do serviço (apps/api/.env.example) com as variáveis do
   contrato de descritores §1, sem valor secreto, e `TOC_AMBIENTE=desenvolvimento` como a
   declaração que quem desenvolve faz. `apps/api/README.md` ou o README da raiz aponta para
   ele, e diz que qualquer outro valor monta a superfície restrita do ADR 0022. · Ref: RF-10,
   RF-63 · Aceite: `scripts/check-vazamento.sh` verde; `.env.example` fora da imagem (T-20).
+  *Fechado (2026-12-05, §3i.2): `check-vazamento.sh` `0` na CI; `.env* em /app: 0` no job `imagem`; 13 de 13 variáveis do contrato §1 no `.env.example`.*
 - [x] T-10 — Portas, numa tarefa só, antes das fatias C e D: `trocar_credencial_de_acao` em
   `PortaDeIntrospeccao`, `por_chave_de_idempotencia` em `RepositorioDePropostas`, a porta
   nova `EstimadorDeLatencia`, e os duplos de teste que conformam pela forma. **Vermelho**: o
@@ -237,6 +241,7 @@
   `ConfirmacaoDoHospedeiro` dentro de `apps/api/src/toc_api/http/aph.py` → a aptidão fica
   vermelha. · Ref: RF-32, RF-52, RN-02 · Aceite: a aptidão no agregador.
   *Pendente (Onda 3, 2026-12-05): o teste e a aptidão estão verdes no pytest (`qa-report.md` §3b); a entrada da aptidão no agregador `scripts/evidencia.sh` (fatia A) não foi feita.*
+  *Aberta (2026-12-05, §3i.3): a aptidão continua fora do array `PORTOES` de `scripts/evidencia.sh`.*
 - [x] T-47 — A composição recebe o catálogo e o registro recortados, sem padrão (condições S2,
   A1 e A2 do `gate-plan-013`; depois da T-36 e da T-35). **Vermelho**:
   `test_composicao_usa_o_mesmo_catalogo_recortado` — compõe a federação com a restrita e
@@ -260,7 +265,7 @@
   inteiro → o campo da `toc.ara` volta a passar na restrita e o teste fica vermelho. · Ref:
   RF-65, RF-67, D-28 · Aceite: a linha "Sem catálogo inteiro na composição" da verificação do
   plano, com a saída vazia do `grep` colada; o teste de ponta da DoD 30.
-- [ ] T-27 — Ponta a ponta no PostgreSQL real, com o duplo do hospedeiro (condição M6 do
+- [x] T-27 — Ponta a ponta no PostgreSQL real, com o duplo do hospedeiro (condição M6 do
   `gate-plan-013`: o vermelho é escrito **aqui**, antes da T-14). Leitura pelo chat →
   200 escopado ao `tenant_id` da troca e traço com o `user.id` dela (US-08); mutadora pela
   opção A → executada uma vez, decisor e via gravados (US-11); a mesma mutadora pela sessão do
@@ -272,6 +277,7 @@
   estiverem compostas, na Onda 4. · Ref: RF-28, RF-36, RF-38, RF-39, RF-64, RF-65 · Aceite: o
   vermelho colado com commit anterior ao da T-14; o verde no job `servico`.
   *Pendente (Onda 3, 2026-12-05): o vermelho está colado com o commit `5a3b120`, anterior ao da T-14; em memória ficou verde; o verde no PostgreSQL é do job `servico` (sem push).*
+  *Fechado (2026-12-05, §3i.1): os 6 cenários no PostgreSQL passaram na CI 47558747853.*
 - [x] T-14 — A borda: despacho, limite, recusas, eco e traço (contrato da borda §2 a §7).
   **Vermelho**, um teste por linha da tabela do §3 do contrato da borda, com o duplo do
   hospedeiro que conta chamadas: `credencial_de_acao` (ativa → 200; inativa, `action_id`
@@ -375,7 +381,7 @@
   `apps/api/src/toc_api/dominio/federacao/proposta.py`; `apps/api/src/toc_api/dominio/federacao/traco.py`).
   **Sabotagem S-17**: aceitar a confirmação a partir de `awaiting_approval` sem decisão → o
   teste fica vermelho. · Ref: RF-38, RF-53, RF-55, RN-03 · Aceite: parte da DoD 21.
-- [ ] T-17 — Migração 0010 e persistência. **Vermelho**: o teste de deriva de esquema contra
+- [x] T-17 — Migração 0010 e persistência. **Vermelho**: o teste de deriva de esquema contra
   a tabela declarada com as colunas novas (falha antes da migração); o teste de paridade do
   repositório (duplo em memória × SQL) grava e reidrata a decisão e os campos do traço; o
   ensaio `alembic upgrade head` → `downgrade 0009` → `upgrade head` num esquema limpo.
@@ -385,7 +391,8 @@
   esquece uma coluna → o ensaio deixa resíduo e a deriva fica vermelha. · Ref: RF-53, RF-55;
   bloco de reversibilidade · Aceite: a saída do ensaio colada (raia infra).
   *Pendente (Onda 3, 2026-12-05): a migração, o ORM, o repositório e o SQL offline estão verdes; o ensaio upgrade → downgrade → upgrade e a deriva rodam só no PostgreSQL do job `servico` (sem push).*
-- [ ] T-18 — A opção A no caso de uso. **Vermelho**: `gate_duplo` — com
+  *Fechado (2026-12-05, §3i.1): o ensaio e a deriva passaram no PostgreSQL 16 da CI 47558747853 (1905 + 1 = 1906 coletados); a linha impressa do ensaio ficou capturada.*
+- [x] T-18 — A opção A no caso de uso. **Vermelho**: `gate_duplo` — com
   `ConfirmacaoDoHospedeiro`, ação `risk: confirm` executa **na mesma chamada**, com decisor =
   `user.id` da troca e via = `hospedeiro` gravados no agregado; `executing` está no banco
   antes do efeito (teste de integração no PostgreSQL real, que observa a linha de dentro do
@@ -398,7 +405,8 @@
   booleano em vez do objeto → o teste de tipo fica vermelho. · Ref: RF-38, RF-39, RF-40,
   RF-52, RF-53, RF-54, RF-55 · Aceite: DoD 21.
   *Pendente (Onda 3, 2026-12-05): o caso de uso e as sabotagens estão verdes; o teste de integração que lê `executing` do banco de dentro do efeito é do job `servico` (sem push).*
-- [ ] T-19 — Orçamento, janela de repetição e o código novo. **Vermelho**: `mutacao_tardia` —
+  *Fechado (2026-12-05, §3i.1): `test_gate_duplo_executing_no_banco_antes_do_efeito` passou no PostgreSQL da CI 47558747853.*
+- [x] T-19 — Orçamento, janela de repetição e o código novo. **Vermelho**: `mutacao_tardia` —
   restante menor que o p95 → desistência antes de mutar, proposta `cancelled`, traço, 503
   `ORCAMENTO_ESGOTADO`, nada gravado no domínio; execução lenta que termina depois do prazo,
   seguida da repetição com os mesmos parâmetros na janela → **uma** execução só, e a
@@ -412,6 +420,7 @@
   vermelho. · Ref: RF-56, RNF-02 · Aceite: DoD 20 (prazos) e 23;
   `scripts/check-evidencia-colada.sh` verde.
   *Pendente (Onda 3, 2026-12-05): os testes e as duas entradas reapontadas conferem; o `scripts/check-evidencia-colada.sh` continua com 13 problemas anteriores a este ciclo (`bc` no Windows, `/home/user`, site de produto da T-32).*
+  *Fechado (2026-12-05, §3i.2): `check-evidencia-colada.sh` `0` na CI 47558747853 (28/33 conferidas, 5 não mensuráveis declaradas).*
 - [x] T-39 — Confirmar de novo uma proposta terminal não duplica o traço. **Vermelho**:
   `test_reconfirmar_terminal_*` — uma proposta que venceu (TTL) e já tem a linha de traço do
   vencimento; confirmar de novo → `409 INVALID_TRANSITION` e a contagem de linhas de traço
@@ -420,7 +429,7 @@
   proposta que vence **nesta** chamada continua gravando a linha. **Verde**: D-20. **Sabotagem
   S-36**: voltar a gravar o traço sempre que `proposta.terminal` → a contagem vira 2 e o teste
   fica vermelho. · Ref: RF-69 · Aceite: DoD 33.
-- [ ] T-40 — A proposta não fica presa em `executing`. **Vermelho**:
+- [x] T-40 — A proposta não fica presa em `executing`. **Vermelho**:
   `test_execucao_com_excecao_fora_do_dominio_*` — o executor falso levanta `RuntimeError`
   depois da reserva (e, em outro caso, um erro de banco simulado): a proposta termina
   `failed` no repositório (hoje fica `executing`), com uma linha de traço, o desfecho sem a
@@ -430,6 +439,7 @@
   **Sabotagem S-37**: remover a captura em `_executar` → a proposta fica em `executing` e o
   teste fica vermelho. · Ref: RF-70 · Aceite: DoD 34.
   *Pendente (Onda 3, 2026-12-05): verde em memória; o estado gravado no PostgreSQL é do job `servico` (sem push).*
+  *Fechado (2026-12-05, §3i.1): `test_execucao_com_excecao_fora_do_dominio_grava_failed_no_postgres` passou na CI 47558747853.*
 - [x] T-41 — `context_hash` omitido falha fechado. Primeiro, a medida (R1): de onde vem o
   `contexto_hash` que a interface manda na criação (`apps/web/src/api/cliente.ts:386`), e se
   alguma proposta criada pela interface hoje nasce com hash; a saída vai ao `qa-report.md` e
@@ -451,7 +461,7 @@
 
 ### Fatia E · descritores de deploy
 
-- [ ] T-20 — Serviço: Dockerfile e `.dockerignore` (contrato de descritores §2.1), e o job
+- [x] T-20 — Serviço: Dockerfile e `.dockerignore` (contrato de descritores §2.1), e o job
   `imagem` da CI. **Vermelho**: o job, escrito antes do Dockerfile, falha no `docker build`.
   **Verde**: a imagem; `docker run` sem variáveis → `78` e `ADMISSAO_` na última linha;
   com admissão fictícia e `TOC_AMBIENTE=desenvolvimento` → `ARRANQUE_IDENTIDADE_FALSA`;
@@ -459,11 +469,13 @@
   conexão com senha. **Sabotagem S-22**: copiar `.env.example` para a imagem → a varredura
   fica vermelha. · Ref: RF-11, RF-13, RF-14 · Aceite: DoD 8 e 9 (parte).
   *Pendente (Onda 3, 2026-12-05): a parte estrutural (pytest) e a S-22 estrutural estão verdes; build, runs e varredura da imagem são do job `imagem` (sem `docker` nesta máquina, sem push).*
-- [ ] T-21 — `railway.json` (contrato de descritores §2.2). **Vermelho**: teste `jq`/pytest
+  *Fechado (2026-12-05, §3i.1): job `imagem` da CI 47558747853 — 78 e `ADMISSAO_`, `ARRANQUE_IDENTIDADE_FALSA`, varredura 0/0/0.*
+- [x] T-21 — `railway.json` (contrato de descritores §2.2). **Vermelho**: teste `jq`/pytest
   sobre o arquivo ausente. **Verde**: o arquivo. **Sabotagem S-23**: `numReplicas: 2` **ou**
   `startCommand` com `criar_app` → vermelho (as duas, uma de cada vez). · Ref: RF-12 ·
   Aceite: DoD 9.
   *Pendente (Onda 3, 2026-12-05): o `railway.json` e as duas S-23 estão verdes no pytest; o `jq` da DoD 9 roda no job `imagem` (sem push).*
+  *Fechado (2026-12-05, §3i.2): o `jq` do job `imagem` → `true`.*
 - [x] T-22 — Parâmetros de produção e `vercel.json` gerado (contrato §3.1 e §3.2), e o teste
   de CORS do serviço. **Vermelho**: `pytest -q -k reescrita` com as regras V-1 a V-8 sobre o
   arquivo ausente; teste do gerador (parâmetro ausente, não `https`, com caminho, mesmo
@@ -577,12 +589,14 @@ de T-14, T-18, T-35 e T-47 compostas.
   `apps/api/tests/aplicacao/test_governanca_de_capacidades.py:319` com `as_posix()` se couber
   no apetite; CI Linux verde no mesmo commit. · Ref: RF-49, RF-50 · Aceite: DoD 24.
   **Quarto item do "Sai primeiro"** (o item (3) da spec: a correção sai; a lista fica).
+  *Aberta (2026-12-05, §3i.3): CI 47558747853 vermelha só pelo `check-caminhos.sh` no `portoes`; os testes estão verdes.*
 - [ ] T-31 — Jornada viva J-01 regenerada sobre um build servido com os cabeçalhos do
   `vercel.json` e a URL de embarque nova, pelo script versionado
   (`docs/jornadas/scripts/capturar-telas.mjs`), com a heurística datada. · Ref: RI-04, P6 ·
   Aceite: capturas regeneradas e `scripts/check-jornadas.sh` verde. **Segundo item do "Sai
   primeiro"** (o item (1) da spec; o primeiro é a navegação da T-44): se sair, fica o teste de
   cabeçalho por `jq` e o motivo vai ao `qa-report.md`.
+  *Aberta (2026-12-05, §3i.3): o script sobe `vite` de desenvolvimento, não o build com os cabeçalhos; soquete Unix do PostgreSQL e `playwright` ausentes nesta máquina. Fica o teste de cabeçalho (DoD 10 e 11).*
 - [x] T-32 — `CHANGELOG.md`; o site de produto regenerado pelo gerador versionado (ADR 0008),
   para `tools/product-site/README.md` colar a contagem real de specs e ADRs (G-8); as
   contagens de `scripts/tests/sabotagem/README.md` com as sabotagens novas (G-9); conferir que
@@ -612,11 +626,12 @@ de T-14, T-18, T-35 e T-47 compostas.
   painel não as aceita. Se alguma estiver corrigida no fechamento, a linha diz qual tarefa a
   corrigiu e sai da lista. · Ref: D-32 · Aceite: as quatro linhas com `arquivo:linha` no
   `qa-report.md`; o item do `checklist.md` §6 aberto, à espera do dono.
-- [ ] T-33 — Evidência final: `scripts/evidencia.sh` e as 39 linhas da DoD com a saída e o
+- [x] T-33 — Evidência final: `scripts/evidencia.sh` e as 39 linhas da DoD com a saída e o
   código de saída colados no `qa-report.md`; a cobertura RF-01..RF-76 (menos os que saíram)
   linha a linha; o `checklist.md` com o que é nosso marcado e o que é do dono pendente;
   `scripts/check-conformance.sh 013` sem `--ticked-only`. · Ref: RF-61, DoD 26 e 27 · Aceite:
   nenhum `✓` transcrito sem a linha que o script imprimiu (R1).
+  *Fechado (2026-12-05, §3i.4 a §3i.10): evidência colada; a DoD **não** está toda verde — 24, 26 (parte), P-2 e P-4 vermelhas, com a decisão de cada uma.*
 
 ## Closing tail — MANDATORY, one line each, never delete
 
@@ -631,7 +646,7 @@ de T-14, T-18, T-35 e T-47 compostas.
   que nenhuma rota de módulo excluído é alcançável em produção, que nenhum `CATALOGO_TOC` nem
   registro de telas inteiro chega à composição (D-28), e as Fontes da spec por
   amostragem; achados e o que se fez com eles no `qa-report.md`.
-- [ ] TAIL:security — passagem de segurança em contexto fresco, obrigatória pela classe de
+- [x] TAIL:security — passagem de segurança em contexto fresco, obrigatória pela classe de
   risco alta, sobre as frentes 2, 3, 5 e 6 e a emenda do ADR 0022: token público em produção;
   despacho do portador (`ghdg_`, `ghda_`, falso); conferências da troca e do grant (`app_id`);
   eco do token; 403/404 como oráculo; limite de taxa e amplificação contra a introspecção; a
@@ -642,7 +657,7 @@ de T-14, T-18, T-35 e T-47 compostas.
   gravada de ação excluída; importação do 011 inalcançável; CSP, XFO, CORS e reescrita em
   pré-visualização; segredo na imagem e no bundle; dado real em fixture e captura
   (`scripts/check-vazamento.sh`). Resultado por item no `qa-report.md`.
-- [ ] TAIL:mutation — as sabotagens S-01 a S-51, cada uma aplicada, com o comando e a recusa
+- [x] TAIL:mutation — as sabotagens S-01 a S-51, cada uma aplicada, com o comando e a recusa
   impressa colados no `qa-report.md`; as que viram mutação permanente entram em
   `scripts/tests/run-sabotagem.sh`, com a contagem do README da sabotagem atualizada.
 - [ ] TAIL:gate — DoD verde → veredito do guardião do processo → `gate-merge-013` do painel

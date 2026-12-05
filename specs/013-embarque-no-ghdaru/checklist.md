@@ -18,12 +18,12 @@
 
 | # | Condição | Lado | Prova | Feito |
 |---|---|---|---|---|
-| C1 | `TOC_AMBIENTE` explícito; o arranque recusa o provedor falso **e** a superfície completa (D-27); 401 ao token fixo em produção | TOC | DoD 5, 6 e 7; a linha "Predicado único e arranque" da verificação do `plan.md` | ☐ |
-| C2 | a `ghd_` só em `TOC_APP_CREDENTIAL`, nunca em `VITE_*`; reemitida a cada readmissão | TOC (varredura) + dono (reemissão) | DoD 25; a reemissão é operação do dono | ☐ |
-| C3 | escopos = `capabilities_required` (`toc:read`, `toc:write`) | TOC declara; o dono concede | DoD 13 | ☐ |
-| C4 | todo `risk: confirm` nasce `action_proposal`; `permission="ask"` no hospedeiro; ações remotas só depois da 088b | TOC e hospedeiro | DoD 21 (o nosso lado); §3 abaixo (o do hospedeiro) | ☐ |
-| C5 | CSP `frame-ancestors` com a origem do hospedeiro, em descritor versionado; nenhum CORS aberto | TOC | DoD 10 e 11 | ☐ |
-| C6 | réplica única dos dois lados enquanto grant e sessão viverem em memória | TOC (`railway.json`) + hospedeiro | DoD 9 | ☐ |
+| C1 | `TOC_AMBIENTE` explícito; o arranque recusa o provedor falso **e** a superfície completa (D-27); 401 ao token fixo em produção | TOC | DoD 5, 6 e 7; a linha "Predicado único e arranque" da verificação do `plan.md` | ☑ lado TOC (`qa-report.md` §3i.4: DoD 5–7, P-7) |
+| C2 | a `ghd_` só em `TOC_APP_CREDENTIAL`, nunca em `VITE_*`; reemitida a cada readmissão | TOC (varredura) + dono (reemissão) | DoD 25; a reemissão é operação do dono | ☑ lado TOC (DoD 25, §3i.4); ☐ reemissão: dono |
+| C3 | escopos = `capabilities_required` (`toc:read`, `toc:write`) | TOC declara; o dono concede | DoD 13 | ☑ declarado (DoD 13, §3i.4); ☐ concessão: dono |
+| C4 | todo `risk: confirm` nasce `action_proposal`; `permission="ask"` no hospedeiro; ações remotas só depois da 088b | TOC e hospedeiro | DoD 21 (o nosso lado); §3 abaixo (o do hospedeiro) | ☑ lado TOC (DoD 21, §3i.4); ☐ hospedeiro (§3) |
+| C5 | CSP `frame-ancestors` com a origem do hospedeiro, em descritor versionado; nenhum CORS aberto | TOC | DoD 10 e 11 | ☑ (DoD 10 e 11, §3i.4) |
+| C6 | réplica única dos dois lados enquanto grant e sessão viverem em memória | TOC (`railway.json`) + hospedeiro | DoD 9 | ☑ lado TOC (DoD 9, §3i.4); ☐ hospedeiro |
 | C7 | A3 resolvido antes de snapshot federado no contexto | hospedeiro | fora deste ciclo (INT-06) | n/a: lado do hospedeiro |
 
 ## 2. As três obrigações da app no roteiro de admissão do hospedeiro (F-11)
@@ -32,9 +32,9 @@ Antes de ligar as ações remotas, o operador confere, do lado da TOC:
 
 | # | Obrigação | Prova do nosso lado | Feito |
 |---|---|---|---|
-| O1 | a app **troca** a credencial antes de agir | DoD 16 (introspecção chamada antes de qualquer caso de uso; nenhum caso de uso nos 401) | ☐ |
-| O2 | a app recusa com **401** quando o `action_id` trocado difere do caminho | DoD 16 e 19 | ☐ |
-| O3 | a app responde **403** a quem não pode | DoD 19 | ☐ |
+| O1 | a app **troca** a credencial antes de agir | DoD 16 (introspecção chamada antes de qualquer caso de uso; nenhum caso de uso nos 401) | ☑ (DoD 16, §3i.4) |
+| O2 | a app recusa com **401** quando o `action_id` trocado difere do caminho | DoD 16 e 19 | ☑ (DoD 16 e 19, §3i.4) |
+| O3 | a app responde **403** a quem não pode | DoD 19 | ☑ (DoD 19, §3i.4) |
 
 ## 3. Interruptores e passos que são do dono (fora do painel, ADR 0017 item 4)
 
@@ -152,9 +152,10 @@ Os achados do 004 e do 005 que **atravessam** para o subconjunto (RF-75, T-45 (1
 - [x] **Eventos de domínio da NC e da S&T não persistidos** (005): sem tabela de eventos, e o
       carregamento os zera (`apps/api/src/toc_api/infra/persistencia/repositorio_projetos.py:177`);
       a proveniência da geração fica só no traço da proposta. Aceito por: o dono (Darú), em 2026-12-05 ("Aceito por e pode copiar os schemas").
-- [ ] **Correções que viraram dívida pela ordem de corte** (se o apetite estourou depois do
+- [x] **Correções que viraram dívida pela ordem de corte** (se o apetite estourou depois do
       item (3) do "Sai primeiro": D-20, depois D-24, depois D-21), cada uma com o teste que a
-      reproduz. Aceito por: ______ em ______, ou `n/a: nenhuma saiu`.
+      reproduz. `n/a: nenhuma saiu` — D-20 (T-39), D-24 (T-42, completada na Cauda R-4) e
+      D-21 (T-40, PostgreSQL na CI 47558747853) entregues; `qa-report.md` §3i.6.
 
 **Os demais riscos residuais**, que o operador conhece e não bloqueiam:
 

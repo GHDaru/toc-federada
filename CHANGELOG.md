@@ -28,6 +28,18 @@ nada aqui foi para produção — deploy, migração e admissão são do dono.
   contexto omitido falha fechado, `app_id` do grant conferido, proposta não fica presa em
   `executing`, reconfirmar não duplica o traço, gerar a nuvem preserva texto humano.
 
+### Documentação — o fechamento do 013 pelo QA, antes do `gate-merge-013` (2026-12-05)
+
+- `specs/013-embarque-no-ghdaru/qa-report.md` §3i: a CI 47558747853 job a job; as 39 linhas
+  da DoD e as da verificação do plano, cada uma com a saída colada (24, 26 em parte, P-2 e P-4
+  vermelhas, com a decisão de cada uma); a cobertura RF-01..RF-76; o TAIL:security por item
+  (19 de 19 confirmados no código); o mapa S-01..S-51 do TAIL:mutation, com S-11 a S-14
+  refeitas e a varredura da S-22 sabotada em bancada; o `check-conformance.sh 013` explicado.
+- `specs/013-embarque-no-ghdaru/dossie-gate-merge.md`: uma página para o painel, com o que
+  embarca, a DoD, a Cauda, as dívidas aceitas, o que é do dono e a pergunta do destino do merge.
+- `tasks.md`: T-05, T-06, T-09, T-17 a T-21, T-27, T-33, T-40, TAIL:security e TAIL:mutation
+  marcadas; T-03, T-13, T-30, T-31 e TAIL:gate abertas, com o que falta.
+
 ### Corrigido — a Cauda do 013 em contexto fresco (2026-12-05)
 
 TAIL:review e TAIL:security: **aprova com ressalvas**. Cada correção nasceu do teste que a

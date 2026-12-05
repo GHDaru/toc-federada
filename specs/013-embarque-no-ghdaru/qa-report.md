@@ -10,7 +10,9 @@
   3b e 4 executadas por quem implementou; a Onda 5 em parte (§3f); a Cauda e o gate
   pendentes. O primeiro push foi feito (§3e): `interface` e `imagem` (com o `jq`) verdes na
   CI 47504202395; `servico` (PostgreSQL) e `portoes` esperam o segredo de leitura do
-  `protocolos`, que é do dono.
+  `protocolos`, que é do dono. **Atualização (fechamento, §3i)**: na CI 47558747853 os jobs
+  `servico`, `imagem` e `interface` estão verdes e o `portoes` cai só no `check-caminhos.sh`
+  (decisão `caminhos-home-user-pendente-013`); Cauda feita, `TAIL:gate` com o painel.
 - **Branch**: `claude/013-embarque-no-ghdaru`. Ambiente desta bateria: Windows 11, Git Bash,
   Python 3.13 do `uv`, sem PostgreSQL local (os testes de integração pulam aqui; o juiz é o
   job `servico` da CI Linux, D-01). O `protocolos` lido em `04eca6d4`.
@@ -1434,6 +1436,463 @@ Portões executados: **21** · verdes: **20** · vermelhos: **1**.
 - **T-33: continua aberta.** O `evidencia.sh` está vermelho pelo `check-caminhos.sh`, e as 39
   linhas da DoD ainda não foram coladas.
 
+## 3i · Fechamento — o QA em contexto fresco, antes do `gate-merge-013`
+
+Quem escreve esta seção não executou o ciclo. O que está aqui foi colado de duas fontes:
+
+- **a CI 47558747853**, sobre o commit `ae881c1`
+  (<https://github.com/GHDaru/toc-federada/actions/runs/47558747853>). O commit seguinte,
+  `3e3e608`, só acrescenta três linhas a `docs/records/decisoes.jsonl`: `git diff --stat
+  ae881c1 3e3e608` → `1 file changed, 3 insertions(+)`;
+- **comandos rodados agora**, nesta máquina (Windows 11, Git Bash, sem PostgreSQL de pé,
+  sem `docker`, sem `jq`), na ponta `3e3e608`.
+
+A duração total da execução é `7m 11s`, conforme a página de resumo da execução.
+
+### 3i.1 · A CI 47558747853, job a job
+
+| Job | Conclusão | Linhas que o próprio job imprimiu |
+|---|---|---|
+| `servico` | ✓ (7m8s) | `1905 passed, 1 skipped, 17 warnings in 394.45s (0:06:34)` · guarda: `pulos por banco: 0` · `Contracts: 3 kept, 0 broken.` |
+| `interface` | ✓ (43s) | `Test Files 31 passed (31)` · `Tests 330 passed (330)` · `dist: 10 arquivo(s) varrido(s) · formas de credencial: 0` · S-25: `build com a moldura divergente saiu 1` |
+| `imagem` | ✓ (28s) | `código: 78 · última linha: {… "codigo": "ADMISSAO_HOST_ORIGIN_AUSENTE" …}` · `código: 78 · última linha: {… "codigo": "ARRANQUE_IDENTIDADE_FALSA" …}` · `arquivos na imagem: 8076 · .env* em /app: 0 · credenciais: 0 · cadeias com senha: 0` · `jq` → `true` |
+| `portoes` | ✗ (1m0s) | `guardas: 0 ocorrências em .github e em apps/api/tests` · `check-canal.sh` `# pass 21 # fail 0` · `check-manifesto.sh` `sabotagens aplicadas: 11; repelidas: 11` · `run-sabotagem.sh` `reprovadas pelo motivo certo: 89/89` · `evidencia.sh` **`Portões executados: 21 · verdes: 20 · vermelhos: 1`** → `##[error]Process completed with exit code 1.` |
+
+O único pulo do `servico` é este:
+`SKIPPED [1] tests/contrato/test_http_autorizacao.py:295: repositório da norma não montado
+em /home/user/protocolos`. O job `servico` não cria o link `/home/user/protocolos` que o
+`portoes` cria. Não é pulo por banco, e a guarda do RF-02 não o conta.
+
+**Quais testes os `1905 passed` contêm, medido e não suposto.** A saída `-q` da CI não lista
+nomes. Então coletei a suíte na mesma árvore de `apps/api`, que é idêntica entre `ae881c1` e
+`3e3e608`:
+
+```text
+$ cd apps/api && uv run pytest --collect-only -q -p no:cacheprovider | tail -1
+1906 tests collected in 21.37s
+$ uv run pytest --collect-only -q tests/integracao/test_migracao_0010_no_postgres.py tests/integracao/test_deriva_do_esquema.py tests/integracao/test_gate_duplo_no_postgres.py tests/integracao/test_ponta_a_ponta_013_no_postgres.py tests/integracao/test_execucao_com_excecao_no_postgres.py
+tests/integracao/test_gate_duplo_no_postgres.py::test_gate_duplo_executing_no_banco_antes_do_efeito
+tests/integracao/test_ponta_a_ponta_013_no_postgres.py::test_ponta_a_ponta_013_no_postgres[leitura_pela_credencial_de_acao]
+tests/integracao/test_ponta_a_ponta_013_no_postgres.py::test_ponta_a_ponta_013_no_postgres[mutadora_pela_opcao_a]
+tests/integracao/test_ponta_a_ponta_013_no_postgres.py::test_ponta_a_ponta_013_no_postgres[mutadora_pela_sessao_do_embarque_espera]
+tests/integracao/test_ponta_a_ponta_013_no_postgres.py::test_ponta_a_ponta_013_no_postgres[credencial_de_outra_acao_e_401]
+tests/integracao/test_ponta_a_ponta_013_no_postgres.py::test_ponta_a_ponta_013_no_postgres[grant_na_borda_e_401_sem_chamar_o_hospedeiro]
+tests/integracao/test_ponta_a_ponta_013_no_postgres.py::test_ponta_a_ponta_013_no_postgres[restrita_recusa_ara_e_derivacao]
+tests/integracao/test_execucao_com_excecao_no_postgres.py::test_execucao_com_excecao_fora_do_dominio_grava_failed_no_postgres
+11 tests collected in 4.67s
+```
+
+O raciocínio tem três passos:
+
+1. A CI terminou com 1905 passados e 1 pulado, e 1905 + 1 = **1906**, o número coletado
+   aqui.
+2. O único pulado não é de nenhum desses arquivos.
+3. A fixture `url_postgres` chama `pytest.fail` quando `TOC_EXIGIR_POSTGRES=1`
+   (`apps/api/tests/integracao/conftest.py:47-48`).
+
+Logo os 11 testes rodaram **no PostgreSQL 16 do job e passaram**. Fica um limite: a linha que
+o ensaio da 0010 imprime (`ensaio 0010: upgrade head → downgrade 0009 → upgrade head · …`,
+`apps/api/tests/integracao/test_migracao_0010_no_postgres.py:97-100`) foi capturada pelo
+pytest e não está no log. A prova do ensaio são as asserções que passaram:
+`deriva == []` depois de cada `upgrade` e `residuo == set()` depois do `downgrade 0009`
+(`:86`, `:91`, `:96`).
+
+### 3i.2 · As caixas marcadas nesta rodada, com a evidência
+
+| Tarefa | O aceite | Evidência |
+|---|---|---|
+| T-05 | DoD 1 a 4; tempo total < 10 min | DoD 1: `ls .github/workflows/` → `ci.yml`, e a execução com o link acima. Ela saiu vermelha, pelo `portoes`, e o código está colado. DoD 2: `1905 passed, 1 skipped` e `pulos por banco: 0`. DoD 3: Vitest, `check-canal.sh`, `check-arquitetura.sh`, `run-sabotagem.sh` e `evidencia.sh` rodaram nos jobs (§3i.1). DoD 4: a guarda imprime `guardas: 0 ocorrências`, e a S-02 está em §1. `permissions:` / `contents: read` em `.github/workflows/ci.yml:24-25`. Duração `7m 11s`. **Desvio declarado**: o vermelho previsto do primeiro push ("pulos por banco virando falha") não aconteceu, porque a T-04 entrou antes do primeiro push. O vermelho do primeiro push foi outro (§3e) |
+| T-06 | o link e o bloco colados | O passo `evidencia.sh (resumo do job e log)` roda `set -o pipefail` e `scripts/evidencia.sh \| tee -a "$GITHUB_STEP_SUMMARY"`. O bloco está no log e colado em §3i.10. O código sobrevive ao cano: o agregador saiu 1, e o passo termina `##[error]Process completed with exit code 1.`, quando o `tee` sozinho daria 0. **Limite**: o resumo renderizado não sai pela API: `gh api …/check-runs/145794890113` → `summary_len: 0`, e as páginas parciais públicas não o trazem. Quem quiser vê-lo abre o link acima |
+| T-09 | `check-vazamento.sh` verde; `.env.example` fora da imagem | CI, `evidencia.sh`: `check-vazamento.sh` saiu `0`, com `arquivos varridos: 827`. `imagem`: `.env* em /app: 0`. `.dockerignore:3-4` (`.env`, `.env.*`). As 13 variáveis do contrato de descritores §1 aparecem no `.env.example`, conferidas por `grep` uma a uma: `ok` em todas. O único valor preenchido é `TOC_AMBIENTE=desenvolvimento`. `apps/api/README.md:123` aponta para o arquivo |
+| T-17 | a saída do ensaio colada | O ensaio e a deriva passaram no PostgreSQL da CI (§3i.1). Limite: a linha impressa está capturada; a prova são as asserções. A S-18 está em §3b |
+| T-18 | DoD 21 | `test_gate_duplo_executing_no_banco_antes_do_efeito` passou no PostgreSQL da CI (§3i.1). Local: `pytest -q -k gate_duplo` → `11 passed, 1 skipped`; o pulado é o de PostgreSQL |
+| T-19 | DoD 20 e 23; `check-evidencia-colada.sh` verde | CI: `check-evidencia-colada.sh` saiu `0`, com `comandos executados com sucesso: 28/33 · não mensuráveis aqui (insumo externo ausente): 5`. Local: `-k orcamento_da_borda` → `2 passed`, e `-k mutacao_tardia` → `10 passed` |
+| T-20 | DoD 8 e 9 (parte) | job `imagem` (§3i.1): 78 e `ADMISSAO_`; o falso dá `ARRANQUE_IDENTIDADE_FALSA`; a varredura dá 0/0/0 |
+| T-21 | DoD 9 | job `imagem`, passo `railway.json por jq (DoD 9)` → `true`. O filtro exige `numReplicas == 1`, `healthcheckPath == "/saude"`, `arranque:aplicacao`, `--workers 1` e nenhum `criar_app` |
+| T-27 | o vermelho antes da T-14; o verde no job `servico` | O vermelho está em §3b, com o commit `5a3b120`. Os 6 cenários `test_ponta_a_ponta_013_no_postgres[…]` passaram no PostgreSQL da CI (§3i.1) |
+| T-40 | DoD 34 | `test_execucao_com_excecao_fora_do_dominio_grava_failed_no_postgres` passou no PostgreSQL da CI (§3i.1). Local: `-k execucao_com_excecao_fora_do_dominio` → `4 passed, 1 skipped`, e o pulado é o de PostgreSQL |
+| T-33 | nenhum `✓` transcrito sem a linha que o script imprimiu | §3i.4 traz a DoD, §3i.5 a cobertura dos RF, §3i.6 o checklist, §3i.9 a conformidade e §3i.10 o agregador. A caixa diz que **a evidência está colada**, e não que a DoD está toda verde: as linhas 24, 26 (parte), P-2 e P-4 estão vermelhas, com a decisão que carrega cada uma |
+| TAIL:security | resultado por item | §3i.7 |
+| TAIL:mutation | S-01 a S-51 aplicadas, com o comando e a recusa | §3i.8 |
+
+### 3i.3 · As caixas que continuam abertas, e o que falta em cada uma
+
+- **T-03.** O aceite pede os cinco portões com código 0 **antes do `gate-plan-013`**. Dois
+  deles saem 1 hoje: o `check-caminhos.sh` (§3i.10) e o `check-conformance.sh --ticked-only 013`
+  (§3i.9). A condição de tempo já não se cumpre: o `gate-plan-013` passou.
+- **T-13.** O aceite é "a aptidão no agregador". A aptidão (`arquivos do serviço examinados: …
+  · construtores de ConfirmacaoDoHospedeiro: [...]`) vive em
+  `apps/api/tests/federacao/test_troca_caso_de_uso.py` e passa no pytest. O array `PORTOES`
+  de `scripts/evidencia.sh:34-102` **não** a lista, e o bloco do agregador colado em §3i.10 tem
+  21 portões, nenhum deles ela. Falta uma entrada no agregador, com o denominador.
+- **T-30.** O aceite pede "CI Linux verde no mesmo commit". A parte de testes está verde: o
+  `servico` passou com 0 falhas. A CI 47558747853, porém, está vermelha no `portoes`, só pelo
+  `check-caminhos.sh`. Este é o quarto item do "Sai primeiro": a lista fica (§3d), e a caixa
+  espera a CI verde.
+- **T-31.** A jornada J-01 não foi regenerada. Tentei, e três coisas medidas impedem:
+  1. o script versionado sobe a interface com `npx vite --port … --strictPort`
+     (`docs/jornadas/scripts/capturar-telas.mjs:204-207`), o **servidor de desenvolvimento**,
+     e não um build servido com os cabeçalhos do `apps/web/vercel.json`. Cumprir a T-31 exige
+     mudar o script, o que é implementação e não QA;
+  2. o script trunca o banco por `psql -h /var/run/postgresql -p 5433`
+     (`capturar-telas.mjs:348`), um soquete Unix que não existe no Windows. O PostgreSQL desta
+     máquina (`pg_ctl (PostgreSQL) 18.6`, do `scoop`) não tem cluster de pé;
+  3. o pacote `playwright` não está em `apps/web/node_modules` nem em `npm root -g`.
+
+  Como manda o "Sai primeiro" (item (1) da spec), fica o teste de cabeçalho: a DoD 10 e a 11,
+  em §3i.4. O resíduo de P6 já declarado em §3e (4) continua: a captura da lista de projetos
+  no modo de produção não foi regerada.
+- **TAIL:gate.** É do painel. O dossiê é o
+  [`dossie-gate-merge.md`](dossie-gate-merge.md).
+
+### 3i.4 · As 39 linhas da DoD e as da verificação do plano
+
+"CI" é a execução 47558747853 e "local" é a bancada de agora: `uv run pytest -q -p
+no:cacheprovider -p no:warnings -k "<expressão>" tests`, em `apps/api`. Nos testes de
+integração, "1 skipped" local é o PostgreSQL, que a CI julgou (§3i.1).
+
+| # | Saída colada | Código | Veredito |
+|---|---|---|---|
+| 1 | `ls .github/workflows/` → `ci.yml`; a CI 47558747853 (link acima) | CI `1` (portoes) | evidência colada |
+| 2 | `1905 passed, 1 skipped, 17 warnings in 394.45s` · `pulos por banco: 0` | `0` | ✓ |
+| 3 | `npx vitest run` `330 passed`, `check-canal.sh` `# fail 0`, `check-arquitetura.sh` `3 kept, 0 broken`, `run-sabotagem.sh` `89/89` e `evidencia.sh` com o bloco no log | `0` (o `evidencia.sh` dá `1`) | ✓ |
+| 4 | `guardas: 0 ocorrências em .github e em apps/api/tests`; a S-02 em §1, `exit=2` | `0` | ✓ |
+| 5 | local `-k ambiente_ausente` → `5 passed, 1901 deselected in 41.41s` | `0` | ✓ |
+| 6 | local `-k arranque_recusa_falso` → `3 passed`; na CI, a imagem dá `ARRANQUE_IDENTIDADE_FALSA` | `0` | ✓ |
+| 7 | local `-k token_fixo_em_producao` → `rotas autenticadas conferidas com o token fixo: 46 · fora do 401: 0` · `1 passed` | `0` | ✓ |
+| 8 | CI `imagem`: `código: 78 · última linha: {… "ADMISSAO_HOST_ORIGIN_AUSENTE" …}` | `0` | ✓ |
+| 9 | CI `imagem`: `jq` → `true`; `arquivos na imagem: 8076 · .env* em /app: 0 · credenciais: 0 · cadeias com senha: 0` | `0` | ✓ |
+| 10 | local, `json` sobre `apps/web/vercel.json` (sem `jq` aqui): `frame-ancestors: 1 · X-Frame-Options: 0 · Access-Control-*: 0 · reescritas para a API com has de host: 3 de 3`; o build sabotado na CI (S-25) `saiu 1`; o CORS está em `-k reescrita` (linha 11) | `0` | ✓ |
+| 11 | local `-k reescrita` → `12 passed` | `0` | ✓ |
+| 12 | local `-k manifesto_de_admissao` → `16 passed` | `0` | ✓ |
+| 13 | CI `check-manifesto.sh`: `telas declaradas: 7  ações declaradas: 5` · `sabotagens aplicadas: 11; repelidas: 11` | `0` | ✓ |
+| 14 | `validate_manifest erros: 0 []`, no clone somente leitura do `ghdaru` em `dev@40f4fcb8` (§3b) | — | ✓ medido no §3b, não refeito aqui |
+| 15 | local `-k paridade_de_telas` → `3 passed`; a S-27 em §3b | `0` | ✓ |
+| 16 | local `-k credencial_de_acao` → `17 passed, 1 skipped`, e o pulado é de PostgreSQL | `0` | ✓ |
+| 17 | o mesmo, e o `eco_zero_ghda` (S-14 refeita em §3i.8: `assert 3 == 0` sob sabotagem) | `0` | ✓ |
+| 18 | local `-k credencial_de_acao_hospedeiro` → `4 passed` | `0` | ✓ |
+| 19 | local `-k borda_recusas` → `8 passed` | `0` | ✓ |
+| 20 | local `-k orcamento_da_borda` → `2 passed` | `0` | ✓ |
+| 21 | local `-k gate_duplo` → `11 passed, 1 skipped`; o PostgreSQL na CI (§3i.1) | `0` | ✓ |
+| 22 | `scripts/check-adr.sh` → `✓ 22 ADR(s)`; CI `check-adrs-sucessao.sh` `0` (`ADRs examinados: 22`); `grep -c adr-0017 docs/records/decisoes.jsonl` → `1` | `0` | ✓ |
+| 23 | local `-k mutacao_tardia` → `10 passed` | `0` | ✓ |
+| 24 | a lista de Windows (§3d); `grep -rn "skipif" apps/api/tests \| wc -l` → `0`; **CI não verde** | `1` | ✗ vermelho: só pelo `check-caminhos.sh` (decisão `caminhos-home-user-pendente-013`) |
+| 25 | CI `interface`: `formas de credencial: 0`; local `grep -rn "VITE_.*CREDENTIAL" apps/web --exclude-dir=node_modules --exclude-dir=dist \| wc -l` → `0` | `0` | ✓ |
+| 26 | `python scripts/contar-aderencia-aph.py` → `TOTAL linhas=60 ● atendido=47 ◑ parcial=1 ○ planejado=3 ○ não emitido=1 ✦ delegado=4 ✗ fora do alvo=4`, `exit=0`; `scripts/check-links.sh` → `checked: 697 · ✓ every relative link resolves.`; CI `check-specs.sh` `0`; CI `check-caminhos.sh` **`1`** (`✗ 98 caminho(s)`) | `1` | ✗ na parte do `check-caminhos.sh`, pela decisão `caminhos-home-user-pendente-013`; o resto ✓ |
+| 27 | `ls mensagens/` → `008-…`, `009-…`, `010-…` entre 11 arquivos; `grep -n "Round 013" docs/produto/rounds.md` → `311:## Round 013 — Embarque no GHDARU App`; `grep -c FEDERATION_REMOTE_ACTIONS_ENABLED …/checklist.md` → `1` | `0` | ✓ |
+| 28 | local `-k superficie_de_producao` → `módulos: 11 · embarcados: 4 · ações na restrita: 5 (2 de leitura) · telas na restrita: 7` · `24 passed` | `0` | ✓ |
+| 29 | local `-k rotas_excluidas` → `rotas excluídas conferidas: 96 · 404: 94 · 405: 2 · casos de uso invocados: 0` · `10 passed` | `0` | ✓ |
+| 30 | local `-k catalogo_de_producao` → `catálogo de produção: 5 ações — [...]` · `8 passed` | `0` | ✓ |
+| 31 | local `-k manifesto_de_admissao` → `16 passed` (o mesmo da 12) | `0` | ✓ |
+| 32 | local `-k traco_por_capability` → `5 passed` | `0` | ✓ |
+| 33 | local `-k reconfirmar_terminal` → `3 passed` | `0` | ✓ |
+| 34 | local `-k execucao_com_excecao_fora_do_dominio` → `4 passed, 1 skipped`; o PostgreSQL na CI | `0` | ✓ |
+| 35 | local `-k contexto_omitido` → `5 passed`; CI Vitest `330 passed` | `0` | ✓ |
+| 36 | local `-k grant_app_id` → `3 passed` | `0` | ✓ |
+| 37 | local `-k geracao_preserva_texto_humano` → `4 passed` | `0` | ✓ |
+| 38 | `grep -c "atravessa" specs/013-embarque-no-ghdaru/qa-report.md` → `7` antes desta seção, `8` com ela, porque esta linha cita a palavra (≥ 3) | `0` | ✓ |
+| 39 | CI `npx vitest run` → `Tests 330 passed (330)` | `0` | ✓ |
+| P-1 | CI `check-specs.sh` `0` · `ciclos examinados: 13` | `0` | ✓ |
+| P-2 | CI `check-caminhos.sh` `✗ 98 caminho(s) citado(s) que não existem` | `1` | ✗ `caminhos-home-user-pendente-013` |
+| P-3 | `check-adr.sh` `✓ 22 ADR(s)`; CI `check-adrs-sucessao.sh` `0` | `0` | ✓ |
+| P-4 | `bash scripts/check-conformance.sh 013` (§3i.9) | `1` | ✗ pelos dois pisos do método, anteriores a este ciclo |
+| P-5 | o ensaio da 0010 passou no PostgreSQL da CI (§3i.1) | `0` | ✓, com o limite da linha capturada |
+| P-6 | as linhas 28, 29 e 30 | `0` | ✓ |
+| P-7 | local `-k "predicado_de_ambiente_unico or arranque_recusa_superficie_completa"` → `11 passed` | `0` | ✓ |
+| P-8 | local `-k "executor_sem_catalogo_padrao or composicao_usa_o_mesmo_catalogo_recortado or snapshot_de_tela_excluida"` → `3 passed`; o `grep` de `CATALOGO_TOC` está vazio desde a T-47 (§3b) | `0` | ✓ |
+| P-9 | local `-k ghda_fora_da_borda` → `8 passed` | `0` | ✓ |
+| P-10 | local `-k troca_fora_do_laco_de_eventos` → `2 passed` | `0` | ✓ |
+| P-11 | local `-k rotas_da_restrita_iguais_a_referencia` → `rotas da restrita: 52 · na referência: 52 · a mais: [] · a menos: []` | `0` | ✓ |
+| P-12 | local `-k contexto_omitido_nas_duas_rotas` → `2 passed` | `0` | ✓ |
+
+### 3i.5 · Cobertura RF-01..RF-76, linha a linha
+
+Gerada por um script que lê cada item `- [ ]`/`- [x]` do `tasks.md` e os `RF-NN` que ele cita,
+contra os `RF-NN:` definidos na spec: `RF definidos: 70 RF-01 RF-76`. O que saiu do ciclo:
+
+- RF-41, que a spec explica em `spec.md:672`;
+- RF-44 a RF-48: "saíram deste ciclo", em `spec.md:698`.
+
+"✓" quer dizer tarefa marcada, com evidência neste relatório; "☐" quer dizer aberta.
+
+| RF | Tarefas | RF | Tarefas |
+|---|---|---|---|
+| 01 | T-05 ✓ · T-33 ✓ | 39 | T-18 ✓ · T-27 ✓ |
+| 02 | T-04 ✓ | 40 | T-18 ✓ |
+| 03 | T-05 ✓ | 42 | T-03 ☐ (os registros existem; §0 T-03) |
+| 04 | T-05 ✓ | 43 | T-03 ☐ (`check-adr.sh` e `check-adrs-sucessao.sh` verdes) |
+| 05 | T-04 ✓ · T-05 ✓ | 49 | T-30 ☐ |
+| 06 | T-06 ✓ | 50 | T-30 ☐ |
+| 07 | T-07 ✓ | 51 | T-11 ✓ · T-38 ✓ |
+| 08 | T-08 ✓ · T-46 ✓ | 52 | T-13 ☐ · T-18 ✓ |
+| 09 | T-07 ✓ | 53 | T-16 ✓ · T-17 ✓ · T-18 ✓ |
+| 10 | T-07 ✓ · T-09 ✓ | 54 | T-18 ✓ |
+| 11 | T-20 ✓ | 55 | T-16 ✓ · T-17 ✓ · T-18 ✓ · T-29 ✓ |
+| 12 | T-21 ✓ | 56 | T-10 ✓ · T-19 ✓ |
+| 13 | T-20 ✓ | 57 | T-22 ✓ |
+| 14 | T-20 ✓ | 58 | T-22 ✓ · T-26 ✓ |
+| 15 | T-22 ✓ | 59 | T-29 ✓ |
+| 16 | T-23 ✓ | 60 | T-03 ☐ (CI `check-rounds.sh` `0`) |
+| 17 | T-22 ✓ | 61 | T-33 ✓ (`checklist.md` §3, linha 1) |
+| 18 | T-22 ✓ | 62 | T-02 ✓ · T-34 ✓ · T-50 ✓ |
+| 19 | T-14 ✓ · T-22 ✓ | 63 | T-09 ✓ · T-34 ✓ · T-35 ✓ · T-46 ✓ |
+| 20–24 | T-25 ✓ | 64 | T-27 ✓ · T-35 ✓ · T-50 ✓ |
+| 25, 26 | T-24 ✓ | 65 | T-14 ✓ · T-15 ✓ · T-27 ✓ · T-36 ✓ · T-47 ✓ |
+| 27 | T-24 ✓ · T-43 ✓ · TAIL:gate ☐ | 66 | T-35 ✓ |
+| 28 | T-10 ✓ · T-12 ✓ · T-14 ✓ · T-27 ✓ | 67 | T-43 ✓ · T-47 ✓ |
+| 29 | T-14 ✓ · T-48 ✓ | 68 | T-37 ✓ |
+| 30, 31 | T-11 ✓ | 69 | T-39 ✓ |
+| 32 | T-11 ✓ · T-13 ☐ | 70 | T-40 ✓ |
+| 33 | T-12 ✓ · T-14 ✓ | 71 | T-41 ✓ · T-44 ✓ |
+| 34 | T-14 ✓ | 72 | T-38 ✓ |
+| 35 | T-15 ✓ · T-51 ✓ | 73 | T-42 ✓ |
+| 36, 37 | T-14 ✓ · T-27 ✓ / T-48 ✓ | 74 | T-35 ✓ |
+| 38 | T-16 ✓ · T-18 ✓ · T-27 ✓ | 75 | T-45 ✓ |
+| | | 76 | T-33 ✓ · T-45 ✓ |
+
+Quatro RF têm alguma tarefa aberta:
+
+- **RF-52 e RF-32**: a aptidão da T-13 está fora do agregador;
+- **RF-49 e RF-50**: a T-30 espera a CI verde.
+
+Os RF-42, RF-43 e RF-60 têm o artefato pronto, verificado na linha 22 e no `check-rounds.sh`.
+A caixa da T-03 fica aberta pela condição de tempo e pelos dois portões vermelhos.
+
+### 3i.6 · `checklist.md`: o que é nosso, marcado; o que é do dono, pendente
+
+Marquei no `checklist.md` §1 e §2 só o lado TOC das linhas, cada uma com a linha da DoD
+acima. C1 vem das DoD 5–7 e P-7; C3 da 13; C5 da 10 e 11; C6 da 9 (`railway.json`). As
+obrigações O1 a O3 vêm das DoD 16 e 19.
+
+As linhas mistas foram marcadas só do nosso lado, e a célula diz o que falta:
+
+- **C2**: a varredura é nossa (DoD 25); a reemissão é do dono;
+- **C4**: o nosso lado é a DoD 21; `permission="ask"` e a 088b são do hospedeiro.
+
+No §6, a linha "Correções que viraram dívida pela ordem de corte" vira
+`n/a: nenhuma saiu`. As três correções da ordem de corte foram entregues: D-20 na T-39 (`[x]`),
+D-24 na T-42 (`[x]`, completada na Cauda R-4) e D-21 na T-40 (`[x]` nesta rodada). Os §3, §4 e
+§5 (menos a linha da mensagem, que já estava marcada) e os riscos não bloqueantes do §6 **não
+foram tocados**: são do dono ou do hospedeiro.
+
+### 3i.7 · TAIL:security — resultado por item
+
+O veredito da passagem em contexto fresco é **aprova com ressalvas**, e os achados estão em §3g.
+A tabela abaixo é o resultado **por item** da lista do `tasks.md`. Montei-a lendo o código na
+linha citada, na ponta `3e3e608`, e o teste que a prova (verde na CI 47558747853 e, quando
+indicado, aqui). "Confirmado" quer dizer que li o código e o teste passa. Nenhum item ficou sem
+confirmação.
+
+| # | Item | Código lido | Teste / execução | Resultado |
+|---|---|---|---|---|
+| 1 | token público em produção | `apps/api/src/toc_api/dominio/federacao/ambiente.py:18-23`: o falso só para `desenvolvimento`/`teste` exatos | `-k token_fixo_em_producao` → `46 · fora do 401: 0` | confirmado |
+| 2 | despacho do portador (`ghdg_`, `ghda_`, falso) | `apps/api/src/toc_api/http/aph.py:423-426` (`ghdg_` → 401 antes de qualquer chamada), `:427-435` (falso só pelo tipo montado), `:436-437` (resto → `principal_de`) | `borda_recusas_grant_como_portador_*`; a S-11 refeita mostra que morde (§3i.8) | confirmado |
+| 3 | conferências da troca e do grant (`app_id`) | `apps/api/src/toc_api/dominio/federacao/principal.py:203-213` (`app_id` ausente = divergente), `:216-244` (`active`, `role` sempre recusado, `action_id` do caminho, `app_id`) | `-k grant_app_id` → `3 passed`; `-k credencial_de_acao` → `17 passed` | confirmado |
+| 4 | eco do token | os 401 da troca devolvem texto fixo (`aph.py:467`) | `eco_zero_ghda` (7 corpos, 26 logs, 20 spans, `'ghda_' = 0`, §3b); a S-14 refeita → `assert 3 == 0` | confirmado |
+| 5 | 403/404 como oráculo | `aph.py:534-543`: o 403 só existe quando há `ConfirmacaoDoHospedeiro`, e nos outros portadores a ação proibida cai no mesmo 404 da inexistente (ADR 0019) | `-k borda_recusas` → `8 passed` | confirmado |
+| 6 | limite de taxa e amplificação contra a introspecção | `aph.py:446-452` (teto global e origem **antes** da troca); `aph.py:211` (o mesmo teto no `POST /toc/embarque`, Cauda S-2) | `rajada_de_invalidas` (12 → 5 chamadas); `orcamento_do_embarque_rajada_anonima_*`; S-12 e S-13 refeitas | confirmado; ressalva aceita pelo dono: o limite por origem vira global atrás do proxy (checklist §6) |
+| 7 | a marca da via | `apps/api/src/toc_api/dominio/federacao/decisao.py:77-81` (via `hospedeiro` só com o selo), `:93-98` (`do_hospedeiro` exige o objeto); `apps/api/src/toc_api/aplicacao/federacao/acoes.py:574` | `gate_duplo_a_via_hospedeiro_nao_nasce_de_outra_coisa`; S-10 e S-20 (§3b) | confirmado |
+| 8 | parâmetros não amarrados (risco residual) | a credencial do hospedeiro não carrega hash dos parâmetros. O traço grava `params_sha256`, e `_e_a_mesma_acao` (`acoes.py:513-522`) só deduplica com o mesmo hash | a mensagem `mensagens/008-para-ghdaru-hash-dos-parametros-na-troca.md`; checklist §6 | confirmado **como risco residual declarado**, não corrigível deste lado |
+| 9 | traço por capability e escopo por usuário | `apps/api/src/toc_api/aplicacao/federacao/consultar_traco.py:48-54`: sem `toc:read` → 403; só `toc:read` → as linhas do próprio `usuario_id`; `toc:write` → o inquilino | `-k traco_por_capability` → `5 passed` | confirmado |
+| 10 | restrita sem `TOC_AMBIENTE` e com valor inesperado | `apps/api/src/toc_api/dominio/federacao/superficie.py:204-208` | CI: `TOC_AMBIENTE=None`, `''`, `'Teste'`, `' teste '`, `'desenvolvimentoo'`, `'producao'` → `superfície restrita · identidade que nega tudo` | confirmado |
+| 11 | predicado único e recusa da completa no arranque (D-27) | `superficie.py:206` e o falso usam o mesmo `e_ambiente_de_mentira`; `apps/api/src/toc_api/http/arranque.py:97-129` (recusa do falso pelo tipo, depois da completa) | P-7 `11 passed`; S-43 e S-44 (§3) | confirmado |
+| 12 | `ghda_` fora da borda (D-29) | `apps/api/src/toc_api/http/dependencias.py:76-80` → `None` (401) sem perguntar a ninguém | P-9 `8 passed`; S-48 | confirmado |
+| 13 | a troca fora do laço de eventos (D-30) | `aph.py:217` (embarque), `:458` (troca), `:533` (caso de uso, Cauda R-6) com `anyio.to_thread.run_sync` | P-10 `2 passed`; S-49 | confirmado |
+| 14 | hash omitido nos dois caminhos (D-22) | `apps/api/src/toc_api/dominio/federacao/proposta.py:408` (omitido em `awaiting_approval` → `PROPOSAL_CONTEXT_STALE`) | P-12 `2 passed`; S-38 e S-50 | confirmado |
+| 15 | proposta gravada de ação excluída | `apps/api/src/toc_api/infra/federacao/executor.py:213` e `:233-238` (fora do catálogo recortado → `failed`) | `catalogo_de_producao_proposta_gravada_de_acao_excluida_nao_executa`; S-33 | confirmado |
+| 16 | importação do 011 inalcançável | `superficie.py:163-168` (`portabilidade` excluído); a lista de referência da restrita não tem a rota | `test_rotas_excluidas_casos_nomeados[POST-/toc/portabilidade/importacoes-404]`; P-11 | confirmado |
+| 17 | CSP, XFO, CORS e reescrita em pré-visualização | `apps/web/vercel.json`: um `frame-ancestors`, nenhum XFO, nenhum `Access-Control-*`, e as 3 reescritas para a API com `has` do host de produção. Na pré-visualização, cujo host é outro, nada é reescrito para a API | DoD 10 e `-k reescrita` `12 passed` (V-1 a V-8 e CORS) | confirmado |
+| 18 | segredo na imagem e no bundle | `apps/api/.dockerignore:3-4`; `apps/api/Dockerfile:21-22` (só `pyproject.toml`, `uv.lock` e `src`) | CI `imagem` 0/0/0; CI `interface` `formas de credencial: 0`; S-22 em bancada (§3i.8) | confirmado; ressalva aceita pelo dono: varredura estreita, imagem sem digest |
+| 19 | dado real em fixture e captura | — | CI `check-vazamento.sh` `0`, `arquivos varridos: 827 · linhas varridas: 196910` | confirmado |
+
+### 3i.8 · TAIL:mutation — cada S-xx e a sabotagem que o executou
+
+**Quatro refeitas agora, porque a recusa estava colada só pelo nome do teste.** São as S-11 a
+S-14, em §3b. Cada sabotagem é uma troca de texto exata em
+`apps/api/src/toc_api/http/aph.py`, por um script de bancada fora do repositório, seguida do
+pytest e da **restauração byte a byte**, conferida com `filecmp`:
+
+```text
+$ S-11: ghdg_ mandada à introspecção (o retorno antecipado do grant some)  (-k grant_como_portador)
+  E       AssertionError: assert 'SESSAO_EXPIRADA' == 'UNAUTHENTICATED'
+  exit=1 · restaurado byte a byte: True
+$ S-12: X-Forwarded-For do cliente como chave do limite por origem  (-k x_forwarded_for_forjado)
+  E       AssertionError: assert 63 == 60
+  FAILED tests/federacao/test_borda_de_acao.py::test_orcamento_da_borda_x_forwarded_for_forjado_nao_muda_a_chave
+  1 failed, 26 deselected in 17.78s
+  exit=1 · restaurado byte a byte: True
+$ S-13: teto global desligado na borda ghda_  (-k rajada_de_invalidas)
+  E       AssertionError: o número de chamadas ao hospedeiro é o teto, não a rajada
+  E       assert 12 == 5
+  FAILED tests/federacao/test_borda_de_acao.py::test_orcamento_da_borda_rajada_de_invalidas_para_no_teto_global
+  1 failed, 26 deselected in 18.86s
+  exit=1 · restaurado byte a byte: True
+$ S-14: token ecoado no corpo do 401 da troca  (-k eco_zero_ghda)
+  E       assert 3 == 0
+  FAILED tests/federacao/test_borda_de_acao.py::test_credencial_de_acao_eco_zero_ghda_em_logs_spans_e_corpos
+  1 failed, 26 deselected in 18.31s
+  exit=1 · restaurado byte a byte: True
+$ restaurado: pytest -q tests/federacao/test_borda_de_acao.py
+  27 passed in 16.52s  exit=0
+$ git status --short apps/        → (vazio)
+```
+
+**S-22, a metade da varredura da imagem**, que §3b só tinha provado na parte estrutural. Usei
+o corpo do passo da CI (`.github/workflows/ci.yml:193-209`, sem as três linhas de `docker`)
+sobre uma árvore montada como o Dockerfile monta (`pyproject.toml`, `uv.lock`, `src`). A
+árvore limpa passa. A sabotada recebe o `.env.example`:
+
+```text
+$ RUNNER_TEMP=<bancada>/limpo bash -e -o pipefail scan.sh
+arquivos na imagem: 117 · .env* em /app: 0 · credenciais: 0 · cadeias com senha: 0
+exit=0
+$ RUNNER_TEMP=<bancada>/sabotado bash -e -o pipefail scan.sh
+arquivos na imagem: 118 · .env* em /app: 1 · credenciais: 0 · cadeias com senha: 0
+exit=1
+```
+
+A metade de conteúdo da mesma varredura já tinha mordido sozinha na CI 47503758601 (§3e (3)):
+`cadeias com senha: 1`.
+
+**O mapa.** As colunas dizem onde a sabotagem rodou: bancada, com a seção onde a recusa está
+colada, ou permanente na CI.
+
+| S | Tarefa | Bancada (recusa colada) | Permanente na CI 47558747853 |
+|---|---|---|---|
+| S-01 | T-05 | §1: `::error::saída por fora num workflow (RF-05)` · `passo de guarda exit=1` | a guarda roda em todo push; a sabotagem, não |
+| S-02 | T-05 | §1: `✗ schema normativo ausente` · `exit=2` | — |
+| S-03 | T-04 | §1: `::error::teste pulado por falta de banco` · `exit=1` | a guarda roda em todo push; a sabotagem, não |
+| S-04 | T-07 | §2: `1 failed, 17 passed` / `4 failed, 14 passed` | — |
+| S-05 | T-08 | §2: `3 failed, 1 passed` | — |
+| S-06, S-07 | T-11 | §3b: `2 failed, 11 passed`; `1 failed, 12 passed` | — |
+| S-08 | T-12 | §3b: `assert 1.5 == 0.7` | — |
+| S-09 | T-13 | §3b: `construtores: [..., 'http/aph.py:32']` | — |
+| S-10 | T-14 | §3b: `assert 'aguardando confirmação' in 'failed: 0 de 1 …'` | — |
+| S-11 a S-14 | T-14 | §3i.8 (acima) | — |
+| S-15, S-16 | T-15 | §3b: o 403 vermelho; `{'http\\aph.py': {'permite': 1}}` · `1 failed` (limite declarado: `Depends` sem chamada nomeada não é visto) | — |
+| S-17 | T-16 | §3b: `3 failed, 16 passed` | — |
+| S-18 | T-17 | §3b: `resíduo: o downgrade não remove traco_de_execucao.params_sha256` (ensaio pelo SQL offline) | **não**: a metade no PostgreSQL não foi sabotada |
+| S-19 | T-18 | §3b: `✗ a reserva acontece DEPOIS do efeito (linha 253 contra 215)` | sim: `efeito-antes-da-reserva → check-trava-da-proposta.sh saiu 1 pelo motivo declarado` |
+| S-20, S-21 | T-18, T-19 | §3b: `DID NOT RAISE ErroDeDominio`; `DID NOT RAISE OrcamentoEsgotado` | — |
+| S-22 | T-20 | §3b (estrutural) `1 failed` · §3i.8 (varredura) `.env* em /app: 1` `exit=1` | — |
+| S-23 | T-21 | §3b: `1 failed`; `2 failed` | **não**: o `jq` da CI não foi sabotado |
+| S-24 | T-22 | §3b: V-2/V-8, V-1/V-8, V-4/V-8, V-4/V-5/V-8 | — |
+| S-25 | T-23 | §3b: `exit=1` · `conferir-moldura: … difere do frame-ancestors` | sim: passo `sabotagem S-25` → `build com a moldura divergente saiu 1` |
+| S-26 | T-23 | §3b: `ocorrências: 1` | — |
+| S-27 | T-24 | §3b: `2 failed`; `ValueError: toc.ara declarado em dois módulos` | — |
+| S-28 | T-25 | §3b: `sabotagem [PASSOU] capability extra` · `exit=1` | sim: `check-manifesto.sh` → `sabotagem [repelida] capability extra em capabilities_required` |
+| S-29 | T-25 | §3b: `3 failed, 13 passed` | a irmã do portão (`.example na origem`) é repelida no `check-manifesto.sh` |
+| S-30, S-32, S-44 | T-34 | §3: `ação sem módulo: ['toc.suggest_constraint']`; `3 failed`; `os dois lados divergem` | — |
+| S-31, S-34 | T-35 | §3: `assert ['AbrirProjetoARA'] == []`; `2 failed` | — |
+| S-33, S-45 | T-36 | §3: `assert 'executed' == 'failed'`; `test_executor_sem_catalogo_padrao` vermelho | — |
+| S-35 a S-40 | T-37, T-39, T-40, T-41, T-38, T-42 | §3b: `2 failed`; `2 failed`; `4 failed`; `3 failed`; `2 failed`; `2 failed` | — |
+| S-41 | T-43 | §3b: `MANIFESTO_SEM_MODULO: sem módulo na superfície: toc.ara` | — |
+| S-42 | T-44 | §3c: `Tests 6 failed \| 17 passed (23)` | — |
+| S-43 | T-46 | §3: `assert 0 != 0` · `2 failed` | — |
+| S-46, S-47 | T-47 | §3b: o teste por `is`, o de ponta e a P-8 vermelhos; `assert ['nos_visiveis'] == []` | — |
+| S-48, S-49 | T-48, T-49 | §3b: `4 failed, 4 passed`; `758 ms` · `1 failed` | — |
+| S-50 | T-41 | §3b: `1 failed, 4 passed` | — |
+| S-51 | T-50 | §3: `a mais: ['GET /aph/sonda']` | — |
+
+**S-xx sem sabotagem executada: nenhuma.** Três foram executadas só em parte, e isso fica
+declarado:
+
+- a **S-18**, no SQL offline e não no PostgreSQL;
+- a **S-23**, no pytest e não no `jq`;
+- a **S-16**, com o limite que §3b mede.
+
+As três permanentes da CI (S-19, S-25 e S-28) rodam em todo push. O README da suíte foi
+atualizado para 89 em §3h.
+
+### 3i.9 · `scripts/check-conformance.sh 013`, sem `--ticked-only`
+
+```text
+$ bash scripts/check-conformance.sh 013
+── Conformance: did the method survive into the artifacts? ──
+   (floor: cycle 42; older cycles carry declared debt — see the roadmap)
+• 013-embarque-no-ghdaru
+    ✓ Constitution Check complete (8/8)
+    · acceptance-criteria checkboxes: not checked below cycle 45
+    ✓ data-model: declared and present
+    ✓ contracts: declared and present
+    ✓ checklist: declared and present
+    ✓ all 5 conditional artifacts declared with a reason
+    ✓ TAIL:review evidence: veredito **aprova com ressalvas**;
+    ✓ TAIL:security evidence: veredito **aprova com ressalvas**.
+    ✓ TAIL:gate evidence: pendente: `gate-merge-013` do painel delegado; deploy e mi
+──
+cycles checked: 1
+✗ mutation floor 55 is above the newest cycle 013 — TAIL:mutation was charged to nobody.
+✗ declared-absence floor 61 is above the newest cycle 013 — 'pendente' would pass as evidence everywhere.
+✗ the method did not survive into the artifacts of at least one cycle.
+exit=1
+```
+
+Saiu antes das caixas desta rodada.
+
+Os três `✗` vêm de uma só causa, e ela é **anterior ao 013**. Os pisos padrão do
+`check-conformance.sh` são números de ciclo **do repositório do método**:
+
+- `MUT_FLOOR` = 55 (`scripts/check-conformance.sh:91`);
+- `ABSENCE_FLOOR` = 61 (`:77-78`).
+
+O script foi instalado pela via oficial em `e8afd8d` (2026-09-03) e não mudou desde então:
+`git log -- scripts/check-conformance.sh` → um commit só. Este repositório numera os ciclos a
+partir de 001. O mais novo é o 013, abaixo dos dois pisos. O script recusa um piso acima do
+ciclo mais novo (`:468-474`) e por isso sai 1 em **qualquer** ciclo daqui. A mesma saída
+aparece em §0 (T-03), antes de qualquer código do 013. A lacuna já foi relatada ao método em
+`mensagens/002-para-maestro-pisos-absolutos-de-ciclo.md`, no ciclo 001.
+
+O efeito prático dos pisos no 013 tem dois lados:
+
+- o `TAIL:mutation` **não** é conferido pelo script;
+- um `pendente` passa como evidência: veja o `✓ TAIL:gate evidence: pendente` acima.
+
+Por isso este fechamento não toma o `✓` do script como prova da Cauda. A prova é §3g, §3i.7 e
+§3i.8.
+
+### 3i.10 · `scripts/evidencia.sh`, da CI
+
+CI 47558747853, job `portoes`, passo `evidencia.sh (resumo do job e log)`. É a tabela que o
+agregador imprimiu, sem cortes. A coluna do denominador foi encurtada só onde passava de uma
+linha, e o texto inteiro está no log da execução.
+
+```text
+Portões executados: **21** · verdes: **20** · vermelhos: **1**.
+| `check-caminhos.sh` | `1` | ✗ vermelho | arquivos varridos: 161 caminhos conferidos: 2368 · isentos declarados: 314 · entregas futuras declaradas: 108 · moldes ignorados: 68 |
+| `check-adrs-sucessao.sh` | `0` | ✓ verde | ADRs examinados: 22 · linhas de tabela no índice: 23 · linhas em docs/records/decisoes.jsonl: 37 verificações executadas: 88 |
+| `check-rounds.sh` | `0` | ✓ verde | rounds examinados: 12 … conferências de campo: 84 |
+| `check-specs.sh` | `0` | ✓ verde | ciclos examinados: 13 … = 681 |
+| `check-links.sh` | `0` | ✓ verde | checked: 697 |
+| `check-install.sh` | `0` | ✓ verde | ok: skills … ok: operating model |
+| `check-vazamento.sh` | `0` | ✓ verde | arquivos varridos: 827 · linhas varridas: 196910 · registros JSON inspecionados: 4819 |
+| `check-jornadas.sh` | `0` | ✓ verde | jornadas examinadas: 7 … capturas em disco: 81 |
+| `check-arquitetura.sh` | `0` | ✓ verde | contratos declarados no pyproject.toml: 3 Analyzed 134 files, 813 dependencies. |
+| `check-raiz-do-agregado.sh` | `0` | ✓ verde | arquivos Python varridos: 278 guardas `_exigir_raiz` encontradas: 8 de 8 |
+| `check-acao-de-catalogo.sh` | `0` | ✓ verde | ações lidas do catálogo: 20 (mutadoras: 16) entradas no despacho do executor: 20 |
+| `check-trava-otimista.sh` | `0` | ✓ verde | caminhos de escrita conferidos: 9 declarados · 9 encontrados |
+| `check-trava-da-proposta.sh` | `0` | ✓ verde | caminhos de escrita classificados: 12 |
+| `check-versao-do-agregado.sh` | `0` | ✓ verde | métodos classificados: 264 · raízes casadas com caminho de escrita condicionado: 7 de 7 |
+| `check-evidencia-colada.sh` | `0` | ✓ verde | afirmações registradas: 33 · comandos executados com sucesso: 28/33 · não mensuráveis aqui (insumo externo ausente): 5 |
+| `check-i18n.sh` | `0` | ✓ verde | arquivos .tsx varridos: 48 … pendências de tradução (só em pt): 0 |
+| `check-documentacao.sh` | `0` | ✓ verde | ferramentas registradas pelo serviço: 7 … verbetes no acervo: 7 |
+| `check-manifesto.sh` | `0` | ✓ verde | telas declaradas: 7 ações declaradas: 5 sabotagens aplicadas: 11; repelidas: 11 |
+| `check-politica.sh` | `0` | ✓ verde | arquivos de produção varridos: 114 |
+| `check-canal.sh` | `0` | ✓ verde | # tests 21 # pass 21 # fail 0 |
+| `check-conformidade-aph.sh` | `0` | ✓ verde | persistência postgres · migração 0010 · Veredito: APTO nos itens verificáveis — 11/11 verificados |
+> **1 portão(ões) vermelho(s).** O bloco acima é a evidência do vermelho,
+> não um relatório de fechamento: ciclo não fecha com portão vermelho.
+✗ 98 caminho(s) citado(s) que não existem:
+    docs/adr/0001-constituicao-propria-e-heranca-das-regras.md:110  /home/user/gestaodeprioridades/docs/governance/constitution.md
+    …
+##[error]Process completed with exit code 1.
+```
+
+O vermelho é o `check-caminhos.sh`: 98 citações `/home/user/<repositório irmão>/…`, **0**
+introduzidas pelo 013 (medido em §3h, item 4). Fica vermelho, registrado na decisão
+`caminhos-home-user-pendente-013` de `docs/records/decisoes.jsonl`, à espera de um ciclo de
+correção. Não foi afrouxado.
+
 ## 4 · Totais da suíte
 
 | Momento | Comando | Resultado |
@@ -1550,17 +2009,23 @@ próximo passo.
   R-6 (BAIXA, caso de uso síncrono no laço de eventos) corrigidos com teste vermelho antes
   (`e219f90`, `487c2d5`, `ab5a917`); R-7 (T-45 (1) e T-52) medidos em §3g.1 e §3g.2; R-8
   (contradição no cabeçalho deste relatório) corrigido. Tabela completa em §3g.
-- TAIL:security — feita em contexto fresco: veredito **aprova com ressalvas**. S-1 (MÉDIA,
+- TAIL:security — feita em contexto fresco: veredito **aprova com ressalvas**; resultado por
+  item (19 itens da lista do `tasks.md`, todos confirmados no código e no teste) em §3i.7. S-1 (MÉDIA,
   chave `hospedeiro:` plantada) e S-2 (MÉDIA, embarque sem limite) corrigidos em `6373255`;
   S-3 (BAIXA, `HOST_BASE_URL` em `http://`) em `60fe2b0`; cada um com o teste que o reproduz,
   vermelho colado em §3g. As dívidas de produção que a passagem listou e não foram corrigidas
   estão medidas em §3g.2 e abertas no `checklist.md` §6, à espera do aceite do dono.
-- TAIL:mutation — em andamento: S-01, S-02, S-03, S-04 (as duas metades), S-05, S-30, S-31,
+- TAIL:mutation — S-01 a S-51, cada uma com sabotagem executada e a recusa colada; o mapa
+  S-xx → bancada/CI em §3i.8, com S-11 a S-14 refeitas com a saída impressa e a varredura da
+  S-22 sabotada em bancada; executadas só em parte, declaradas: S-18 (SQL offline, não no
+  PostgreSQL), S-23 (pytest, não o `jq`), S-16 (limite medido). Permanentes na CI: S-19, S-25,
+  S-28. Histórico: S-01, S-02, S-03, S-04 (as duas metades), S-05, S-30, S-31,
   S-32, S-33, S-34, S-43, S-44, S-45 e S-51 aplicadas e recusadas, cada uma revertida (§1–§3);
   na Onda 3 (§3b), S-06 a S-29, S-35 a S-41 e S-46 a S-50, cada uma aplicada por troca de
   texto, com a recusa colada e o arquivo restaurado byte a byte; na Onda 3b (§3c), a S-42.
-  As da imagem e do `jq` (S-22 e S-23 na CI) dependem do push.
+  As da imagem e do `jq` (S-22 e S-23 na CI) dependiam do push — ver §3i.8.
 - TAIL:gate — pendente: `gate-merge-013` do painel delegado; deploy e migração com o dono.
+  Dossiê para o painel: [`dossie-gate-merge.md`](dossie-gate-merge.md).
 
 ## Requirement coverage
 - RF-01..RF-06: §1 (T-04, T-05, T-06), com o push pendente.
@@ -1571,6 +2036,7 @@ próximo passo.
 - RF-28..RF-40, RF-51..RF-56, RNF-02..RNF-04: §3b, fatias C e D (o PostgreSQL pendente de push).
 - RF-68..RF-73: §3b (T-37, T-39, T-40, T-41, T-38, T-42); RF-70 e RF-73 completados na Cauda (§3g).
 - RF-75: §3g.1 (T-45 (1)); RF-76: §3f (T-45 (2)).
+- Cobertura RF-01..RF-76 linha a linha, no fechamento: §3i.5.
 
 ## Pending gate
 - dev -> main promotion awaits human approval.
