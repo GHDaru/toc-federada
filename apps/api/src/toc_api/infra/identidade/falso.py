@@ -28,11 +28,11 @@ import json
 from typing import Mapping
 
 from ...dominio.erros import ErroDeDominio
+# `AMBIENTES_DE_MENTIRA` continua importável daqui para quem já o importava; a fonte é o
+# predicado único de `dominio/federacao/ambiente.py` (D-27 do plano 013).
+from ...dominio.federacao.ambiente import AMBIENTES_DE_MENTIRA, e_ambiente_de_mentira  # noqa: F401
 from ...dominio.federacao.principal import Principal, principal_de_introspeccao
 from ..configuracao import Configuracao
-
-#: Os únicos ambientes em que um adaptador de mentira pode responder.
-AMBIENTES_DE_MENTIRA = frozenset({"desenvolvimento", "teste"})
 
 #: A persona padrão do desenvolvimento — **fictícia por regra** (ADR 0006: "Facilitadora
 #: TOC", "Instituição Horizonte"). Nenhum dado real de pessoa entra aqui, nunca.
@@ -124,7 +124,9 @@ def criar_provedor_de_identidade(config: Configuracao):
     Quando o adaptador real de introspecção estiver montado, é aqui que ele entra — e a
     assinatura já é a que ele precisa: recebe a configuração, devolve a porta.
     """
-    if config.ambiente.strip().lower() not in AMBIENTES_DE_MENTIRA:
+    # O predicado único, de comparação exata (D-27): a superfície de produção pergunta a
+    # mesma coisa à mesma função, e as duas respostas nunca divergem.
+    if not e_ambiente_de_mentira(config.ambiente):
         return ProvedorQueNegaTudo()
 
     registro = _registro_do_ambiente(config.identidades_falsas)

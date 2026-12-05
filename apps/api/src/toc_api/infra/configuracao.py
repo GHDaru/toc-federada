@@ -31,12 +31,28 @@ def _sem_credencial(url: str) -> str:
     return re.sub(r"://[^/@\s]*@", "://***@", url)
 
 
+def _ambiente_declarado(bruto: str | None) -> str | None:
+    """Ausente ou só espaço → `None`. Qualquer outro valor passa **como veio**.
+
+    Sem `strip` no valor que fica: "exatamente `desenvolvimento` ou `teste`" é comparação
+    exata (D-27 do plano 013), e ` teste ` é erro de digitação, que tem de cair no lado
+    fechado — não ser corrigido aqui em silêncio.
+    """
+    if bruto is None or not bruto.strip():
+        return None
+    return bruto
+
+
 @dataclass(frozen=True, slots=True)
 class Configuracao:
     url_do_banco: str | None = None
     esquema_do_banco: str | None = None
     nome_do_servico: str = "toc-api"
-    ambiente: str = "desenvolvimento"
+    #: `TOC_AMBIENTE`, **sem padrão** (RF-07 da spec 013). `None` = não declarado, e não
+    #: declarado não monta nada de mentira: nem o provedor falso de identidade, nem a
+    #: superfície completa (ADR 0022). O padrão `"desenvolvimento"` que morava aqui e na
+    #: leitura abaixo abria o token público num serviço publicado sem a variável.
+    ambiente: str | None = None
     otel_ligado: bool = False
     otel_endpoint: str | None = None
     #: Registro JSON `token → persona` do adaptador FALSO de identidade. Só tem
@@ -55,7 +71,7 @@ class Configuracao:
             url_do_banco=url,
             esquema_do_banco=esquema,
             nome_do_servico=(ambiente.get("OTEL_SERVICE_NAME") or "toc-api").strip(),
-            ambiente=(ambiente.get("TOC_AMBIENTE") or "desenvolvimento").strip(),
+            ambiente=_ambiente_declarado(ambiente.get("TOC_AMBIENTE")),
             otel_ligado=(ambiente.get("OTEL_LIGADO") or "").strip().lower() in VERDADEIROS,
             otel_endpoint=(ambiente.get("OTEL_EXPORTER_OTLP_ENDPOINT") or "").strip() or None,
             identidades_falsas=ambiente.get("TOC_IDENTIDADES_FALSAS"),
