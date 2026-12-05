@@ -114,9 +114,35 @@ jobs:
       - name: npx vitest run
         working-directory: apps/web
         run: npx vitest run
-      - name: npm run build
+      # T-23 (RF-16): o `prebuild` confere a moldura; a origem fictícia do build é a do
+      # frame-ancestors do vercel.json gerado (os valores sugeridos de deploy/producao.json).
+      - name: npm run build (moldura conferida no prebuild)
         working-directory: apps/web
+        env:
+          VITE_GHD_HOST_ORIGIN: https://app.ghdaru.com.br
         run: npm run build
+      - name: segredo fora do bundle (RNF-05, DoD 25)
+        working-directory: apps/web
+        run: |
+          set -o pipefail
+          arquivos="$(find dist -type f | wc -l)"
+          achados="$(grep -rEo 'ghda?_[A-Za-z0-9_-]{20,}' dist | wc -l)"
+          echo "dist: $arquivos arquivo(s) varrido(s) · formas de credencial: $achados"
+          test "$achados" -eq 0
+          if grep -rn "VITE_.*CREDENTIAL" . --exclude-dir=node_modules --exclude-dir=dist; then
+            echo "::error::credencial em variável VITE_ (P7)"
+            exit 1
+          fi
+      - name: sabotagem S-25 — moldura divergente derruba o build
+        working-directory: apps/web
+        run: |
+          set +e
+          VITE_GHD_HOST_ORIGIN=https://outro.exemplo npm run build > "$RUNNER_TEMP/s25.log" 2>&1
+          codigo=$?
+          set -e
+          grep conferir-moldura "$RUNNER_TEMP/s25.log"
+          echo "build com a moldura divergente saiu $codigo"
+          test "$codigo" -ne 0
 
   imagem:
     # Contrato de descritores §2.3 (T-20): build sem publicar; run sem variáveis → 78 e

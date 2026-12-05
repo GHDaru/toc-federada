@@ -53,7 +53,9 @@ export default defineConfig({
     // `canal.mjs` é testado por `node --test` (scripts/check-canal.sh) e usa `node:test`.
     // Incluí-lo aqui faria o Vitest tentar rodar um arquivo que não é dele — e um portão
     // que quebra por colisão de corredor é ruído, não evidência.
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // `scripts/*.test.ts`: os scripts do build (a conferência de moldura, spec 013) são
+    // testados pelo mesmo corredor, por processo filho.
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "scripts/**/*.test.ts"],
     coverage: { include: ["src/**/*.{ts,tsx}"], exclude: ["src/**/*.test.*"] },
   },
 });

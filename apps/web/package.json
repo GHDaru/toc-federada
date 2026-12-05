@@ -6,6 +6,7 @@
   "description": "Interface da toc-federada — React + TypeScript + Vite (specs 002, 004, 005, 007)",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/conferir-moldura.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
