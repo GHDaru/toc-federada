@@ -7,7 +7,8 @@ e duas execuções em paralelo não colidem — sem precisar de contêiner (o am
 no brief §1 tem docker instalado mas SEM daemon).
 
 Se o Postgres não responder, os testes de integração são **pulados com o motivo**, nunca
-substituídos por um duplo: um teste de integração que cai em SQLite não integrou nada.
+substituídos por um duplo: um teste de integração que cai em SQLite não integrou nada. Com
+`TOC_EXIGIR_POSTGRES=1` (a CI), o mesmo motivo vira **falha** em vez de pulo (spec 013, RF-02).
 """
 from __future__ import annotations
 
@@ -39,7 +40,13 @@ def url_postgres() -> str:
             conexao.execute(text("select 1"))
         motor.dispose()
     except Exception as erro:  # pragma: no cover - caminho de ambiente ausente
-        pytest.skip(f"PostgreSQL indisponível em {url}: {erro}")
+        motivo = f"PostgreSQL indisponível em {url}: {erro}"
+        # Na CI o pulo por falta de banco é VERMELHO (RF-02 da spec 013): uma suíte verde
+        # com a integração inteira pulada não olhou para o banco (regra R2). A CI liga
+        # `TOC_EXIGIR_POSTGRES=1`; sem a variável, o desenvolvimento local continua pulando.
+        if os.environ.get("TOC_EXIGIR_POSTGRES") == "1":
+            pytest.fail(motivo, pytrace=False)
+        pytest.skip(motivo)
     return url
 
 
