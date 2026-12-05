@@ -8,7 +8,7 @@
 > Táticas · FSM — máquina de estados finitos · JSON — JavaScript Object Notation · RF/RI/RN —
 > requisitos da spec 013 · P1–P7 — princípios da constituição do projeto
 
-- **Status**: Proposta
+- **Status**: Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)
 - **Data**: 2026-12-04 · **Ciclo**: 013 (embarque no GHDARU App), escrito como emenda do plano
 - **Decisor**: o **caminho (b)** é do dono, com as palavras "vai pela (b), siga" (registro
   `dono-caminho-b-embarque` em `docs/records/decisoes.jsonl`), depois da revisão em contexto
@@ -112,7 +112,11 @@ da aplicação completa pertence a exatamente um módulo, e rota sem módulo der
 arranque. (d) A aplicação restrita expõe exatamente as rotas dos módulos embarcados. (e) O
 catálogo restrito tem exatamente as ações dos módulos embarcados, e o executor recusa, sem
 executar, `action_id` fora dele, inclusive o de proposta já gravada. O 012 é método e
-documentação, sem rota nem ação, e por isso não aparece na tabela.
+documentação, sem rota nem ação, e por isso não aparece na tabela. Condições do
+`gate-plan-013` (D-28 e D-31 do plano 013): nem o executor nem a composição têm catálogo
+padrão, e o mesmo objeto recortado chega ao executor e aos casos de uso; o registro de telas
+que sanitiza o snapshot também é o recortado; e a invariante (d) tem uma lista de referência
+versionada das rotas da restrita, para rota nova num módulo embarcado não entrar em silêncio.
 
 **3. O ambiente escolhe a superfície, e a ausência escolhe a restrita.** A superfície
 **completa** só existe quando `TOC_AMBIENTE` vale exatamente `desenvolvimento` ou `teste`.
@@ -120,6 +124,10 @@ Ausente, vazio, `producao` ou qualquer outro valor, inclusive erro de digitaçã
 **restrita**. A fábrica de produção já recusa subir com o provedor falso, que só existe nesses
 dois ambientes (D-03 do plano); um teste prova que ela monta a restrita, para o acoplamento
 ficar escrito e não implícito. Não existe variável que ligue a completa em produção.
+Condições do `gate-plan-013` (D-27 do plano 013): "exatamente" é um predicado só, de
+comparação exata (sem normalizar maiúsculas nem espaços), usado pela superfície **e** pela
+fábrica de identidade, para as duas nunca divergirem; e a fábrica de produção sai com o
+código 78 sempre que a superfície for a completa, qualquer que seja o provedor montado.
 
 **Por que desenvolvimento e teste mantêm tudo.** As suítes dos ciclos 004, 005, 008, 009 e 011
 e as jornadas vivas exercitam os módulos excluídos. Desmontá-los fora de produção apagaria a
@@ -175,8 +183,11 @@ readmissão) e um ADR que sucede este na parte daquele módulo.
 - **ADR 0021, decisão 3.** Lá, a lista de exclusão era um arquivo JSON à parte com as quatro
   `toc.snt_*` e o motivo "ciclo 010 não promovido (RN-04)". Aqui, a lista é **derivada** da
   superfície, e as quatro telas da S&T **entram** no manifesto pela decisão do dono,
-  condicionadas ao `gate-merge-013`. Os dois ADRs estão em Proposta e vão ao mesmo gate; o
-  painel aceita o 0021 lido com esta emenda, e o corpo dele não é reescrito.
+  condicionadas ao `gate-merge-013`. Os dois ADRs foram ao mesmo gate, o `gate-plan-013`,
+  que aceitou o 0021 lido com esta emenda. Enquanto Proposta, o corpo do 0021 ainda podia
+  mudar, e mudou no que era preciso para os dois arquivos não se contradizerem: o cabeçalho
+  ganhou "Emendado por: ADR 0022 (decisão 1)", e a sabotagem da verificação dele passou a
+  ser a da lista derivada. A decisão 3 de lá fica com o texto original, lida com esta emenda.
 - **RN-04 da spec 013 e a decisão 6 do ADR 0042 do `ghdaru`** ("o mínimo para embarcar é 003,
   004, 005 e 006"). O subconjunto embarca sem o 004 e o 005 promovidos, e usa o núcleo do 004
   como biblioteca. A divergência é relatada ao hospedeiro por mensagem (P1), com o recorte e a

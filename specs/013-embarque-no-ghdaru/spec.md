@@ -26,7 +26,10 @@
   concreto da origem de produção continua sendo gate do dono (`[DÚVIDA] 1`). **Emendada**
   em 2026-12-04 pela decisão do dono pelo caminho (b) depois da revisão dos ciclos 003–012
   (seção "Embarque pelo subconjunto sólido": RF-62..RF-76, RI-05, a redação nova do RF-27 e
-  do RN-04, DoD 28 a 39). A emenda vai ao `gate-plan-013` com o plano (ADR 0022)
+  do RN-04, DoD 28 a 39). A emenda foi **aprovada** pelo `gate-plan-013` (2026-12-05, painel
+  delegado 3x0, aprova com condições; linha `gate-plan-013` em `docs/records/decisoes.jsonl`),
+  junto com o plano e o ADR 0022; as condições estão no `plan.md`, seção "Condições do
+  `gate-plan-013`"
 - **Raia**: **infra, no ciclo inteiro**. É a regra "na dúvida, a mais estrita", condição do
   painel. Vale o bloco de reversibilidade de `docs/governance/operating-model.md:177-183`
   para a migração que a opção A pode exigir em `PropostaDeAcao` (backup ou snapshot antes,
@@ -144,11 +147,17 @@ primeiro), e a transcrição em `docs/produto/rounds.md` acompanha na onda de do
   build de produção (RI-05). Fica o 404 das rotas. (1) A regeneração da jornada viva sob os
   cabeçalhos do `vercel.json` (RI-04). Fica o teste de cabeçalho por `jq` da DoD 10. (2) A
   publicação do bloco de evidência como resumo do job (RF-06). Fica a saída integral no log
-  do job. (3) A correção barata de falhas de Windows (RF-50). Fica só a lista. **Nunca
-  sai**: a frente 2 inteira, a troca da `ghda_` com conferência de `action_id` e de
-  `app_id`, a CSP de moldura única, as dez condições do gate duplo, o ADR 0017, a
-  superfície de produção com o 404 das rotas excluídas e as correções que o gate do plan
-  puser no 013.
+  do job. (3) A correção barata de falhas de Windows (RF-50). Fica só a lista. Depois do
+  item (3), e só nesta ordem, uma correção de ressalva pode virar dívida declarada no
+  `qa-report.md` e no `checklist.md` §6, com o teste que a reproduz mantido: (4) a do traço
+  duplicado ao reconfirmar proposta terminal (RF-69, D-20); (5) a da geração da nuvem que
+  sobrescreve texto humano (RF-73, D-24); (6) por último, a da proposta presa em
+  `executing` (RF-70, D-21). **Nunca sai**: a frente 2 inteira, a troca da `ghda_` com
+  conferência de `action_id` e de `app_id`, a CSP de moldura única, as dez condições do gate
+  duplo, o ADR 0017, a superfície de produção com o 404 das rotas excluídas, as correções do
+  traço por capability (RF-68, D-19), do `context_hash` omitido (RF-71, D-22) e do `app_id`
+  do grant (RF-72, D-23), e as condições do `gate-plan-013`. A ordem de corte é do
+  `gate-plan-013`.
 
 ## O que entra como dado
 
@@ -849,7 +858,7 @@ introspecção, pilha de erro, token, nome de tabela). 🟡
 RI-04: Embarcada sob a CSP do RF-15, a jornada de embarque existente DEVE continuar
 renderizando sem erro de moldura, já com a URL de embarque fora de `/toc/` (RF-58). A prova
 é a jornada viva regenerada sobre um build servido com os cabeçalhos do `vercel.json`. É o
-primeiro item do "Sai primeiro". 🟡
+item (1) do "Sai primeiro"; o item (0) é a navegação do RI-05. 🟡
 
 RI-05: No build de produção, a interface NÃO DEVE oferecer navegação para os módulos
 excluídos da superfície (ARA, ARF, APR, AT, cadeia, focalização, lixeira) nem o botão de
@@ -1514,4 +1523,6 @@ condições). Ficam registradas aqui com a decisão, para a rastreabilidade do p
 fresco dos ciclos 003–012, o dono escolheu o caminho (b) com as palavras "vai pela (b),
 siga" (registro `dono-caminho-b-embarque`). Não é dúvida: é decisão do dono, executada pela
 emenda (RF-62..RF-76, RI-05) e pelo ADR 0022. O que fica para o painel no `gate-plan-013` é
-o mecanismo e, ressalva a ressalva, o que entra no 013 e o que fica fechado.
+o mecanismo e, ressalva a ressalva, o que entra no 013 e o que fica fechado. O painel decidiu
+em 2026-12-05 (3x0, aprova com condições): as propostas do plano ficam como estão, a ordem de
+corte das correções está no "Sai primeiro" acima, e as demais condições estão no `plan.md`.

@@ -6,7 +6,7 @@
 > Hash Algorithm de 256 bits · OTel — OpenTelemetry · p95 — percentil 95 da latência medida ·
 > RF/RNF — requisito funcional / não funcional da spec 013
 
-- **Status**: Proposta
+- **Status**: Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)
 - **Data**: 2026-12-04 · **Ciclo**: 013 (embarque no GHDARU App), escrito no plano
 - **Decisor**: a escolha da opção A é do painel delegado do dono no `gate-spec-013` (3x0,
   com dez condições; ADR 0017). Este ADR registra o **desenho** que cumpre as dez condições

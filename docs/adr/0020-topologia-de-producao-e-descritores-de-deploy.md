@@ -7,7 +7,7 @@
 > eTLD+1 — *effective Top-Level Domain plus one* · IP — Internet Protocol · HTTP — HyperText
 > Transfer Protocol · JSON — JavaScript Object Notation · TOC — Teoria das Restrições
 
-- **Status**: Proposta
+- **Status**: Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)
 - **Data**: 2026-12-04 · **Ciclo**: 013 (embarque no GHDARU App), escrito no plano
 - **Decisor**: a origem do iframe como origem admitida e a API atrás dela por reescrita
   foram decididas no `gate-spec-013` (`[DÚVIDA] 1`). O desenho dos descritores é decisão de
@@ -94,7 +94,11 @@ ou ausente num build de produção, o build falha (RF-16).
 que nega tudo. E `aplicacao()`, depois de admitir e de compor, confere o **tipo** do provedor
 de identidade montado: se for `ProvedorDeIdentidadeFalso`, escreve uma linha JSON com o código
 `ARRANQUE_IDENTIDADE_FALSA` e encerra com o código 78, antes de o servidor abrir porta,
-qualquer que seja o valor de `TOC_AMBIENTE` (RF-08).
+qualquer que seja o valor de `TOC_AMBIENTE` (RF-08). Condição do `gate-plan-013` (D-27 do
+plano 013): depois da conferência de tipo, `aplicacao()` confere também a superfície do ADR
+0022 e, se ela for a completa, escreve `ARRANQUE_SUPERFICIE_COMPLETA` e encerra com 78,
+qualquer que seja o provedor montado; o ambiente é lido por um predicado só, de comparação
+exata, o mesmo da superfície e da fábrica de identidade.
 
 **7. A chave do limite de taxa nunca vem do cliente.** O limitador da borda passa a ter três
 camadas: um **teto global** de trocas por janela (é ele que impede a amplificação contra a

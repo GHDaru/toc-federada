@@ -6,7 +6,11 @@
 > contínua · JSON — JavaScript Object Notation · TOC — Teoria das Restrições · RF/RNF/RN —
 > requisito funcional / não funcional / regra de negócio da spec 013
 
-- **Status**: Proposta
+- **Status**: Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições), lida com a emenda do ADR 0022
+- **Emendado por**: ADR 0022 (decisão 1), na decisão 3 deste ADR: a lista de exclusão deixa
+  de ser um arquivo à parte e passa a ser derivada da superfície de produção, e as quatro
+  `toc.snt_*` entram no manifesto, condicionadas ao `gate-merge-013`. Onde o texto abaixo
+  fala de lista à parte ou de `toc.snt_*` excluídas, vale o 0022
 - **Data**: 2026-12-04 · **Ciclo**: 013 (embarque no GHDARU App), escrito no plano
 - **Decisor**: "o serviço é a fonte única das telas" e "as `toc.snt_*` só entram com a
   promoção do ciclo delas" foram decididos no `gate-spec-013` (L-03). O mecanismo e a
@@ -100,4 +104,4 @@ commit lido colados no `qa-report.md` (L-08).
 | Sem parâmetro, mesmo site, `.example`, "Rascunho" | `pytest -q -k manifesto_de_admissao` (DoD 12 da spec 013) |
 | Schema normativo e sabotagens | `scripts/check-manifesto.sh` (DoD 13) |
 | Validador do hospedeiro | saída colada no `qa-report.md` com o commit do `ghdaru` (DoD 14) |
-| Paridade das telas | `pytest -q -k paridade_de_telas`, com as sabotagens que tiram `toc.nuvem` do serviço e uma `toc.snt_*` da lista de exclusão (DoD 15) |
+| Paridade das telas | `pytest -q -k paridade_de_telas`, com as sabotagens que tiram `toc.nuvem` do serviço e que atribuem uma tela a dois módulos da superfície, de onde a lista de exclusão é derivada (DoD 15; emenda do ADR 0022, decisão 1) |

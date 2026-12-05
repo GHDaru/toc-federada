@@ -326,12 +326,19 @@ hospedeiro pede trabalho que os rounds 003–012 não previam (spec
   código 78 sem admissão.
 - **Depende de**: o contrato do ciclo 090 do hospedeiro (em `dev` lá) e o schema normativo
   em `04eca6d4`.
-- **Sai primeiro**, nesta ordem: (1) a regeneração da jornada viva sob os cabeçalhos do
-  `vercel.json` (RI-04). Fica o teste de cabeçalho por `jq` da DoD 10. (2) A publicação do
-  bloco de evidência como resumo do job (RF-06). Fica a saída integral no log do job. (3) A
-  correção barata de falhas de Windows (RF-50). Fica só a lista. **Nunca sai**: a frente 2
-  inteira, a troca da `ghda_` com conferência de `action_id` e de `app_id`, a CSP de moldura
-  única, as dez condições do gate duplo e o ADR 0017.
+- **Sai primeiro**, nesta ordem: (0) a navegação escondida para os módulos excluídos no
+  build de produção (RI-05). Fica o 404 das rotas. (1) A regeneração da jornada viva sob os
+  cabeçalhos do `vercel.json` (RI-04). Fica o teste de cabeçalho por `jq` da DoD 10. (2) A
+  publicação do bloco de evidência como resumo do job (RF-06). Fica a saída integral no log
+  do job. (3) A correção barata de falhas de Windows (RF-50). Fica só a lista. Depois do item
+  (3), e só nesta ordem, uma correção de ressalva pode virar dívida declarada, com o teste
+  que a reproduz mantido: (4) o traço duplicado ao reconfirmar proposta terminal (D-20 do
+  plano 013); (5) a geração da nuvem que sobrescreve texto humano (D-24); (6) por último, a
+  proposta presa em `executing` (D-21). **Nunca sai**: a frente 2 inteira, a troca da
+  `ghda_` com conferência de `action_id` e de `app_id`, a CSP de moldura única, as dez
+  condições do gate duplo, o ADR 0017, a superfície de produção com o 404 das rotas
+  excluídas, as correções D-19 (traço por capability), D-22 (`context_hash` omitido) e D-23
+  (`app_id` do grant), e as condições do `gate-plan-013`.
 
 ## Defeitos não corrigidos em round próprio
 

@@ -4,7 +4,7 @@
 > Aplicação ↔ Harness · HTTP — HyperText Transfer Protocol · TOC — Teoria das Restrições ·
 > RF — requisito funcional da spec 013
 
-- **Status**: Proposta
+- **Status**: Aceita (`gate-plan-013`, 2026-12-05, painel delegado 3x0 com condições)
 - **Data**: 2026-12-04 · **Ciclo**: 013 (embarque no GHDARU App), escrito no plano
 - **Decisor**: a regra 403 × 404 foi decidida pelo painel delegado no `gate-spec-013`
   (`[DÚVIDA] 5`, recomendação aceita; ADR 0017). Este ADR registra a **leitura da norma** que
